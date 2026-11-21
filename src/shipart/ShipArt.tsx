@@ -26,13 +26,13 @@ import {
 } from '../game/artLayout';
 import { OBJECT_KINDS, SHIP_KIND, kindOf, tierOf, type ArtKind } from '../game/artKinds';
 import { layoutGunsOrDefault } from '../game/guns';
-import type { Gun, HitCircle, LeviathanFin, LeviathanLayout } from '../game/artLayout';
+import type { Gun, HitCircle, ImageSettings, LeviathanFin, LeviathanLayout } from '../game/artLayout';
 import { CONFIG, SHIP_TYPES } from '../game/config';
 import { GunsPanel } from './GunsPanel';
 import { tierSprite } from '../game/render';
 import type { Team } from '../game/world';
 import { Preview } from './Preview';
-import { NumberField } from './fields';
+import { NumberField, type FlipbookPatch } from './fields';
 import { VfxPanel } from './VfxPanel';
 import { EffectPanel } from './EffectPanel';
 import { ScreenEffectWindow } from './ScreenEffectWindow';
@@ -843,9 +843,12 @@ export function ShipArt() {
 
   // The image shown for the selected mount in the current state (its flipbook settings can be edited).
   const shownImage = mount?.images[mountState];
-  const setImageSettings = (p: { frames?: number; fps?: number; loop?: boolean }) => {
+  const setImageSettings = (p: FlipbookPatch) => {
     if (!shownImage || !assets) return;
-    const next = { ...(data?.images[shownImage] ?? {}), ...p };
+    const next: ImageSettings = { ...(data?.images[shownImage] ?? {}), ...p };
+    // Switched off = not written into art.json at all.
+    if (!next.turnOnSpawn) delete next.turnOnSpawn;
+    if (!next.turnEachLoop) delete next.turnEachLoop;
     change((d) => (d.images[shownImage] = next));
     loadLayoutImage(assets, shownImage, next, files);
   };

@@ -1,7 +1,7 @@
 // Draws the game state. Every picture comes from the asset manifest by name.
 
 import type { Assets, Frame, Sprite } from '../engine/assets';
-import type { PixelRenderer } from '../engine/renderer';
+import { seedOf, type PixelRenderer } from '../engine/renderer';
 import { clamp } from '../engine/math';
 import { SHIP_TYPES, CONFIG } from './config';
 import { BEAM_SHOW_TIME, laserLength } from './skills';
@@ -179,7 +179,7 @@ function drawIntroLayer(r: PixelRenderer, assets: Assets, it: BossIntro) {
   for (const b of it.bolts) {
     const p = at(b.x, b.y);
     const fade = 1 - b.age / I.boltLife;
-    r.drawSprite(bolt, p.x, p.y, 0, b.frame / Math.max(1, bolt.fps), fade * (Math.random() < 0.2 ? 0.5 : 1), false, size(b.scale), b.flip);
+    r.seeded(b).drawSprite(bolt, p.x, p.y, 0, b.frame / Math.max(1, bolt.fps), fade * (Math.random() < 0.2 ? 0.5 : 1), false, size(b.scale), b.flip);
   }
   const open = riftOpening(it);
   if (open > 0) {
@@ -217,16 +217,16 @@ export function renderGame(state: GameState, r: PixelRenderer, assets: Assets, e
     if (state.wave < CONFIG.wreckMarkerUntilWave)
     {
       const m = tierSpriteScaled(assets, 'ui.wreck-marker', w.tier);
-      r.drawSprite(m.sprite, w.x, w.y, 0, state.time, alpha, true, m.scale);
+      r.seeded(w).drawSprite(m.sprite, w.x, w.y, 0, state.time, alpha, true, m.scale);
     }
     // Commander view: small wrecks are grey HUD dots.
     if (w.tier <= symbolMax || w.tier - detailSteps < 1) {
-      r.drawSprite(assets.get('ui.hud.wreck'), w.x, w.y, 0, state.time, alpha, true);
+      r.seeded(w).drawSprite(assets.get('ui.hud.wreck'), w.x, w.y, 0, state.time, alpha, true);
       continue;
     }
     // Drawn from its layout (art.json), in its own colours (wrecks aren't team-coloured).
     const { name, scale } = tierArt(assets, SHIP_TYPES[w.type].sprites.ship, w.tier, '.wreck', false);
-    drawLayoutArt(r, assets, extras.layouts.objects[name], name, w.x, w.y, w.angle, 'drifting', null, state.time, alpha, true, scale);
+    drawLayoutArt(r.seeded(w), assets, extras.layouts.objects[name], name, w.x, w.y, w.angle, 'drifting', null, state.time, alpha, true, scale);
   }
 
   // Loot: a crate glowing in its rarity's colour (blinks before it disappears),
@@ -236,20 +236,20 @@ export function renderGame(state: GameState, r: PixelRenderer, assets: Assets, e
     // Merge Module upgrades (Mk. II–IV) have their own look: ui.loot.merge-module-2 and up.
     const qol = l.qol && (l.level ?? 1) > 1 ? `${l.qol}-${l.level}` : l.qol;
     const sprite = qol ? `ui.loot.${qol}` : `ui.loot.${l.item?.rarity}`;
-    r.drawSprite(assets.get(sprite), l.x, l.y, 0, state.time, blinking ? 0.35 : 1, true);
+    r.seeded(l).drawSprite(assets.get(sprite), l.x, l.y, 0, state.time, blinking ? 0.35 : 1, true);
   }
 
   // Mines (team-coloured, looping blink).
   for (const m of state.mines) {
     const { name, scale } = tierArt(assets, 'projectile.mine', m.tier);
-    drawLayoutArt(r, assets, extras.layouts.objects[name], name, m.x, m.y, 0, 'armed', m.team, m.age, 1, true, scale);
+    drawLayoutArt(r.seeded(m), assets, extras.layouts.objects[name], name, m.x, m.y, 0, 'armed', m.team, m.age, 1, true, scale);
   }
 
   // Elites get a marker ring under them.
   for (const s of state.ships) {
     if (!s.elite) continue;
     const m = tierSpriteScaled(assets, 'ui.elite-marker', s.tier);
-    r.drawSprite(m.sprite, s.x, s.y, 0, state.time, 1, false, m.scale);
+    r.seeded(s).drawSprite(m.sprite, s.x, s.y, 0, state.time, 1, false, m.scale);
   }
 
   // Thruster particles, under the ships.
@@ -284,30 +284,30 @@ export function renderGame(state: GameState, r: PixelRenderer, assets: Assets, e
   for (const o of state.orbs) {
     const tell = orbTell(o);
     const flicker = tell > 0 && Math.floor(state.time * 20) % 2 === 0 ? 0.7 : 1;
-    r.drawSprite(orb, o.x, o.y, 0, o.age, flicker, false, 1 + 0.25 * tell);
+    r.seeded(o).drawSprite(orb, o.x, o.y, 0, o.age, flicker, false, 1 + 0.25 * tell);
   }
   const blood = assets.get('boss.leviathan.blood');
-  for (const b of state.blood) r.drawSprite(blood, b.x, b.y, 0, b.age, clamp((b.life - b.age) / 0.2, 0, 1));
+  for (const b of state.blood) r.seeded(b).drawSprite(blood, b.x, b.y, 0, b.age, clamp((b.life - b.age) / 0.2, 0, 1));
   extras.topParticles?.draw(r, assets);
 
   // Shield bubbles over shielded ships (fading in their last second), and over reinforcements while they can't be hurt.
   for (const s of state.ships) {
     if ((s.shield <= 0 && s.immune <= 0) || s.absorbed) continue;
     const bubble = tierSpriteScaled(assets, 'vfx.shield', s.tier);
-    r.drawSprite(bubble.sprite, s.x, s.y, 0, state.time, Math.min(1, Math.max(s.shield > 0 ? s.shieldTime : 0, s.immune * 2)), false, bubble.scale);
+    r.seeded(s).drawSprite(bubble.sprite, s.x, s.y, 0, state.time, Math.min(1, Math.max(s.shield > 0 ? s.shieldTime : 0, s.immune * 2)), false, bubble.scale);
   }
 
   // Frozen ships get an icy overlay.
   for (const s of state.ships) {
     if (s.frozen <= 0 || s.absorbed) continue;
     const ice = tierSpriteScaled(assets, 'vfx.frozen', s.tier);
-    r.drawSprite(ice.sprite, s.x, s.y, 0, state.time, Math.min(1, s.frozen * 2), false, ice.scale);
+    r.seeded(s).drawSprite(ice.sprite, s.x, s.y, 0, state.time, Math.min(1, s.frozen * 2), false, ice.scale);
   }
 
   // Scrambled ships get a glitchy marker.
   for (const s of state.ships) {
     if (s.scrambled <= 0 || s.absorbed) continue;
-    r.drawSprite(assets.get('vfx.scrambled'), s.x, s.y - s.stats.radius - 6, 0, state.time, Math.min(1, s.scrambled * 3), false, s.stats.size);
+    r.seeded(s).drawSprite(assets.get('vfx.scrambled'), s.x, s.y - s.stats.radius - 6, 0, state.time, Math.min(1, s.scrambled * 3), false, s.stats.size);
   }
 
   // An elite's laser warning: a flickering line where its beam is about to go.
@@ -321,7 +321,7 @@ export function renderGame(state: GameState, r: PixelRenderer, assets: Assets, e
     drawBeam(r, warn, x, y, s.angle, laserLength(s, laser), laser.mods.size * w.scale, state.time);
     // The laser's Warning mounts (art.json), at the muzzle.
     const { name, scale } = tierArt(assets, 'vfx.laser', s.tier);
-    drawLayoutArt(r, assets, extras.layouts.objects[name], name, x, y, s.angle, 'warning', s.team, state.time, 1, false, scale);
+    drawLayoutArt(r.seeded(s), assets, extras.layouts.objects[name], name, x, y, s.angle, 'warning', s.team, state.time, 1, false, scale);
   }
 
   // Laser beams: one short segment image repeated along the beam's length.
@@ -336,7 +336,7 @@ export function renderGame(state: GameState, r: PixelRenderer, assets: Assets, e
     const { name, scale } = tierArt(assets, 'vfx.laser', b.tier);
     drawBeam(r, teamSprite(assets, name, b.team), b.x, b.y, b.angle, b.length, b.width * scale, b.age);
     // The laser's Beam mounts (art.json), at the muzzle.
-    drawLayoutArt(r, assets, extras.layouts.objects[name], name, b.x, b.y, b.angle, 'beam', b.team, b.age, 1, false, scale);
+    drawLayoutArt(r.seeded(b), assets, extras.layouts.objects[name], name, b.x, b.y, b.angle, 'beam', b.team, b.age, 1, false, scale);
   }
 
   // Energy guns' beams (CONFIG.guns.types.energy): the laser image along the beam up to what it burns,
@@ -353,12 +353,12 @@ export function renderGame(state: GameState, r: PixelRenderer, assets: Assets, e
     // It reaches into the ship to its hull (not just the edge of its hit circle), where it burns it.
     const depth = b.hit && b.target ? hullDepth(b.target, b.hit.x, b.hit.y, Math.cos(b.angle), Math.sin(b.angle)) : 0;
     drawBeam(r, teamSprite(assets, name, b.team), b.x, b.y, b.angle, b.length + depth, scale, b.age, alpha);
-    drawLayoutArt(r, assets, extras.layouts.objects[name], name, b.x, b.y, b.angle, 'beam', b.team, b.age, alpha, false, scale);
+    drawLayoutArt(r.seeded(b), assets, extras.layouts.objects[name], name, b.x, b.y, b.angle, 'beam', b.team, b.age, alpha, false, scale);
     if (b.hit) {
       const imp = tierArt(assets, 'vfx.laser-impact', b.tier);
       const hx = b.hit.x + Math.cos(b.angle) * depth;
       const hy = b.hit.y + Math.sin(b.angle) * depth;
-      r.drawSprite(teamSprite(assets, imp.name, b.team), hx, hy, b.angle + Math.PI, state.time, alpha, false, imp.scale);
+      r.seeded(b).drawSprite(teamSprite(assets, imp.name, b.team), hx, hy, b.angle + Math.PI, state.time, alpha, false, imp.scale);
     }
   }
 
@@ -376,7 +376,7 @@ export function renderGame(state: GameState, r: PixelRenderer, assets: Assets, e
     if (b.tier <= symbolMax) {
       if (view?.shots) {
         const angle = b.homing > 0 ? (b.facing ?? Math.atan2(b.vy, b.vx)) : Math.atan2(b.vy, b.vx);
-        drawLayoutArt(r, assets, extras.layouts.objects['projectile.hud'], 'projectile.hud', b.x, b.y, angle, 'flying', b.team, state.time);
+        drawLayoutArt(r.seeded(b), assets, extras.layouts.objects['projectile.hud'], 'projectile.hud', b.x, b.y, angle, 'flying', b.team, state.time);
       }
       continue;
     }
@@ -385,8 +385,8 @@ export function renderGame(state: GameState, r: PixelRenderer, assets: Assets, e
       // Missiles are drawn from their layout (art.json): Inert until they fire up, then Fired
       // (with their flame mount). They point where they face, which can differ from where they fly.
       const angle = b.facing ?? Math.atan2(b.vy, b.vx);
-      drawLayoutArt(r, assets, extras.layouts.objects[name], name, b.x, b.y, angle, b.lit ? 'fired' : 'inert', b.team, state.time, 1, true, scale);
-    } else drawLayoutArt(r, assets, extras.layouts.objects[name], name, b.x, b.y, Math.atan2(b.vy, b.vx), 'flying', b.team, state.time, 1, true, scale);
+      drawLayoutArt(r.seeded(b), assets, extras.layouts.objects[name], name, b.x, b.y, angle, b.lit ? 'fired' : 'inert', b.team, state.time, 1, true, scale);
+    } else drawLayoutArt(r.seeded(b), assets, extras.layouts.objects[name], name, b.x, b.y, Math.atan2(b.vy, b.vx), 'flying', b.team, state.time, 1, true, scale);
   }
 
   // Flagship debris: each piece is one frame of vfx.debris, spinning, fading out at the end.
@@ -395,7 +395,7 @@ export function renderGame(state: GameState, r: PixelRenderer, assets: Assets, e
     const sprite = d.team === 'player' ? debris! : teamSprite(assets, 'vfx.debris', d.team);
     const frame = d.piece % sprite.frames.length;
     const fade = clamp((d.life - d.age) / (d.life * 0.4), 0, 1);
-    r.drawSprite(sprite, d.x, d.y, d.angle, sprite.fps > 0 ? (frame + 0.5) / sprite.fps : 0, fade, false, d.scale);
+    r.seeded(d).drawSprite(sprite, d.x, d.y, d.angle, sprite.fps > 0 ? (frame + 0.5) / sprite.fps : 0, fade, false, d.scale);
   }
 
   for (const e of state.effects) {
@@ -407,7 +407,7 @@ export function renderGame(state: GameState, r: PixelRenderer, assets: Assets, e
       if (p) ({ x, y } = shipPointToWorld(p.x * at.scale, p.y * at.scale, e.x, e.y, e.at.angle));
     }
     const fx = tierSpriteScaled(assets, e.sprite, e.tier);
-    r.drawSprite(fx.sprite, x, y, e.angle, e.age, 1, false, e.scale * fx.scale);
+    r.seeded(e).drawSprite(fx.sprite, x, y, e.angle, e.age, 1, false, e.scale * fx.scale);
   }
 
   // The Leviathan's entrance: its words, typing across the top third (pixel font, inside the game picture).
@@ -445,14 +445,14 @@ function drawSkillObjects(state: GameState, r: PixelRenderer, assets: Assets, ex
         // Spins as it flies; fades out at the very end.
         const spin = o.age * CONFIG.crescent.spin * Math.PI * 2;
         const alpha = clamp((o.life - o.age) / 0.15, 0, 1);
-        r.drawSprite(assets.get('vfx.crescent'), o.x, o.y, spin, o.age, alpha, false, o.scale);
+        r.seeded(o).drawSprite(assets.get('vfx.crescent'), o.x, o.y, spin, o.age, alpha, false, o.scale);
         break;
       }
       case 'ionBall': {
         // Flickers faster just before it blows up.
         const left = o.life - o.age;
         const alpha = left < 0.25 && Math.floor(left * 30) % 2 === 0 ? 0.5 : 1;
-        r.drawSprite(teamSprite(assets, 'vfx.ion-ball', o.team), o.x, o.y, 0, state.time + o.angle, alpha, false, o.scale);
+        r.seeded(o).drawSprite(teamSprite(assets, 'vfx.ion-ball', o.team), o.x, o.y, 0, state.time + o.angle, alpha, false, o.scale);
         break;
       }
       case 'arcBolt': {
@@ -478,19 +478,19 @@ function drawSkillObjects(state: GameState, r: PixelRenderer, assets: Assets, ex
       case 'pod': {
         // Fades out over its last 0.3 s.
         const alpha = clamp((o.life - o.age) / 0.3, 0, 1);
-        r.drawSprite(teamSprite(assets, 'vfx.pod', o.team), o.x, o.y, o.angle, state.time, alpha, false, o.scale);
+        r.seeded(o).drawSprite(teamSprite(assets, 'vfx.pod', o.team), o.x, o.y, o.angle, state.time, alpha, false, o.scale);
         break;
       }
       case 'well': {
         // The swirl is drawn to the well's radius, fading in and out.
         const sprite = teamSprite(assets, 'vfx.gravity-well', o.team);
         const alpha = clamp(Math.min(o.age, o.life - o.age) / 0.25, 0, 1) * CONFIG.gravityWell.alpha;
-        r.drawSprite(sprite, o.x, o.y, o.age * 2, state.time, alpha, false, o.radius / (sprite.frames[0].w / 2));
+        r.seeded(o).drawSprite(sprite, o.x, o.y, o.age * 2, state.time, alpha, false, o.radius / (sprite.frames[0].w / 2));
         break;
       }
       case 'scrambleWave': {
         const alpha = clamp((o.life - o.age) / 0.2, 0, 1);
-        r.drawSprite(teamSprite(assets, 'vfx.scramble-wave', o.team), o.x, o.y, o.angle, state.time, alpha, false, o.scale);
+        r.seeded(o).drawSprite(teamSprite(assets, 'vfx.scramble-wave', o.team), o.x, o.y, o.angle, state.time, alpha, false, o.scale);
         break;
       }
       case 'thrown': {
@@ -503,14 +503,14 @@ function drawSkillObjects(state: GameState, r: PixelRenderer, assets: Assets, ex
         const w = o.wreck;
         if (w) {
           const { name, scale } = tierArt(assets, SHIP_TYPES[w.type].sprites.ship, w.tier, '.wreck', false);
-          drawLayoutArt(r, assets, extras.layouts.objects[name], name, o.x, o.y, w.angle, 'drifting', null, state.time, 1, true, scale);
+          drawLayoutArt(r.seeded(o), assets, extras.layouts.objects[name], name, o.x, o.y, w.angle, 'drifting', null, state.time, 1, true, scale);
         }
         break;
       }
       case 'scrap': {
         // An elite's scrap charge: a flickering ring where it will blow up.
         const sprite = teamSprite(assets, 'vfx.wreck-radius', o.team);
-        if (Math.floor(o.age * 10) % 2 === 0) r.drawSprite(sprite, o.x, o.y, 0, 0, 1, false, o.radius / (sprite.frames[0].w / 2));
+        if (Math.floor(o.age * 10) % 2 === 0) r.seeded(o).drawSprite(sprite, o.x, o.y, 0, 0, 1, false, o.radius / (sprite.frames[0].w / 2));
         break;
       }
       case 'wall': {
@@ -522,13 +522,13 @@ function drawSkillObjects(state: GameState, r: PixelRenderer, assets: Assets, ex
           const a = pts[i];
           const b = pts[i + 1];
           const angle = Math.atan2(b.y - a.y, b.x - a.x);
-          r.drawSprite(seg, (a.x + b.x) / 2, (a.y + b.y) / 2, angle, state.time + i * 0.07, alpha, false, Math.max(o.scale, Math.hypot(b.x - a.x, b.y - a.y) / seg.frames[0].w));
+          r.seeded(seedOf(o) + i).drawSprite(seg, (a.x + b.x) / 2, (a.y + b.y) / 2, angle, state.time + i * 0.07, alpha, false, Math.max(o.scale, Math.hypot(b.x - a.x, b.y - a.y) / seg.frames[0].w));
         }
         break;
       }
       case 'hijackPulse': {
         const sprite = teamSprite(assets, 'vfx.hijack-pulse', o.team);
-        r.drawSprite(sprite, o.x, o.y, 0, o.age, 1 - o.age / o.life, false, Math.max(0.05, o.radius / (sprite.frames[0].w / 2)));
+        r.seeded(o).drawSprite(sprite, o.x, o.y, 0, o.age, 1 - o.age / o.life, false, Math.max(0.05, o.radius / (sprite.frames[0].w / 2)));
         break;
       }
     }
@@ -572,7 +572,7 @@ function drawShip(r: PixelRenderer, assets: Assets, layouts: ArtLayoutsFile, s: 
   if (s.absorbed) return; // already inside the ship it's merging into
   if (s.leviathan) return drawLeviathan(r, assets, s.leviathan, s.x, s.y, s.angle, time, volume, Math.max(0, s.hp) / s.stats.maxHp);
   // A Leviathan's parasite: its own little sprite (boss.leviathan.parasite, facing right).
-  if (s.parasite) return r.drawRotated(assets.get('boss.leviathan.parasite'), s.x, s.y, s.angle, time + (s.id % 7) * 0.13);
+  if (s.parasite) return r.seeded(s).drawRotated(assets.get('boss.leviathan.parasite'), s.x, s.y, s.angle, time + (s.id % 7) * 0.13);
   // Commander view (and ships too small after detail steps): a HUD symbol by tier, fixed size on screen.
   if (symbol) {
     r.drawSprite(symbolSprite(assets, shipArtBase(s), s.tier), s.x, s.y, 0, time, 1, true);
@@ -583,7 +583,7 @@ function drawShip(r: PixelRenderer, assets: Assets, layouts: ArtLayoutsFile, s: 
   if (s.fleet.dashTime > 0 && !isMergePart(s)) {
     const d = tierArt(assets, 'vfx.dash', s.tier);
     const trail = teamSprite(assets, d.name, s.team);
-    r.drawSprite(trail, s.x, s.y, Math.atan2(s.vy, s.vx), CONFIG.dash.duration - s.fleet.dashTime, 1, false, d.scale);
+    r.seeded(s).drawSprite(trail, s.x, s.y, Math.atan2(s.vy, s.vx), CONFIG.dash.duration - s.fleet.dashTime, 1, false, d.scale);
   }
   const { name: base, scale } = tierArt(assets, shipArtBase(s), s.tier, '', false);
   // Ships flying into a merge fade out as they reach the core.
@@ -597,7 +597,7 @@ function drawShip(r: PixelRenderer, assets: Assets, layouts: ArtLayoutsFile, s: 
     // Cloaked: the stars behind show through it, slightly shifted, like glass; the ship itself is faint
     // (yours so you can still follow them, an elite's so it stays fair).
     const file = layout?.base[s.thrust] ?? layout?.base.idle;
-    r.drawRefracted(assets.get(file ? fileSprite(file) : base), s.x, s.y, s.angle, time, CONFIG.cloak.refraction, scale);
+    r.seeded(s).drawRefracted(assets.get(file ? fileSprite(file) : base), s.x, s.y, s.angle, time, CONFIG.cloak.refraction, scale);
     alpha *= s.team === 'player' ? CONFIG.cloak.ownAlpha : CONFIG.elite.cloakAlpha;
   }
   // A hijacked ship flickers in its last second before it switches back.
@@ -609,11 +609,11 @@ function drawShip(r: PixelRenderer, assets: Assets, layouts: ArtLayoutsFile, s: 
     CONFIG.damage.enabled && !s.ghost
       ? (hull: Sprite, spot: (x: number, y: number) => { x: number; y: number }, k: number, t?: DecorTilt) => drawDamage(r, assets, s, s.tier, hull, spot, s.x, s.y, s.angle, k, alpha, time, t)
       : undefined;
-  drawLayoutArt(r, assets, layout, base, s.x, s.y, s.angle, s.thrust, null, time, alpha, true, scale, vol.tilt, marks);
+  drawLayoutArt(r.seeded(s), assets, layout, base, s.x, s.y, s.angle, s.thrust, null, time, alpha, true, scale, vol.tilt, marks);
   // Gun images (turrets) on top, turned to where each gun points.
   gunsOf(s).forEach((g, i) => {
     const p = vol.spot(g.x, g.y);
-    if (g.image) r.drawAttached(assets.get(fileSprite(g.image)), s.x, s.y, s.angle, p.x, p.y, s.gunAim[i] ?? g.angle, time, alpha);
+    if (g.image) r.seeded(seedOf(s) + 1000 + i).drawAttached(assets.get(fileSprite(g.image)), s.x, s.y, s.angle, p.x, p.y, s.gunAim[i] ?? g.angle, time, alpha);
   });
   // A hijacked ship keeps its old side's art, so a heart above it shows who it fights for
   // (in that side's colour; kept the same size on screen at any zoom).
@@ -859,7 +859,7 @@ export function drawLeviathanBeam(r: PixelRenderer, assets: Assets, body: Leviat
     const q = B.ballQuiver * k;
     const grow = B.ballStart + (1 - B.ballStart) * (1 - (1 - k) ** 2);
     const size = grow * (1 + 0.07 * Math.sin(time * 47) * k);
-    r.drawSprite(assets.get('boss.leviathan.charge-ball'), o.x + (Math.random() * 2 - 1) * q, o.y + (Math.random() * 2 - 1) * q, 0, time, 1, false, size);
+    r.seeded(o).drawSprite(assets.get('boss.leviathan.charge-ball'), o.x + (Math.random() * 2 - 1) * q, o.y + (Math.random() * 2 - 1) * q, 0, time, 1, false, size);
     return;
   }
   const thick = beamThickness(a) * (1 + 0.03 * Math.sin(time * 60));
@@ -871,7 +871,7 @@ export function drawLeviathanBeam(r: PixelRenderer, assets: Assets, body: Leviat
   drawBeam(r, assets.get('boss.leviathan.beam'), o.x + dx * (capW - thick), o.y + dy * (capW - thick), o.angle, reach, thick, time, 1, 2);
   // A looping impact on every ship it burns (each a little out of step, so they don't pulse together).
   const impact = assets.get('boss.leviathan.beam-impact');
-  a.hits.forEach((h, i) => r.drawSprite(impact, h.x, h.y, o.angle, time + i * 0.37, 1, false, Math.max(0.6, thick)));
+  a.hits.forEach((h, i) => r.seeded(h).drawSprite(impact, h.x, h.y, o.angle, time + i * 0.37, 1, false, Math.max(0.6, thick)));
 }
 
 /** The image a Leviathan piece shows now (the head: top or side view), and whether it's mirrored. */
@@ -911,6 +911,8 @@ export function drawLayoutArt(
   /** Drawn over the hull, under its front parts (damage marks): gets the hull image as drawn flat, `spot` (moves a point with a banking hull) and the drawn size. */
   decor?: (hull: Sprite, spot: (x: number, y: number) => { x: number; y: number }, scale: number, tilt?: DecorTilt) => void,
 ) {
+  // Its own random number (r.seeded before the call), for parts that turn randomly; each part gets its own from it.
+  const seed = r.takeSeed();
   const baseFile = layout?.base[state] ?? layout?.base.idle;
   const mounts = layout?.mounts ?? [];
   let baseSprite = teamSprite(assets, baseFile ? fileSprite(baseFile) : base, team);
@@ -934,17 +936,17 @@ export function drawLayoutArt(
   const mode = r.rotation;
   if (mode === 'rotsprite' && !r.rotSpriteFits(baseSprite)) r.rotation = 'grid';
   const drawMounts = (behind: boolean) => {
-    for (const m of mounts) {
+    mounts.forEach((m, i) => {
       const file = m.images[state];
-      if (!file || m.behind !== behind) continue;
+      if (!file || m.behind !== behind) return;
       const sprite = teamSprite(assets, fileSprite(file), team);
       const p = spot(m.x, m.y);
-      r.drawAttached(sprite, x, y, angle, p.x * scale, p.y * scale, (m.angle * Math.PI) / 180, time, alpha, m.scale * scale, m.flipX, m.flipY);
-    }
+      r.seeded(seed + 1 + i).drawAttached(sprite, x, y, angle, p.x * scale, p.y * scale, (m.angle * Math.PI) / 180, time, alpha, m.scale * scale, m.flipX, m.flipY);
+    });
   };
   try {
     drawMounts(true);
-    if (drawBase) r.drawRotated(baseSprite, x, y, angle, time, alpha, baseScale);
+    if (drawBase) r.seeded(seed).drawRotated(baseSprite, x, y, angle, time, alpha, baseScale);
     // Not on the detail steps' small versions (too small to see).
     if (decor && drawBase && detailSteps === 0)
       decor(flat, spot, baseScale, tilted ? { bank: snapTilt(tilt.bank, tilt.step), pitch: snapTilt(tilt.pitch, tilt.step), step: tilt.step, shape } : undefined);

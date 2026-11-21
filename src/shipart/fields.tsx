@@ -39,13 +39,20 @@ export function FlipbookFields({
   frames,
   fps,
   loop,
+  animated,
+  turnOnSpawn,
+  turnEachLoop,
   onChange,
 }: {
   /** Frame count, or undefined when it's fixed by the art (shown elsewhere). */
   frames?: number;
   fps: number;
   loop: boolean;
-  onChange: (patch: { frames?: number; fps?: number; loop?: boolean }) => void;
+  /** It has more than one frame (offers "after each loop"). */
+  animated: boolean;
+  turnOnSpawn: boolean;
+  turnEachLoop: boolean;
+  onChange: (patch: FlipbookPatch) => void;
 }) {
   return (
     <>
@@ -58,9 +65,23 @@ export function FlipbookFields({
       <label className="sa-row">
         <input type="checkbox" checked={loop} onChange={(e) => onChange({ loop: e.target.checked })} /> Loop
       </label>
+      <label className="sa-row" title="Each copy (every explosion, particle, part on a ship...) is turned 0, 90, 180 or 270° at random when it appears, for variety">
+        <input type="checkbox" checked={turnOnSpawn} onChange={(e) => onChange({ turnOnSpawn: e.target.checked || undefined })} /> Rotate randomly on spawn
+      </label>
+      {animated && (
+        <label
+          className="sa-row"
+          title={loop ? 'A new random quarter turn (never the same as the last) every time it has played all its frames' : 'Only for looping animations: tick Loop first'}
+        >
+          <input type="checkbox" checked={turnEachLoop} disabled={!loop} onChange={(e) => onChange({ turnEachLoop: e.target.checked || undefined })} /> Rotate randomly after each loop
+        </label>
+      )}
     </>
   );
 }
+
+/** What FlipbookFields changes (undefined = take the setting away). */
+export type FlipbookPatch = { frames?: number; fps?: number; loop?: boolean; turnOnSpawn?: boolean; turnEachLoop?: boolean };
 
 /** A labelled slider with its value. Double-click puts it back to `reset` (if given). */
 export function SliderField({

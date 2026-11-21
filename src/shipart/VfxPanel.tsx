@@ -152,6 +152,9 @@ export function VfxPanel({
               frames={isFrameFolder(flipbook.file) ? undefined : (flipbook.settings.frames ?? 1)}
               fps={flipbook.settings.fps ?? 12}
               loop={flipbook.settings.loop ?? true}
+              animated={(assets.has(fileSprite(flipbook.file)) ? assets.get(fileSprite(flipbook.file)).frames.length : 1) > 1}
+              turnOnSpawn={!!flipbook.settings.turnOnSpawn}
+              turnEachLoop={!!flipbook.settings.turnEachLoop}
               onChange={flipbook.onChange}
             />
           </>

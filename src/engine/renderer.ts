@@ -20,7 +20,7 @@
 //   'rotsprite' ships and their parts use RotSprite copies (see rotsprite.ts),
 //               snapped to 128 angle steps, staying on the pixel grid
 
-import { frameAt, type Frame, type Sprite } from './assets';
+import { frameAt, quarterTurns, type Frame, type Sprite } from './assets';
 import { angleStep, rotatedFrame, stepAngle } from './rotsprite';
 import { shrunkFrame } from './shrink';
 import type { CrtFilter, CrtParams } from './crt';
@@ -190,6 +190,31 @@ export class PixelRenderer {
     this.glow.begin();
   }
 
+  /** The seed for the next draw call (see `seeded`); used once, then back to 0. */
+  private seed = 0;
+
+  /**
+   * Give the next draw call a copy's own random number (`seedOf(thing)`, or a number), for images
+   * set to turn randomly (quarterTurns). Returns the renderer: `r.seeded(e).drawSprite(...)`.
+   */
+  seeded(thing: object | number) {
+    this.seed = typeof thing === 'number' ? thing : seedOf(thing);
+    return this;
+  }
+
+  /** Take the seed for this draw call (it's used once). */
+  takeSeed() {
+    const s = this.seed;
+    this.seed = 0;
+    return s;
+  }
+
+  /** The random quarter turn (radians) for this draw of `sprite`, using up the seed. */
+  private turnOf(sprite: Sprite, time: number) {
+    const seed = this.takeSeed();
+    return sprite.turnOnSpawn || sprite.turnEachLoop ? (quarterTurns(sprite, time, seed) * Math.PI) / 2 : 0;
+  }
+
   /**
    * Draw a sprite at a world position. `time` picks the animation frame.
    * `fixedSize` keeps it at full size even when zoomed out below 1× (for UI like arrows).
@@ -209,6 +234,7 @@ export class PixelRenderer {
     flipY = false,
   ) {
     const f = frameAt(sprite, time);
+    const turn = this.turnOf(sprite, time);
     const ctx = this.ctx;
     const ws = this.worldScale;
     // Fixed-size sprites are never shrunk below 1×, but are enlarged like everything else in 'hires'.
@@ -217,6 +243,7 @@ export class PixelRenderer {
     ctx.setTransform(1, 0, 0, 1, Math.round((x - this.originX) * ws), Math.round((y - this.originY) * ws));
     if (angle !== 0) ctx.rotate(angle);
     if (flipX || flipY) ctx.scale(flipX ? -1 : 1, flipY ? -1 : 1);
+    if (turn) ctx.rotate(turn);
     this.blit(f, sprite.anchorX, sprite.anchorY, k, sprite.glow);
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.globalAlpha = 1;
@@ -271,6 +298,7 @@ export class PixelRenderer {
    */
   drawRefracted(sprite: Sprite, x: number, y: number, angle: number, time = 0, shift = 2, scale = 1) {
     const f = frameAt(sprite, time);
+    const turn = this.turnOf(sprite, time);
     const ws = this.worldScale;
     const size = Math.ceil(Math.hypot(f.w, f.h) * ws * scale) + 4;
     const c = this.refractCanvas;
@@ -291,7 +319,7 @@ export class PixelRenderer {
     r.drawImage(this.buffer, sx + d, sy + Math.round(d / 2), size, size, 0, 0, size, size);
     r.globalCompositeOperation = 'destination-in';
     r.setTransform(ws * scale, 0, 0, ws * scale, half, half);
-    if (angle !== 0) r.rotate(angle);
+    if (angle + turn !== 0) r.rotate(angle + turn);
     r.drawImage(f.image, f.sx, f.sy, f.w, f.h, -sprite.anchorX, -sprite.anchorY, f.w, f.h);
     r.setTransform(1, 0, 0, 1, 0, 0);
     r.globalCompositeOperation = 'source-over';
@@ -307,7 +335,7 @@ export class PixelRenderer {
     // Shrunk by detail steps, ships are drawn as in Grid (RotSprite copies are full size).
     if (this.rotation !== 'rotsprite' || !this.rotSpriteFits(sprite) || this.detail < 1)
       return this.drawSprite(sprite, x, y, angle, time, alpha, false, scale);
-    const r = rotatedFrame(frameAt(sprite, time), sprite.anchorX, sprite.anchorY, angleStep(angle));
+    const r = rotatedFrame(frameAt(sprite, time), sprite.anchorX, sprite.anchorY, angleStep(angle + this.turnOf(sprite, time)));
     this.drawRotatedCopy(r, x, y, alpha, scale);
   }
 
@@ -341,12 +369,14 @@ export class PixelRenderer {
     flipY = false,
   ) {
     const f = frameAt(sprite, time);
+    const turn = this.turnOf(sprite, time);
     if (this.rotation === 'rotsprite' && this.detail >= 1) {
       // Use the same angle step as the ship, so the part stays put on it.
       const a = stepAngle(angleStep(angle));
       const px = x + ox * Math.cos(a) - oy * Math.sin(a);
       const py = y + ox * Math.sin(a) + oy * Math.cos(a);
-      const r = rotatedFrame(f, sprite.anchorX, sprite.anchorY, angleStep(a + localAngle), flipX, flipY);
+      // (A random quarter turn of a mirrored part goes the other way, as in Grid below.)
+      const r = rotatedFrame(f, sprite.anchorX, sprite.anchorY, angleStep(a + localAngle + (flipX !== flipY ? -turn : turn)), flipX, flipY);
       this.drawRotatedCopy(r, px, py, alpha, scale);
       return;
     }
@@ -358,6 +388,7 @@ export class PixelRenderer {
     ctx.translate(ox * ws, oy * ws);
     if (localAngle !== 0) ctx.rotate(localAngle);
     if (flipX || flipY) ctx.scale(flipX ? -1 : 1, flipY ? -1 : 1);
+    if (turn) ctx.rotate(turn);
     this.blit(f, sprite.anchorX, sprite.anchorY, ws * scale, sprite.glow);
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.globalAlpha = 1;
@@ -499,4 +530,12 @@ export class PixelRenderer {
 function withAlpha(hex: string, alpha: number) {
   const n = parseInt(hex.slice(1), 16);
   return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${Math.max(0, Math.min(1, alpha))})`;
+}
+
+/** Each thing's own random number (for random turns of its images: PixelRenderer.seeded), kept as long as the thing exists. */
+const seeds = new WeakMap<object, number>();
+export function seedOf(thing: object): number {
+  let s = seeds.get(thing);
+  if (s === undefined) seeds.set(thing, (s = (Math.random() * 0x100000000) >>> 0));
+  return s;
 }

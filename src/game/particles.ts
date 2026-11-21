@@ -122,7 +122,7 @@ export class Particles {
       const sprite = assets.get(p.sprite);
       const frames = sprite.frames.length;
       const frame = Math.min(frames - 1, Math.floor((p.age / p.life) * frames));
-      r.drawSprite(sprite, p.x, p.y, 0, sprite.fps > 0 ? (frame + 0.5) / sprite.fps : 0);
+      r.seeded(p).drawSprite(sprite, p.x, p.y, 0, sprite.fps > 0 ? (frame + 0.5) / sprite.fps : 0);
     }
   }
 

@@ -59,6 +59,8 @@ tools add their files to it; `node tools/art-sheet.mjs scan` rebuilds it).
 | `fps` | Animation speed (frames per second) | 12 |
 | `loop` | `true` to repeat forever, `false` to play once (effects) | `true` |
 | `anchorX`, `anchorY` | The pixel that sits on the object's position (and that it rotates around) | the centre of the frame |
+| `turnOnSpawn` | `true`: each copy (every explosion, particle, part on a ship...) is turned 0, 90, 180 or 270° at random when it appears, for variety. ShipArt: "Rotate randomly on spawn" | off |
+| `turnEachLoop` | `true` (looping animations): a new random quarter turn, never the same as the last, every time it has played all its frames. ShipArt: "Rotate randomly after each loop" | off |
 
 **Sprite sheets** are read left to right, then top to bottom, row by row.
 

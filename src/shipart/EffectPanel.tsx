@@ -66,7 +66,7 @@ export function EffectPanel({
     }
     const n = Math.max(1, Math.round(pickFrames));
     const w = Math.floor(img.width / n);
-    onChangeEntries([sprite], (e) => ({ file: pick, frameWidth: w, frameHeight: img.height, frames: n, fps: e.fps, loop: e.loop, glow: e.glow, ...keepAnchor(e, w, img.height) }));
+    onChangeEntries([sprite], (e) => ({ file: pick, frameWidth: w, frameHeight: img.height, frames: n, fps: e.fps, loop: e.loop, glow: e.glow, turnOnSpawn: e.turnOnSpawn, turnEachLoop: e.turnEachLoop, ...keepAnchor(e, w, img.height) }));
     setMessage(`Now using ${pick} (${n} frame${n === 1 ? '' : 's'} of ${w}×${img.height}). Save to keep it.`);
   };
 
@@ -96,7 +96,7 @@ export function EffectPanel({
       const out = await res.json();
       if (!res.ok) throw new Error(out.error);
       await waitForFiles(out.files);
-      onChangeEntries([sprite], (e) => ({ files: out.files, fps: e.fps, loop: e.loop, glow: e.glow, ...keepAnchor(e, out.width, out.height) }));
+      onChangeEntries([sprite], (e) => ({ files: out.files, fps: e.fps, loop: e.loop, glow: e.glow, turnOnSpawn: e.turnOnSpawn, turnEachLoop: e.turnEachLoop, ...keepAnchor(e, out.width, out.height) }));
       onFilesChanged();
       setMessage(`Imported ${out.files.length} frames (${out.width}×${out.height}) into ${out.files[0].replace(/\/[^/]*$/, '/')}. Save to keep using them.`);
     } catch (e) {
@@ -113,7 +113,7 @@ export function EffectPanel({
       const out = await res.json();
       if (!res.ok) throw new Error(out.error);
       await waitForFiles(out.files);
-      onChangeEntries([sprite], (e) => ({ files: out.files, fps: e.fps, loop: e.loop, glow: e.glow, ...keepAnchor(e, out.width, out.height) }));
+      onChangeEntries([sprite], (e) => ({ files: out.files, fps: e.fps, loop: e.loop, glow: e.glow, turnOnSpawn: e.turnOnSpawn, turnEachLoop: e.turnEachLoop, ...keepAnchor(e, out.width, out.height) }));
       onFilesChanged();
       const where = out.files[0].replace(/\/[^/]*$/, '/');
       setMessage(`Now using ${out.files.length} frames (${out.width}×${out.height}) ${out.copied ? `copied into ${where}` : `from ${where}`}. Save to keep using them.`);
@@ -154,6 +154,9 @@ export function EffectPanel({
         <FlipbookFields
           fps={entry?.fps ?? 12}
           loop={entry?.loop ?? true}
+          animated={s.frames.length > 1}
+          turnOnSpawn={!!entry?.turnOnSpawn}
+          turnEachLoop={!!entry?.turnEachLoop}
           onChange={(patch) => onChangeEntries(allTiers ? tiers : [sprite], (e) => ({ ...e, ...patch }))}
         />
         {tiers.length > 1 && (

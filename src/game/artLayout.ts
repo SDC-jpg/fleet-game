@@ -132,6 +132,10 @@ export interface ImageSettings {
   frames?: number;
   fps?: number;
   loop?: boolean;
+  /** Each copy turned a random quarter turn when it appears (see ManifestEntry.turnOnSpawn). */
+  turnOnSpawn?: boolean;
+  /** A new random quarter turn every loop. */
+  turnEachLoop?: boolean;
 }
 
 /** The whole art.json file. */

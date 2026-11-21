@@ -16,6 +16,10 @@ export interface ManifestEntry {
   anchorY?: number;
   /** A soft glow behind it (glow.ts; set in ShipArt's Effects section). */
   glow?: Glow;
+  /** Each copy drawn (an effect, a particle, a part on a ship...) is turned a random quarter turn (0, 90, 180 or 270°) when it appears. */
+  turnOnSpawn?: boolean;
+  /** Animated: a new random quarter turn every time it has played all its frames. */
+  turnEachLoop?: boolean;
 }
 
 /** One animation frame: which image, and which rectangle of it. */
@@ -36,6 +40,9 @@ export interface Sprite {
   anchorY: number;
   /** A soft glow behind it, if it has one (glow.ts). */
   glow?: Glow;
+  /** Random quarter turns (see ManifestEntry; worked out by quarterTurns). */
+  turnOnSpawn?: boolean;
+  turnEachLoop?: boolean;
 }
 
 export const ASSET_ROOT = `${import.meta.env.BASE_URL}assets/`;
@@ -121,6 +128,8 @@ export class Assets {
       loop: entry.loop ?? true,
       anchorX: entry.anchorX ?? frames[0].w / 2,
       anchorY: entry.anchorY ?? frames[0].h / 2,
+      turnOnSpawn: entry.turnOnSpawn,
+      turnEachLoop: entry.turnEachLoop,
       glow: entry.glow,
     });
   }
@@ -131,7 +140,8 @@ export class Assets {
    * list of files (a folder of frames): one frame per file, all the same size.
    * Loading the same name again replaces it (e.g. after changing its frame count).
    */
-  async loadFile(name: string, file: string | string[], settings: { frames?: number; fps?: number; loop?: boolean } = {}) {
+  async loadFile(name: string, file: string | string[], settings: { frames?: number; fps?: number; loop?: boolean; turnOnSpawn?: boolean; turnEachLoop?: boolean } = {}) {
+    const turns = { turnOnSpawn: settings.turnOnSpawn, turnEachLoop: settings.turnEachLoop };
     this.problems = this.problems.filter((p) => !p.startsWith(name + ':'));
     const fail = (problem: string) => {
       this.problems.push(`${name}: ${problem}`);
@@ -141,7 +151,7 @@ export class Assets {
       const folder = name.replace(/^file:/, '');
       if (file.length === 0) fail(`no PNG frames in ${folder}`);
       else {
-        await this.loadSprite(name, { files: file, fps: settings.fps, loop: settings.loop });
+        await this.loadSprite(name, { files: file, fps: settings.fps, loop: settings.loop, ...turns });
         const frames = this.sprites.get(name)?.frames ?? [];
         if (frames.some((f) => f.w !== frames[0].w || f.h !== frames[0].h)) {
           fail(`the frames in ${folder} aren't all the same size`);
@@ -152,7 +162,7 @@ export class Assets {
       if (!img) fail(`could not load ${file}`);
       else {
         const frames = Math.max(1, Math.floor(settings.frames ?? 1));
-        await this.loadSprite(name, { file, frameWidth: Math.floor(img.width / frames), frames, fps: settings.fps, loop: settings.loop });
+        await this.loadSprite(name, { file, frameWidth: Math.floor(img.width / frames), frames, fps: settings.fps, loop: settings.loop, ...turns });
       }
     }
     // Recoloured copies were made from the old version.
@@ -304,6 +314,33 @@ export function frameAt(sprite: Sprite, time: number): Frame {
   // (A clock can start a hair below 0; that's the first frame, not frame -1.)
   const i = Math.max(0, Math.floor(time * sprite.fps));
   return sprite.frames[sprite.loop ? i % n : Math.min(i, n - 1)];
+}
+
+/** A well-mixed whole number from two (for random choices that must come out the same every frame). */
+function mix(a: number, b: number) {
+  let h = Math.imul(a ^ 0x9e3779b9, 0x85ebca6b) ^ Math.imul(b + 0x6b43a9b5, 0xc2b2ae35);
+  h = Math.imul(h ^ (h >>> 16), 0x7feb352d);
+  h = Math.imul(h ^ (h >>> 15), 0x846ca68b);
+  return (h ^ (h >>> 16)) >>> 0;
+}
+
+/**
+ * How many quarter turns (0–3) to turn a copy of `sprite` by, `time` seconds into its animation.
+ * `seed` = that copy's own random number (PixelRenderer's seedOf), so each copy turns its own way and
+ * keeps it from frame to frame. turnOnSpawn: a random turn from the start; turnEachLoop: a new one
+ * every time the animation starts over, never the same as the loop before.
+ */
+export function quarterTurns(sprite: Sprite, time: number, seed: number): number {
+  if (!sprite.turnOnSpawn && !sprite.turnEachLoop) return 0;
+  const n = sprite.frames.length;
+  const loop = sprite.turnEachLoop && sprite.loop && n > 1 && sprite.fps > 0 ? Math.max(0, Math.floor((time * sprite.fps) / n)) : 0;
+  // Even loops pick freely; odd loops pick among the turns their two neighbours didn't, so it always changes.
+  const free = (k: number) => (k === 0 && !sprite.turnOnSpawn ? 0 : mix(seed, k) & 3);
+  if (loop % 2 === 0) return free(loop);
+  const before = free(loop - 1);
+  const after = free(loop + 1);
+  const options = [0, 1, 2, 3].filter((q) => q !== before && q !== after);
+  return options[mix(seed, loop) % options.length];
 }
 
 /** How long a play-once animation lasts, in seconds. */

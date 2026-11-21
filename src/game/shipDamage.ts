@@ -599,7 +599,7 @@ export function drawDebrisChips(r: PixelRenderer, time: number) {
   chips = chips.filter((k) => k.age < k.life);
   const mode = r.rotation;
   if (mode === 'rotsprite') r.rotation = 'grid';
-  for (const k of chips) r.drawSprite(k.sprite, k.x, k.y, k.angle, 0, Math.min(1, (k.life - k.age) / 0.4), false, k.scale);
+  for (const k of chips) r.seeded(k).drawSprite(k.sprite, k.x, k.y, k.angle, 0, Math.min(1, (k.life - k.age) / 0.4), false, k.scale);
   r.rotation = mode;
 }
 

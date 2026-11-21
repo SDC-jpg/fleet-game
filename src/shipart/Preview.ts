@@ -327,7 +327,7 @@ export class Preview {
       const sprite = this.assets.get(tierSprite(this.assets, def.effect, tier));
       const length = sprite.fps > 0 ? sprite.frames.length / sprite.fps : 1;
       const age = hidden ? this.stateTime - SEQ.impact : this.time % (length + 0.4);
-      if (age < length) r.drawSprite(sprite, w.x, w.y, 0, age);
+      if (age < length) r.seeded(Math.floor(this.time / (length + 0.4)) + 1).drawSprite(sprite, w.x, w.y, 0, age);
     }
     if (st.kind.id === 'laser') this.drawLaser(state, tier, st.team);
     else if (!hidden) drawLayoutArt(r, this.assets, this.layout, st.subject, this.x, this.y, this.angle, state, team, this.time, pointId ? 0.35 : 1, true, 1, this.tilt(), this.damageDecor());
@@ -523,7 +523,9 @@ export class Preview {
     const sprite = this.assets.getRecolored(name, CONFIG.teamColors[st.team], CONFIG.teamColors);
     const length = sprite.fps > 0 ? sprite.frames.length / sprite.fps : 1;
     const t = sprite.loop ? this.time : this.time % (length + 0.5);
-    if (sprite.loop || t < length) this.renderer.drawSprite(sprite, this.x, this.y, this.angle, t);
+    // Each replay is a new copy (its own random turn, if it has one); a looping effect counts as a new one every 3 s.
+    const copy = sprite.loop ? (sprite.turnEachLoop ? 0 : Math.floor(this.time / 3)) : Math.floor(this.time / (length + 0.5));
+    if (sprite.loop || t < length) this.renderer.seeded(copy + 1).drawSprite(sprite, this.x, this.y, this.angle, t);
   }
 
   /** The image a mount shows in this state, or (if hidden in this state) any of its images, for its outline. */
