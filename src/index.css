@@ -1638,3 +1638,100 @@ body.crt-hud {
 .touch-device .run-value {
   line-height: 22px;
 }
+
+/* ---------- Pause screen on phones held sideways (EquipmentScreen `compact`, 2026-11-21) ---------- */
+/* Elsewhere these wrappers don't change the layout. */
+.equip-body,
+.ring-box {
+  display: contents;
+}
+/* The whole window, a slim header, then the ring on the left and the inventory on the right. */
+.equipment.compact,
+.equipment.compact.wide {
+  top: 4px;
+  left: 4px;
+  right: 4px;
+  bottom: 4px;
+  width: auto;
+  height: auto;
+  margin: 0;
+  padding: 6px 10px 8px;
+  transform: none;
+  overflow-y: auto;
+  /* Solid, and over the wave timer and the game's text in the corner. */
+  z-index: 6;
+  background: rgb(8, 10, 22);
+}
+.equipment.compact .equipment-head {
+  gap: 10px;
+}
+.equipment.compact .equipment-head h1 {
+  font-size: 16px;
+}
+.equipment.compact .equipment-head .tabs button {
+  padding: 6px 10px;
+  font-size: 13px;
+}
+.equipment.compact .equipment-head > button {
+  padding: 8px 16px;
+}
+.equipment.compact .equip-body {
+  display: flex;
+  align-self: stretch;
+  flex: 1;
+  min-height: 0;
+  gap: 10px;
+  margin-top: 6px;
+}
+.equipment.compact .ring-box {
+  display: block;
+  flex: none;
+  position: relative;
+}
+.equipment.compact .ring {
+  margin: 0;
+  transform-origin: 0 0;
+}
+/* A smaller fleet bonuses box, so the tighter ring fits around it. */
+.equipment.compact .ring-center {
+  width: 196px;
+  height: 112px;
+  padding: 6px 10px;
+  font-size: 11px;
+  line-height: 1.35;
+}
+.equipment.compact .ring-center h2 {
+  font-size: 12px;
+  margin-bottom: 3px;
+}
+.equipment.compact .gearscore {
+  top: calc(50% + 60px);
+  font-size: 12px;
+}
+.equipment.compact .inventory {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+}
+.equipment.compact .inventory-bar {
+  gap: 4px 8px;
+}
+.equipment.compact .chips button {
+  padding: 5px 8px;
+  font-size: 12px;
+}
+/* The Merge button sits in the inventory's button row. */
+.equipment.compact button.merge-toggle {
+  position: static;
+  padding: 5px 10px;
+  font-size: 12px;
+}
+/* The merge drawer opens over the ring (its slots are locked while merging anyway). */
+.equipment.compact .merge-drawer {
+  right: auto;
+  left: 10px;
+  top: 44px !important;
+  max-height: calc(100% - 52px);
+  overflow-y: auto;
+  z-index: 3;
+}

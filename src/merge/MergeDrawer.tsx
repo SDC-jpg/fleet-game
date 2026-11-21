@@ -27,6 +27,10 @@ import { MERGE_COUNT, pickMergeSet, type MergeOrder } from '../game/equipment';
 import { Tile } from '../ItemTile';
 import { itemTip, type Tip } from '../itemTip';
 import { textLook } from '../rarityLook';
+import { IS_TOUCH_DEVICE } from '../engine/touch';
+
+/** How the quick action is done: right-click, or a double tap on touch screens. */
+const CLICK = IS_TOUCH_DEVICE ? 'Double-tap' : 'Right-click';
 
 /** What merging these items gives, in words, and its rarity's look. */
 function mergeResult(first: ItemInfo) {
@@ -177,7 +181,7 @@ export const MergeDrawer = forwardRef<HTMLDivElement, MergeDrawerProps>(function
           </div>
           <div className="merge-pane">
             <div className="note">
-              {preview ? 'AutoMerge will merge these next.' : 'Right-click 3 items of the same rarity to merge them.'}
+              {preview ? 'AutoMerge will merge these next.' : `${CLICK} 3 items of the same rarity to merge them.`}
             </div>
             <div className="merge-slots">
               {shown.map((it, i) => (
@@ -191,8 +195,8 @@ export const MergeDrawer = forwardRef<HTMLDivElement, MergeDrawerProps>(function
                   onTip={onTip}
                   tip={
                     it
-                      ? itemTip(it, preview ? 'Next AutoMerge' : 'Right-click to take it back')
-                      : { title: 'Merge slot', color: '#9aa3bd', lines: [preview ? 'Not enough allowed items to merge.' : 'Right-click an inventory item to put it here.'] }
+                      ? itemTip(it, preview ? 'Next AutoMerge' : `${CLICK} to take it back`)
+                      : { title: 'Merge slot', color: '#9aa3bd', lines: [preview ? 'Not enough allowed items to merge.' : `${CLICK} an inventory item to put it here.`] }
                   }
                 />
               ))}

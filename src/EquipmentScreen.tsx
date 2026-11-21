@@ -31,12 +31,33 @@ import { LifetimeStats } from './LifetimeStats';
 import { usePanelPosition } from './usePanelPosition';
 import { RunLog } from './RunLog';
 import { loadRuns } from './game/runLog';
+import { IS_TOUCH_DEVICE } from './engine/touch';
 
 /** Size of the ring area, and of the oval the slot groups sit on (pixels). */
-const RING_W = 640;
-const RING_H = 360;
-const RING_RX = 255;
-const RING_RY = 150;
+const RING = { w: 640, h: 360, rx: 255, ry: 150 };
+/** Phones held sideways (`compact`): a tighter oval (the fleet bonuses box shrinks to fit), beside the inventory. */
+const COMPACT_RING = { w: 548, h: 312, rx: 212, ry: 132 };
+/** Phone layout: a touch screen this short or shorter (CSS pixels). */
+const COMPACT_HEIGHT = 600;
+/** Phone layout: room kept for the inventory beside the ring (CSS pixels); the ring shrinks to leave it. */
+const COMPACT_INVENTORY_MIN = 180;
+
+/** The phone layout's on/off and the ring's scale there, following the window's size. */
+function useCompact() {
+  const measure = () => {
+    const compact = IS_TOUCH_DEVICE && window.innerHeight <= COMPACT_HEIGHT;
+    // Height left under the header (about 44 px with the panel's edges); width minus the inventory's share.
+    const scale = Math.min(1, (window.innerHeight - 52) / COMPACT_RING.h, (window.innerWidth - 32 - COMPACT_INVENTORY_MIN) / COMPACT_RING.w);
+    return { compact, scale: Math.max(0.6, scale) };
+  };
+  const [state, setState] = useState(measure);
+  useEffect(() => {
+    const onResize = () => setState(measure());
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
+  return state;
+}
 /** The Merge Module button lines up with this tier's slot group. */
 const MERGE_BUTTON_TIER = 6;
 
@@ -69,6 +90,8 @@ const sameBox = (a: Box | null, b: Box | null) => a === b || (!!a && !!b && a.x 
 
 export function EquipmentScreen({ hud, game }: { hud: HudInfo; game: Game | null }) {
   const [tab, setTab] = useState(view.tab);
+  const { compact, scale: ringScale } = useCompact();
+  const R = compact ? COMPACT_RING : RING;
   /** Settings → Card index is open: the screen widens to show more cards side by side. */
   const [wide, setWide] = useState(false);
   view.tab = tab;
@@ -234,12 +257,18 @@ export function EquipmentScreen({ hud, game }: { hud: HudInfo; game: Game | null
     <div
       ref={panelRef}
       className={
-        'panel center equipment' + (drag ? ' dragging' : '') + (merging ? ' merging' : '') + (wide && tab === 'settings' ? ' wide' : '') + (place.snapped ? ' snapped' : '')
+        'panel center equipment' +
+        (drag ? ' dragging' : '') +
+        (merging ? ' merging' : '') +
+        (wide && tab === 'settings' ? ' wide' : '') +
+        (place.snapped ? ' snapped' : '') +
+        (compact ? ' compact' : '')
       }
-      style={{ transform: place.translate }}
+      // Phones: the screen fills the window (CSS), so it isn't moved by its header.
+      style={compact ? undefined : { transform: place.translate }}
       onPointerMove={(e) => setMouse({ x: e.clientX, y: e.clientY })}
     >
-      <div className={'equipment-head' + (place.moving ? ' moving' : '')} {...place.headerProps}>
+      <div className={'equipment-head' + (place.moving ? ' moving' : '')} {...(compact ? {} : place.headerProps)}>
         <h1>Paused</h1>
         <div className="chips tabs">
           <button className={tab === 'equipment' ? 'on' : ''} onClick={() => setTab('equipment')}>
@@ -262,23 +291,29 @@ export function EquipmentScreen({ hud, game }: { hud: HudInfo; game: Game | null
             e.currentTarget.blur();
           }}
         >
-          Resume (Esc)
+          {IS_TOUCH_DEVICE ? 'Resume' : 'Resume (Esc)'}
         </button>
       </div>
 
-      {tab === 'equipment' && <div className="note equipment-hint">Drag into slots · right-click to equip or take off · bonuses apply to your whole fleet</div>}
+      {tab === 'equipment' && !compact && (
+        <div className="note equipment-hint">
+          Drag into slots · {IS_TOUCH_DEVICE ? 'double-tap' : 'right-click'} to equip or take off · bonuses apply to your whole fleet
+        </div>
+      )}
       {tab === 'settings' && <SettingsScreen hud={hud} game={game} onWide={setWide} />}
       {tab === 'log' && <RunLog runs={loadRuns()} embedded />}
       {tab === 'lifetime' && <LifetimeStats />}
 
       {tab === 'equipment' && (
-        <>
-          <div className="ring" style={{ width: RING_W, height: RING_H }}>
+        <div className="equip-body">
+          {/* (Phones: the ring is drawn smaller to leave room for the inventory beside it.) */}
+          <div className="ring-box" style={compact ? { width: R.w * ringScale, height: R.h * ringScale } : undefined}>
+          <div className="ring" style={{ width: R.w, height: R.h, transform: compact && ringScale !== 1 ? `scale(${ringScale})` : undefined }}>
             {Array.from({ length: tiers }, (_, t) => {
               // Groups go clockwise from just right of the top, tier 1 first.
               const a = ((18 + 36 * t) * Math.PI) / 180;
-              const cx = RING_W / 2 + Math.sin(a) * RING_RX;
-              const cy = RING_H / 2 - Math.cos(a) * RING_RY;
+              const cx = R.w / 2 + Math.sin(a) * R.rx;
+              const cy = R.h / 2 - Math.cos(a) * R.ry;
               const group = eq.slots.slice(t * per, t * per + per);
               const locked = group[0].locked;
               return (
@@ -325,8 +360,9 @@ export function EquipmentScreen({ hud, game }: { hud: HudInfo; game: Game | null
               Gearscore <b>{eq.gearscore}</b>
             </div>
           </div>
+          </div>
 
-          {eq.mergeModule && (
+          {eq.mergeModule && !compact && (
             <MergeToggle
               ref={buttonRef}
               name={eq.mergeName}
@@ -341,7 +377,7 @@ export function EquipmentScreen({ hud, game }: { hud: HudInfo; game: Game | null
               }
             />
           )}
-          {eq.mergeModule && boxes.button && boxes.inventory && boxes.group && (
+          {eq.mergeModule && !compact && boxes.button && boxes.inventory && boxes.group && (
             <CircuitLines button={boxes.button} inventory={boxes.inventory} drawer={merging ? boxes.drawer : null} />
           )}
           {merging && (
@@ -375,6 +411,9 @@ export function EquipmentScreen({ hud, game }: { hud: HudInfo; game: Game | null
           <div className="inventory" ref={inventoryRef}>
             <div className="inventory-bar">
               <h2>Inventory ({eq.inventory.length})</h2>
+              {eq.mergeModule && compact && (
+                <MergeToggle ref={buttonRef} name={eq.mergeName} open={mergeOpen} autoProgress={autoOn ? eq.autoProgress : null} onToggle={toggleMerge} />
+              )}
               <div className="chips">
                 <button className={rarity === 'all' ? 'on' : ''} onClick={() => setRarity('all')}>
                   All
@@ -434,14 +473,14 @@ export function EquipmentScreen({ hud, game }: { hud: HudInfo; game: Game | null
                     onTip={setTip}
                     tip={itemTip(
                       it,
-                      locked ? `Can't merge with ${merge.first?.name ?? 'these'}` : merging ? (autoOn ? 'AutoMerge is on' : 'Right-click to merge') : undefined,
+                      locked ? `Can't merge with ${merge.first?.name ?? 'these'}` : merging ? (autoOn ? 'AutoMerge is on' : IS_TOUCH_DEVICE ? 'Double-tap to merge' : 'Right-click to merge') : undefined,
                     )}
                   />
                 );
               })}
             </div>
           </div>
-        </>
+        </div>
       )}
 
       {/* The item being dragged follows the mouse. Drawn on the page itself, since the panel's centring would offset it. */}
