@@ -5,7 +5,11 @@
 //   POST /__shipart/manifest  changes sprite entries in public/assets/manifest.json (speed, loop,
 //                          image files), rewriting only those entries' lines
 //   POST /__shipart/import-zip?name=vfx.x  unpacks a zip of PNG frames into public/assets/vfx/x/
+//                          (boss.<boss>.x into bosses/<boss>/x/)
 //                          (frame-01.png, frame-02.png...) and returns their paths
+//   POST /__shipart/folder-frames?name=vfx.x&path=…  every PNG in a folder of the project (a
+//                          Windows path, or one from the project or the art folder) as frames:
+//                          used where they are if inside public/assets, else copied like a zip
 //   POST /__shipart/screen-effect  writes the screen effect preset designated as the live
 //                          default to public/assets/screen-effect.json (game/screenEffect.ts)
 //   POST /__shipart/sound?name=sfx.x&ext=wav  writes a replacement sound into public/assets/sfx/
@@ -16,7 +20,7 @@
 // When building for publishing, it writes the same file list to assets/art-files.json,
 // so the online (view-only) ShipArt knows which images exist.
 
-import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { inflateRawSync } from 'node:zlib';
 import { join, relative, resolve } from 'node:path';
 import type { Plugin } from 'vite';
@@ -158,17 +162,33 @@ function pngSize(data: Buffer) {
  * earlier import there. All frames must be the same size.
  */
 function importZip(assetsDir: string, name: string, zip: Buffer) {
-  if (!/^vfx\.[a-z0-9.-]+$/i.test(name)) throw new Error('only vfx.* images can be imported');
+  if (!FRAME_NAME.test(name)) throw new Error('only effect images (vfx.*, boss.*) can be imported');
   const frames = unzip(zip)
     .filter((f) => /\.png$/i.test(f.name) && !f.name.startsWith('__MACOSX/') && !/(^|\/)\./.test(f.name))
     .sort((a, b) => a.name.localeCompare(b.name, 'en', { numeric: true }));
   if (!frames.length) throw new Error('no PNG images in the zip');
+  return writeFrames(assetsDir, name, frames);
+}
+
+/** Effect images that can get frames from a zip or a folder (ShipArt's Effects: vfx.*, and boss effects on the dev copy). */
+const FRAME_NAME = /^(vfx\.[a-z0-9.-]+|boss\.[a-z0-9-]+\.[a-z0-9.-]+)$/i;
+
+/** Check frames are PNGs of one size (`first` = their size). */
+function checkFrames(frames: { name: string; data: Buffer }[]) {
   const sizes = frames.map((f) => pngSize(f.data));
   const first = sizes[0];
   if (!first) throw new Error(`${frames[0].name} is not a PNG`);
   const odd = frames.find((_, i) => !sizes[i] || sizes[i]!.w !== first.w || sizes[i]!.h !== first.h);
   if (odd) throw new Error(`${odd.name} is a different size from ${frames[0].name} (${first.w}×${first.h}); all frames must match`);
-  const folder = 'vfx/' + name.replace(/^vfx\./, '').replace(/\./g, '-');
+  return first;
+}
+
+/** Write frames (in order) into public/assets/vfx/<effect>/frame-01.png..., replacing an earlier import there. */
+function writeFrames(assetsDir: string, name: string, frames: { name: string; data: Buffer }[]) {
+  const first = checkFrames(frames);
+  const [kind, ...rest] = name.split('.');
+  // vfx.explosion.t2 → vfx/explosion-t2; boss.leviathan.orb → bosses/leviathan/orb
+  const folder = kind === 'boss' ? `bosses/${rest[0]}/${rest.slice(1).join('-')}` : `vfx/${rest.join('-')}`;
   const dir = join(assetsDir, folder);
   // Replace an earlier import: remove its frames (only PNGs, only in this folder).
   if (existsSync(dir)) for (const f of readdirSync(dir)) if (/\.png$/i.test(f)) rmSync(join(dir, f));
@@ -180,6 +200,39 @@ function importZip(assetsDir: string, name: string, zip: Buffer) {
     return file;
   });
   return { files, width: first.w, height: first.h };
+}
+
+/**
+ * Effect `name`'s frames from a folder of the project: `path` may be a Windows path (copied from
+ * Explorer), a path from the project folder, or one from the art folder. Every PNG directly in it,
+ * in name order (numbers counted properly), all the same size. Inside public/assets they're used
+ * where they are; elsewhere in the project they're copied in like a zip import.
+ */
+function folderFrames(root: string, assetsDir: string, name: string, path: string) {
+  if (!FRAME_NAME.test(name)) throw new Error('only effect images (vfx.*, boss.*) can use a folder');
+  let p = path.trim().replace(/^["']|["']$/g, '');
+  if (!p) throw new Error('no folder given');
+  const win = windowsPathOf(root);
+  if (/^[A-Za-z]:[\\/]/.test(p)) {
+    const norm = (x: string) => x.replace(/\//g, '\\').replace(/\\+$/, '').toLowerCase();
+    if (!win || !norm(p).startsWith(norm(win) + '\\') && norm(p) !== norm(win)) throw new Error('that folder is outside the project');
+    p = p.slice(win.length).split(/[\\/]/).filter(Boolean).join('/');
+  } else p = p.split('\\').join('/');
+  const inside = (dir: string, base: string) => dir === base || dir.startsWith(base + '/');
+  const candidates = p.startsWith('/') ? [resolve(p)] : [resolve(root, p), resolve(assetsDir, p)];
+  const dir = candidates.find((d) => inside(d, root) && existsSync(d) && statSync(d).isDirectory());
+  if (!dir) throw new Error(candidates.some((d) => inside(d, root)) ? `no folder at ${p}` : 'that folder is outside the project');
+  const names = readdirSync(dir)
+    .filter((f) => /\.png$/i.test(f) && !f.startsWith('.'))
+    .sort((a, b) => a.localeCompare(b, 'en', { numeric: true }));
+  if (!names.length) throw new Error('no PNG images in that folder');
+  const frames = names.map((f) => ({ name: f, data: readFileSync(join(dir, f)) }));
+  if (inside(dir, assetsDir)) {
+    const first = checkFrames(frames);
+    const rel = relative(assetsDir, dir).split('\\').join('/');
+    return { files: names.map((f) => (rel ? `${rel}/${f}` : f)), width: first.w, height: first.h, copied: false };
+  }
+  return { ...writeFrames(assetsDir, name, frames), copied: true };
 }
 
 export function shipArtPlugin(): Plugin {
@@ -223,6 +276,21 @@ export function shipArtPlugin(): Plugin {
             res.end(JSON.stringify({ error: (e as Error).message }));
           }
         });
+      });
+      server.middlewares.use('/__shipart/folder-frames', (req, res) => {
+        if (req.method !== 'POST') {
+          res.statusCode = 405;
+          res.end('POST only');
+          return;
+        }
+        const q = new URL(req.url ?? '', 'http://x').searchParams;
+        res.setHeader('Content-Type', 'application/json');
+        try {
+          res.end(JSON.stringify(folderFrames(root, assetsDir, q.get('name') ?? '', q.get('path') ?? '')));
+        } catch (e) {
+          res.statusCode = 400;
+          res.end(JSON.stringify({ error: (e as Error).message }));
+        }
       });
       server.middlewares.use('/__shipart/sound', (req, res) => {
         if (req.method !== 'POST') {

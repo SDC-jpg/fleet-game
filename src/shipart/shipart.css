@@ -559,3 +559,8 @@
   pointer-events: none;
   text-align: center;
 }
+/* VFX panel: "Folder of PNG frames…" path field (fills the row beside its Use button). */
+.sa-folder {
+  flex: 1;
+  min-width: 0;
+}

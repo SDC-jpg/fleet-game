@@ -41,6 +41,7 @@ export function EffectPanel({
   const [pick, setPick] = useState('');
   const [pickFrames, setPickFrames] = useState(1);
   const [message, setMessage] = useState('');
+  const [folder, setFolder] = useState('');
   const entry = assets.entryOf(sprite);
   const s = assets.get(sprite);
   const files = assets.filesOf(sprite);
@@ -102,6 +103,33 @@ export function EffectPanel({
       setMessage(`Not imported: ${(e as Error).message}`);
     }
   };
+
+  /** Use every PNG in a folder of the project as this effect's frames (dev server). */
+  const applyFolder = async () => {
+    if (!folder.trim()) return;
+    setMessage('Reading the folder…');
+    try {
+      const res = await fetch(`/__shipart/folder-frames?name=${encodeURIComponent(sprite)}&path=${encodeURIComponent(folder)}`, { method: 'POST' });
+      const out = await res.json();
+      if (!res.ok) throw new Error(out.error);
+      await waitForFiles(out.files);
+      onChangeEntries([sprite], (e) => ({ files: out.files, fps: e.fps, loop: e.loop, glow: e.glow, ...keepAnchor(e, out.width, out.height) }));
+      onFilesChanged();
+      const where = out.files[0].replace(/\/[^/]*$/, '/');
+      setMessage(`Now using ${out.files.length} frames (${out.width}×${out.height}) ${out.copied ? `copied into ${where}` : `from ${where}`}. Save to keep using them.`);
+    } catch (e) {
+      setMessage(`Not used: ${(e as Error).message}`);
+    }
+  };
+
+  /** Art folders with more than one PNG (suggestions for the folder field). */
+  const frameFolders = [...artFiles.reduce((m, f) => {
+    const i = f.lastIndexOf('/');
+    if (i > 0) m.set(f.slice(0, i), (m.get(f.slice(0, i)) ?? 0) + 1);
+    return m;
+  }, new Map<string, number>())]
+    .filter(([, n]) => n > 1)
+    .map(([d]) => `public/assets/${d}`);
 
   const copyFolder = () => {
     const file = files[0];
@@ -252,6 +280,27 @@ export function EffectPanel({
             }}
           />
         </label>
+        <div className="sa-row" title="Every PNG in a folder of the project, all the same size, in name order. Paste a Windows path from Explorer or type one like public/assets/vfx/my-effect. Outside the art folder, they're copied in.">
+          <input
+            className="sa-folder"
+            list="sa-frame-folders"
+            placeholder="Folder of PNG frames…"
+            value={folder}
+            onChange={(e) => setFolder(e.target.value)}
+            onKeyDown={(e) => {
+              e.stopPropagation(); // typing here shouldn't trigger the preview's keys
+              if (e.key === 'Enter') applyFolder();
+            }}
+          />
+          <datalist id="sa-frame-folders">
+            {frameFolders.map((d) => (
+              <option key={d} value={d} />
+            ))}
+          </datalist>
+          <button disabled={!folder.trim()} onClick={applyFolder}>
+            Use
+          </button>
+        </div>
         {message && <div className="sa-note sa-file">{message}</div>}
       </fieldset>
     </aside>
