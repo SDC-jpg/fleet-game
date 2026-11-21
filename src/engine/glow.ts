@@ -10,6 +10,9 @@
 // A glow follows the image's outline (like Photoshop's Outer Glow): its silhouette is grown by
 // `spread` game pixels, blurred by `softness`, coloured, and cut away where the image itself is,
 // so it sits behind the image.
+//
+// With the CRT screen effect on, the canvases stay hidden and the CRT shader blends them into the
+// picture itself (crt.ts), so the glows curve, stripe and scanline with everything else.
 
 import type { Frame } from './assets';
 
@@ -54,6 +57,8 @@ export class GlowLayers {
   private small = document.createElement('canvas');
   /** Off = remember nothing and hide the canvases. */
   enabled = true;
+  /** Screen pixels per glow-canvas pixel, as of the last `render`. */
+  down = 1;
 
   private screen: HTMLCanvasElement;
 
@@ -91,12 +96,13 @@ export class GlowLayers {
 
   /**
    * Draw this frame's glows. `bufferScale`: screen pixels per buffer pixel; `screenScale`: screen
-   * pixels per game pixel.
+   * pixels per game pixel. `show` false = draw them but keep the canvases hidden (the CRT effect
+   * blends them in instead, from `canvasFor`).
    */
-  render(bufferScale: number, screenScale: number) {
+  render(bufferScale: number, screenScale: number, show = true) {
     const sw = this.screen.width;
     const sh = this.screen.height;
-    const down = Math.max(1, (sh / 1080) * GLOW_PIXELS_PER_1080);
+    const down = (this.down = Math.max(1, (sh / 1080) * GLOW_PIXELS_PER_1080));
     const w = Math.ceil(sw / down);
     const h = Math.ceil(sh / down);
     const toGlow = bufferScale / down; // glow pixels per buffer pixel
@@ -115,10 +121,16 @@ export class GlowLayers {
         if (this.drawGroup(layer.ctx, g, toGlow, perGamePixel, w, h)) layer.used = true;
       }
     for (const layer of this.layers.values()) {
-      layer.canvas.style.display = layer.used ? 'block' : 'none';
+      layer.canvas.style.display = layer.used && show ? 'block' : 'none';
       layer.canvas.style.width = this.screen.style.width;
       layer.canvas.style.height = this.screen.style.height;
     }
+  }
+
+  /** This frame's glow canvas for a blend mode (covering the screen from its top left, `down` screen pixels per pixel), or null if nothing glows in that mode. */
+  canvasFor(mode: GlowMode): HTMLCanvasElement | null {
+    const layer = this.layers.get(mode)!;
+    return layer.used ? layer.canvas : null;
   }
 
   /** Hide everything (e.g. while nothing is drawn). */

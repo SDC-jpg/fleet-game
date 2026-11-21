@@ -11,8 +11,12 @@
 // Sizes are in pixels of a 1080-pixel-tall screen and scale with the canvas.
 // With `hud` on, the stripes and dark corners are left to a page overlay instead (App.tsx),
 // so they cover the HUD and menus too without being applied twice.
+// Glowing sprites' glows (glow.ts) are blended in here too, before the glass curve, so they
+// bend with the picture instead of floating flat over it.
 // If WebGL isn't available (or the context is lost), `render` returns false and the
 // renderer draws the plain picture as before.
+
+import type { GlowLayers } from './glow';
 
 export interface CrtParams {
   enabled: boolean;
@@ -107,6 +111,10 @@ uniform sampler2D uSrcN;   // the picture, crisp
 uniform sampler2D uSrcL;   // the same picture, smoothed (softness)
 uniform sampler2D uBloom;
 uniform sampler2D uMask;
+uniform sampler2D uGlowDodge; // glow.ts layers (unpremultiplied colour + alpha)
+uniform sampler2D uGlowAdd;
+uniform bool uHasDodge, uHasAdd;
+uniform vec2 uGlowMap;     // screen 0–1 → glow canvas 0–1 (it may be a little bigger than the screen)
 uniform vec2 uScreen;      // screen size in pixels
 uniform float uK;          // screen pixels per pixel of a 1080-pixel-tall screen
 uniform float uTime;
@@ -137,6 +145,17 @@ void main() {
   // Colour fringes: red outward, blue inward, more toward the edges.
   vec2 off = cc * uAberration * uK / uScreen;
   vec3 col = vec3(pic(uv + off).r, pic(uv).g, pic(uv - off).b);
+
+  // Glows behind effects (glow.ts), as their CSS blend modes would: colour dodge, then add.
+  vec2 gu = vec2(uv.x * uGlowMap.x, 1.0 - (1.0 - uv.y) * uGlowMap.y);
+  if (uHasDodge) {
+    vec4 g = texture(uGlowDodge, gu);
+    col = mix(col, min(vec3(1.0), col / max(vec3(1.0) - g.rgb, vec3(1e-4))), g.a);
+  }
+  if (uHasAdd) {
+    vec4 g = texture(uGlowAdd, gu);
+    col += g.rgb * g.a;
+  }
 
   // Glow, tinted toward the glow colour.
   vec3 b = texture(uBloom, uv).rgb;
@@ -182,6 +201,8 @@ export class CrtFilter {
   private blur?: Pass;
   private final?: Pass;
   private src!: WebGLTexture;
+  /** The glow layers' canvases, uploaded each frame they're used: [colour dodge, linear dodge]. */
+  private glowTex: WebGLTexture[] = [];
   private maskTex!: WebGLTexture;
   private maskW = 3;
   private maskAvg = 1 / 3;
@@ -241,7 +262,7 @@ export class CrtFilter {
     this.bright = pass(BRIGHT, ['uSrc', 'uPx', 'uThreshold', 'uMap']);
     this.blur = pass(BLUR, ['uTex', 'uStep']);
     this.final = pass(FINAL, [
-      'uSrcN', 'uSrcL', 'uBloom', 'uMask', 'uScreen', 'uK', 'uTime', 'uHud', 'uMap',
+      'uSrcN', 'uSrcL', 'uBloom', 'uMask', 'uGlowDodge', 'uGlowAdd', 'uHasDodge', 'uHasAdd', 'uGlowMap', 'uScreen', 'uK', 'uTime', 'uHud', 'uMap',
       'uCurvature', 'uAberration', 'uBloomAmt', 'uBloomTint', 'uMaskAmt', 'uMaskSize', 'uMaskW', 'uMaskAvg',
       'uScan', 'uVignette', 'uLift', 'uSoft', 'uNoise', 'uFlicker', 'uRoll', 'uBloomColor', 'uLiftColor',
     ]);
@@ -259,6 +280,7 @@ export class CrtFilter {
     this.linear = sampler(gl.LINEAR, gl.CLAMP_TO_EDGE);
     this.repeat = sampler(gl.LINEAR, gl.REPEAT);
     this.src = gl.createTexture()!;
+    this.glowTex = [gl.createTexture()!, gl.createTexture()!];
 
     // The stripe image, and its average brightness (to make up for the darkening).
     this.maskTex = gl.createTexture()!;
@@ -319,9 +341,9 @@ export class CrtFilter {
 
   /**
    * Draw `source` (the renderer's buffer, `scale` screen pixels per buffer pixel) with the
-   * effect. Returns false if it can't (then draw the plain picture instead).
+   * effect, with `glow`'s layers blended in. Returns false if it can't (then draw the plain picture instead).
    */
-  render(source: HTMLCanvasElement, scale: number, p: CrtParams): boolean {
+  render(source: HTMLCanvasElement, scale: number, p: CrtParams, glow?: GlowLayers): boolean {
     const gl = this.gl;
     if (!gl || this.lost || !this.final || !this.bright || !this.blur) return false;
     const w = this.screen.width;
@@ -384,6 +406,24 @@ export class CrtFilter {
     gl.uniform1i(u('uSrcL'), 1);
     gl.uniform1i(u('uBloom'), 2);
     gl.uniform1i(u('uMask'), 3);
+    // The glow layers (a 1×1 stand-in keeps the samplers valid when one isn't used).
+    let glowMap = [1, 1];
+    (['color-dodge', 'linear-dodge'] as const).forEach((mode, i) => {
+      const c = glow?.canvasFor(mode) ?? null;
+      gl.activeTexture(gl.TEXTURE4 + i);
+      gl.bindTexture(gl.TEXTURE_2D, this.glowTex[i]);
+      gl.bindSampler(4 + i, this.linear);
+      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+      if (c) {
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c);
+        glowMap = [w / (c.width * glow!.down), h / (c.height * glow!.down)];
+      } else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
+      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+      gl.uniform1i(u(i === 0 ? 'uHasDodge' : 'uHasAdd'), c ? 1 : 0);
+    });
+    gl.uniform1i(u('uGlowDodge'), 4);
+    gl.uniform1i(u('uGlowAdd'), 5);
+    gl.uniform2f(u('uGlowMap'), glowMap[0], glowMap[1]);
     gl.uniform2f(u('uScreen'), w, h);
     gl.uniform2f(u('uMap'), map[0], map[1]);
     gl.uniform1f(u('uK'), k);

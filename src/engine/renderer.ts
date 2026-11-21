@@ -458,8 +458,11 @@ export class PixelRenderer {
 
   /** Copy the buffer to the screen, enlarged (through the CRT effect when it's on). */
   end() {
-    this.glow.render(this.bufferScale, this.screenScale);
-    if (this.crt?.params.enabled && this.crt.filter.render(this.buffer, this.bufferScale, this.crt.params)) return;
+    // With the CRT effect, the glows go into its picture (so they curve with it) instead of over it.
+    const crt = this.crt?.params.enabled && this.crt.filter.supported ? this.crt : null;
+    this.glow.render(this.bufferScale, this.screenScale, !crt);
+    if (crt && crt.filter.render(this.buffer, this.bufferScale, crt.params, this.glow)) return;
+    if (crt) this.glow.render(this.bufferScale, this.screenScale);
     this.crt?.filter.hide();
     this.sctx.imageSmoothingEnabled = false;
     this.sctx.fillStyle = '#000';
