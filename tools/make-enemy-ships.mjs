@@ -3,7 +3,7 @@
 // (the rule the game used to apply at load time, CONFIG.teamColors):
 // - enemy*.png: red (standard enemies, ballistic guns)
 // - enemy-energy*.png: purple (energy variant)
-// - enemy-explosive*.png: orange (explosive variant)
+// - enemy-explosive*.png: green (explosive variant; orange until 2026-11-20, to match the user's art)
 // After that they're ordinary art the user can repaint freely; the game doesn't recolour ships.
 //
 //   node tools/make-enemy-ships.mjs          -> only creates missing files
@@ -27,8 +27,8 @@ const FORCE = process.argv.includes('--force');
 const checkAt = process.argv.indexOf('--check');
 // Same numbers as CONFIG.teamColors in src/game/config.ts.
 const RULE = { hueMin: 180, hueMax: 230, minSaturation: 0.4 };
-/** File name start → how far the team blue turns (degrees): 200° sky blue + 170 = red, + 90 = purple, + 195 = orange. */
-const COPIES = { enemy: 170, 'enemy-energy': 90, 'enemy-explosive': 195 };
+/** File name start → how far the team blue turns (degrees): 200° sky blue + 170 = red, + 90 = purple, + 280 = green. */
+const COPIES = { enemy: 170, 'enemy-energy': 90, 'enemy-explosive': 280 };
 const TIERS = [1, 2, 3, 4, 5, 6, 7, 8];
 const src = (t) => `${SHIPS}fighter${t === 1 ? '' : `-t${t}`}.png`;
 const dst = (name, t) => `${OUT}${name}${t === 1 ? '' : `-t${t}`}.png`;

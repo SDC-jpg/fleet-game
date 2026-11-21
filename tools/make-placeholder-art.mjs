@@ -1746,7 +1746,7 @@ const FILES = {
   'ui/hijack-heart.png': hijackHeart,
   'ui/crt-mask.png': crtMask,
   ...Object.fromEntries(
-    Object.entries({ player: '#5fc4ff', enemy: '#ff6a4a', 'enemy-energy': '#b878ff', 'enemy-explosive': '#ffae3a' }).flatMap(([side, color]) =>
+    Object.entries({ player: '#5fc4ff', enemy: '#ff6a4a', 'enemy-energy': '#b878ff', 'enemy-explosive': '#62d66a' }).flatMap(([side, color]) =>
       [1, 2, 3, 4, 5, 6, 7, 8].map((t) => [`ui/hud-${side}-t${t}.png`, () => hudSymbol(t, color)]),
     ),
   ),
