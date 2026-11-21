@@ -451,6 +451,8 @@ body {
   width: 36px;
   height: 36px;
   box-sizing: border-box;
+  /* A finger dragging an item drags the item (not a scroll of the inventory around it). */
+  touch-action: none;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1213,35 +1215,79 @@ body {
   pointer-events: none;
   z-index: 4;
 }
-.touch-stick,
+.touch-field,
 .touch-buttons,
 .touch-pause {
   pointer-events: auto;
 }
-/* Thumbstick: a knob inside a ring, bottom left (15% of the width in, 5% of the height up).
-   375 px wide, but never more than 75% of the screen's height (phones held sideways). */
-.touch-stick {
+/* The Move and Attack fields (TouchControls.tsx): invisible touch areas. Move: where the old
+   thumbstick was (its top and right edges: 15% of the width in, 5% of the height up, min(375px,
+   75vh) square), stretched out to the screen's left and bottom edges. Attack: the right side,
+   from just under the top bar down to the buttons. */
+.touch-controls {
   --stick: min(375px, 75vh);
+  --big: 109px;
+  --small: 73px;
+  --buttons-top: calc(24px + var(--big) + 12px + var(--small) + 10px);
+}
+.touch-field {
   position: absolute;
-  left: 15vw;
-  bottom: 5vh;
-  width: var(--stick);
-  height: var(--stick);
-  border-radius: 50%;
-  border: 2px solid rgba(159, 211, 255, 0.5);
-  background: rgba(20, 30, 60, 0.35);
+  box-sizing: border-box;
   display: flex;
   align-items: center;
   justify-content: center;
 }
-.touch-knob {
-  width: calc(var(--stick) * 0.427);
-  height: calc(var(--stick) * 0.427);
-  border-radius: 50%;
-  background: rgba(159, 211, 255, 0.55);
-  border: 2px solid rgba(232, 240, 255, 0.8);
+.touch-field.move {
+  left: 0;
+  bottom: 0;
+  width: calc(15vw + var(--stick));
+  height: calc(5vh + var(--stick));
 }
-/* Buttons, bottom right: Defend and Attack (big), Dash and Boost below (small). */
+.touch-field.attack {
+  right: 0;
+  top: 56px;
+  bottom: var(--buttons-top);
+  width: 35vw;
+}
+/* First run only, until first used: an outline and a label. */
+.touch-field.hint {
+  border: 2px dashed rgba(159, 211, 255, 0.45);
+  background: rgba(20, 30, 60, 0.18);
+  border-radius: 10px;
+}
+.touch-field.attack.hint {
+  border-color: rgba(255, 150, 120, 0.5);
+  background: rgba(60, 20, 14, 0.18);
+}
+.touch-field-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font: bold 16px ui-monospace, Consolas, monospace;
+  letter-spacing: 1px;
+  color: rgba(232, 240, 255, 0.85);
+  text-shadow: 0 1px 2px #000;
+  pointer-events: none;
+}
+.touch-icon {
+  width: 34px;
+  height: 34px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+}
+.touch-field.move .touch-icon {
+  fill: currentColor;
+  stroke: none;
+}
+.touch-icon .arc {
+  stroke-dasharray: 3 3;
+  opacity: 0.7;
+}
+.touch-icon .dot {
+  fill: currentColor;
+}
+/* Buttons, bottom right: Defend (big), Dash and Boost below (small). 30% bigger than at first (2026-11-21). */
 .touch-buttons {
   position: absolute;
   right: 24px;
@@ -1261,28 +1307,29 @@ body {
   border: 2px solid rgba(232, 240, 255, 0.7);
   background: rgba(44, 90, 158, 0.55);
   color: #ffffff;
-  font: 12px ui-monospace, Consolas, monospace;
+  font: 15px ui-monospace, Consolas, monospace;
   padding: 0;
 }
 .touch-button.big {
-  width: 84px;
-  height: 84px;
-  font-size: 14px;
+  width: var(--big);
+  height: var(--big);
+  font-size: 18px;
 }
 .touch-button.small {
-  width: 56px;
-  height: 56px;
-}
-.touch-button.attack {
-  background: rgba(158, 60, 44, 0.6);
+  width: var(--small);
+  height: var(--small);
 }
 .touch-button.down {
   filter: brightness(1.6);
 }
 /* Left-handed (Settings): the same layout mirrored. */
-.left-handed .touch-stick {
+.left-handed .touch-field.move {
   left: auto;
-  right: 15vw;
+  right: 0;
+}
+.left-handed .touch-field.attack {
+  right: auto;
+  left: 0;
 }
 .left-handed .touch-buttons {
   right: auto;
@@ -1508,4 +1555,86 @@ body.crt-hud {
 .equipment.snapped {
   outline: 2px solid #ffd34a;
   outline-offset: 2px;
+}
+
+/* ---------- Touch screens: the end-of-run screen and the run log (2026-11-21) ---------- */
+/* One panel: the run's numbers and Play again on top, the run log filling the rest. */
+.defeat-mobile {
+  position: fixed;
+  inset: 8px;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  padding: 10px 12px;
+  text-align: left;
+}
+.defeat-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.defeat-head > div {
+  flex: 1;
+  min-width: 0;
+}
+.defeat-head h1 {
+  margin: 0;
+  font-size: 18px;
+}
+.defeat-head p {
+  margin: 2px 0 0;
+  font-size: 13px;
+}
+.defeat-head button {
+  flex: none;
+  margin: 0;
+  padding: 10px 18px;
+  font-size: 16px;
+}
+.defeat-mobile .run-log.embedded {
+  flex: 1;
+  min-height: 0;
+  max-height: none;
+}
+/* Bigger, and scrolling up and down only: the columns share the width, headings wrap, and the
+   date goes under the version and player. */
+.touch-device .run-log {
+  font-size: 14px;
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+.touch-device .run-log h2 {
+  font-size: 17px;
+}
+.touch-device .run-log .chips button {
+  font-size: 14px;
+  padding: 6px 12px;
+}
+.touch-device .run-grid {
+  grid-template-columns: minmax(0, auto) repeat(8, minmax(0, 1fr));
+  gap: 4px 4px;
+}
+.touch-device .run-head {
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.touch-device .run-when {
+  white-space: normal;
+  line-height: 1.25;
+}
+.touch-device .run-date {
+  display: block;
+  font-size: 12px;
+  opacity: 0.8;
+}
+.touch-device .run-sep {
+  display: none;
+}
+.touch-device .run-cell {
+  min-height: 22px;
+  overflow: hidden;
+}
+.touch-device .run-value {
+  line-height: 22px;
 }

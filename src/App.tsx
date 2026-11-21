@@ -13,7 +13,7 @@ import { BUILD } from './game/save';
 import { EquipmentScreen, FoundToast } from './EquipmentScreen';
 import { KillChart } from './KillChart';
 import { TouchControls } from './TouchControls';
-import { IS_TOUCH_DEVICE } from './engine/touch';
+import { IS_TOUCH_DEVICE, markTouchHintsDone } from './engine/touch';
 import { CrtOverlay } from './CrtOverlay';
 import { screenEffect } from './game/screenEffect';
 
@@ -53,6 +53,12 @@ export default function App() {
       gameRef.current = null;
     };
   }, []);
+
+  // Touch screens: the Move and Attack fields' outlines and labels are for the first run only.
+  const gameOver = !!hud?.gameOver;
+  useEffect(() => {
+    if (gameOver && IS_TOUCH_DEVICE) markTouchHintsDone();
+  }, [gameOver]);
 
   return (
     <>
@@ -168,9 +174,25 @@ export default function App() {
         </div>
       )}
 
-      {hud?.gameOver && hud.runs && <RunLog runs={hud.runs} />}
+      {/* Touch screens: one compact panel, the run's numbers on top and the run log under them. */}
+      {hud?.gameOver && IS_TOUCH_DEVICE && (
+        <div className="panel defeat-mobile">
+          <div className="defeat-head">
+            <div>
+              <h1>Fleet destroyed</h1>
+              <p>
+                Best value {hud.maxFleetSize} · {formatTime(hud.time)} · Wave {hud.wave} · Destroyed {hud.stats.kills} ({hud.stats.killValue}) · Lost {hud.stats.losses} (
+                {hud.stats.lossValue}) · Items {hud.stats.itemsCollected} · Merges {hud.stats.merges}
+              </p>
+            </div>
+            <button onClick={() => gameRef.current?.restart()}>Play again</button>
+          </div>
+          {hud.runs && <RunLog runs={hud.runs} embedded />}
+        </div>
+      )}
+      {hud?.gameOver && !IS_TOUCH_DEVICE && hud.runs && <RunLog runs={hud.runs} />}
       <div className="build-stamp">{BUILD_STAMP}</div>
-      {hud?.gameOver && (
+      {hud?.gameOver && !IS_TOUCH_DEVICE && (
         <div className={'panel center report' + (hud.runs ? ' beside-log' : '')}>
           <h1>Fleet destroyed</h1>
           <p>

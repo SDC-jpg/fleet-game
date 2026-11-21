@@ -66,7 +66,9 @@ export function RunLog({ runs, embedded = false }: { runs: RunRecord[]; embedded
           <div key={r.ended + r.player + i} className={'run-row' + (r === latest ? ' latest' : '') + (r.player === me ? '' : ' other')}>
             <div className="run-when">
               <span className="run-version">{r.build === 'dev' ? 'dev' : `v${r.build}`} · </span>
-              {r.player ?? '??'} · {formatEnded(r.ended)}
+              {r.player ?? '??'}
+              <span className="run-sep"> · </span>
+              <span className="run-date">{formatEnded(r.ended)}</span>
             </div>
             {COLUMNS.map((c) => {
               const raw = r[c.key];

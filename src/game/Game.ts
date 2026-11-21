@@ -683,14 +683,18 @@ export class Game {
   }
 
   /**
-   * Touch screens: the stick moves the ship, and it faces where you push (there's
-   * no mouse to aim with; it keeps its last direction when you let go). Attack
-   * acts like holding left click, Defend like right click.
+   * Touch screens: the Move field moves the ship, and it faces where you push (there's
+   * no mouse to aim with; it keeps its last direction when you let go). Holding the
+   * Attack field fires (like holding left click) and the ship faces the way it's
+   * dragged instead, so it can fly backwards while shooting. Defend is like right click.
    */
   private readTouchControls(): Controls {
     const t = this.touch;
     const ship = controlledShip(this.state);
-    if (Math.hypot(t.stickX, t.stickY) > 0.25) this.touchAim = Math.atan2(t.stickY, t.stickX);
+    if (t.attack) {
+      // Aiming: only a firm drag changes it (a finger just held down keeps the last aim).
+      if (Math.hypot(t.aimX, t.aimY) > 0.2) this.touchAim = Math.atan2(t.aimY, t.aimX);
+    } else if (Math.hypot(t.stickX, t.stickY) > 0.25) this.touchAim = Math.atan2(t.stickY, t.stickX);
     const reach = 300;
     const dash = t.dashPresses > 0;
     const defend = t.defendPresses > 0;
@@ -783,6 +787,7 @@ export class Game {
       this.touch.defendPresses = 0;
       this.touch.attack = this.touch.defend = this.touch.boost = false;
       this.touch.stickX = this.touch.stickY = 0;
+      this.touch.aimX = this.touch.aimY = 0;
       return;
     }
     if (TEST_KEYS_ENABLED) this.handleTestKeys();

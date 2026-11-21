@@ -4,6 +4,12 @@ Player-facing changes, newest first. When a new version goes live, the lines
 added here since the last version are posted to the Discord build-log channel.
 Keep each change on one line starting with `- `.
 
+## 2026-11-21
+- Touch screens: new controls. Drag anywhere in the big area on the left to move, and drag in the area on the right to aim and fire, so you can fly one way and shoot another. On your first run, outlines show where they are until you use them.
+- Touch screens: the Defend, Dash and Boost buttons are 30% bigger.
+- Touch screens: equipment can now be dragged with a finger, and a double tap equips or takes off an item (like right-click on a computer).
+- Touch screens: the end-of-run screen is one compact panel with your past runs below, in bigger text that scrolls up and down.
+
 ## 2026-11-20
 - The "Found: ..." message for picked-up equipment now shows just below the wave timer instead of on top of it.
 - Missile (explosive) enemy ships are now green at every size, matching their new look, including their symbols in the zoomed-out commander view.

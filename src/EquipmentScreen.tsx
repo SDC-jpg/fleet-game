@@ -5,6 +5,7 @@
 // Drag an item (hold left click) into a slot to equip, move or swap it; drag
 // an equipped item onto the inventory to take it off. Right-click equips an
 // inventory item into the first free slot, or takes an equipped item off.
+// Touch screens: drag with a finger the same way; a double tap does what right-click does (ItemTile.tsx).
 //
 // With the Merge Module, a button opens the merge drawer on the left. While
 // it's open, equipped slots are locked; right-click (or drag) inventory items
@@ -138,7 +139,7 @@ export function EquipmentScreen({ hud, game }: { hud: HudInfo; game: Game | null
   // Dropping: wherever the mouse is released decides what happens.
   useEffect(() => {
     if (!drag) return;
-    const onUp = (e: MouseEvent) => {
+    const onUp = (e: PointerEvent) => {
       const el = document.elementFromPoint(e.clientX, e.clientY);
       const mergeEl = el?.closest('[data-merge-slot]');
       const slotEl = el?.closest('[data-slot]');
@@ -149,13 +150,16 @@ export function EquipmentScreen({ hud, game }: { hud: HudInfo; game: Game | null
       else if (el?.closest('.inventory') && drag.from !== 'inventory') game?.unequipItem(drag.item.id);
       setDrag(null);
     };
-    // The dragged item follows the mouse anywhere on the page, not only over the panel.
-    const onMove = (e: MouseEvent) => setMouse({ x: e.clientX, y: e.clientY });
-    window.addEventListener('mouseup', onUp);
-    window.addEventListener('mousemove', onMove);
+    // The dragged item follows the mouse (or finger) anywhere on the page, not only over the panel.
+    const onMove = (e: PointerEvent) => setMouse({ x: e.clientX, y: e.clientY });
+    const onCancel = () => setDrag(null);
+    window.addEventListener('pointerup', onUp);
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointercancel', onCancel);
     return () => {
-      window.removeEventListener('mouseup', onUp);
-      window.removeEventListener('mousemove', onMove);
+      window.removeEventListener('pointerup', onUp);
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointercancel', onCancel);
     };
   }, [drag, game, mergeOpen, merge, autoOn]);
 
@@ -233,7 +237,7 @@ export function EquipmentScreen({ hud, game }: { hud: HudInfo; game: Game | null
         'panel center equipment' + (drag ? ' dragging' : '') + (merging ? ' merging' : '') + (wide && tab === 'settings' ? ' wide' : '') + (place.snapped ? ' snapped' : '')
       }
       style={{ transform: place.translate }}
-      onMouseMove={(e) => setMouse({ x: e.clientX, y: e.clientY })}
+      onPointerMove={(e) => setMouse({ x: e.clientX, y: e.clientY })}
     >
       <div className={'equipment-head' + (place.moving ? ' moving' : '')} {...place.headerProps}>
         <h1>Paused</h1>
