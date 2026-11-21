@@ -98,6 +98,8 @@ export default function App() {
           </span>
         </div>
       )}
+      {/* "Found: ..." after picking up an item, under the wave timer (and boss bar). */}
+      {hud && !hud.gameOver && !hud.paused && <FoundToast hud={hud} />}
       </div>
 
       {hud && (
@@ -137,7 +139,6 @@ export default function App() {
       {hud?.cards && !hud.gameOver && <CardScreen hud={hud} game={gameRef.current} />}
 
       {hud?.paused && <EquipmentScreen hud={hud} game={gameRef.current} />}
-      {hud && !hud.gameOver && !hud.paused && <FoundToast hud={hud} />}
       {hud?.eliteAlert && !hud.gameOver && (
         <div className="elite-toast">
           Elite incoming!

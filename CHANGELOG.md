@@ -5,6 +5,7 @@ added here since the last version are posted to the Discord build-log channel.
 Keep each change on one line starting with `- `.
 
 ## 2026-11-20
+- The "Found: ..." message for picked-up equipment now shows just below the wave timer instead of on top of it.
 - Missile (explosive) enemy ships are now green at every size, matching their new look, including their symbols in the zoomed-out commander view.
 - Enemy energy ships' beams hit 20% harder.
 - The Long-Range Radar has a darker background, so a bright ship behind it no longer hides its dots.

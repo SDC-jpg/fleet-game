@@ -584,10 +584,8 @@ body {
 }
 
 .found-toast {
-  position: fixed;
-  top: 44px;
-  left: 50%;
-  transform: translateX(-50%);
+  /* In the top stack (App.tsx), so it sits under the wave timer whatever the help bar's height. */
+  margin-top: 8px;
   padding: 6px 14px;
   background: rgba(8, 10, 22, 0.85);
   border: 1px solid #3a4160;
