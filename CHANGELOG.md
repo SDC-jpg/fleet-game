@@ -5,6 +5,7 @@ added here since the last version are posted to the Discord build-log channel.
 Keep each change on one line starting with `- `.
 
 ## 2026-11-21
+- New default screen look: the old-tube screen effect now has a slight curve to the glass.
 - Touch screens: new controls. Drag anywhere in the big area on the left to move, and drag in the area on the right to aim and fire, so you can fly one way and shoot another. On your first run, outlines show where they are until you use them.
 - Touch screens: the Defend, Dash and Boost buttons are 30% bigger.
 - Touch screens: equipment can now be dragged with a finger, and a double tap equips or takes off an item (like right-click on a computer).
