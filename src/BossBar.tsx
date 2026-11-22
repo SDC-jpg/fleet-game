@@ -6,8 +6,12 @@
 
 import type { HudInfo } from './game/Game';
 
-/** Layer colours, from the last layer up (cycling for bosses with more layers than colours). */
-const LAYER_COLORS = ['#a05cff', '#7a5cff', '#c45cf0', '#5c74ff', '#d86cc0', '#8f4cff'];
+/**
+ * Layer colours, from the last layer up (cycling for bosses with more layers than colours).
+ * Neighbours alternate light and dark (and shift hue), so the edge of the layer emptying always
+ * stands out against the one underneath (the user, 2026-11-22). An even count keeps the alternation when it cycles.
+ */
+const LAYER_COLORS = ['#b46cff', '#3b1a78', '#ff7ad9', '#23307a', '#e6c2ff', '#6e1460'];
 const layerColor = (n: number) => LAYER_COLORS[((n % LAYER_COLORS.length) + LAYER_COLORS.length) % LAYER_COLORS.length];
 
 export function BossBar({ boss }: { boss: NonNullable<HudInfo['boss']> }) {
