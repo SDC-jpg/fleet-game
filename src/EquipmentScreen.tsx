@@ -30,6 +30,7 @@ import { MERGE_COUNT, pickMergeSet } from './game/equipment';
 import { LifetimeStats } from './LifetimeStats';
 import { usePanelPosition } from './usePanelPosition';
 import { RunLog } from './RunLog';
+import { OwnedCards } from './OwnedCards';
 import { loadRuns } from './game/runLog';
 import { IS_TOUCH_DEVICE } from './engine/touch';
 
@@ -62,7 +63,7 @@ function useCompact() {
 const MERGE_BUTTON_TIER = 6;
 
 type Sort = 'rarest-first' | 'rarest-last' | 'type';
-type Tab = 'equipment' | 'settings' | 'log' | 'lifetime';
+type Tab = 'equipment' | 'cards' | 'log' | 'lifetime' | 'settings';
 /** Inventory filter, sort and open tab, remembered while the page is open. */
 const view: { rarity: Rarity | 'all'; sort: Sort; tab: Tab } = { rarity: 'all', sort: 'rarest-first', tab: 'equipment' };
 
@@ -260,7 +261,7 @@ export function EquipmentScreen({ hud, game }: { hud: HudInfo; game: Game | null
         'panel center equipment' +
         (drag ? ' dragging' : '') +
         (merging ? ' merging' : '') +
-        (wide && tab === 'settings' ? ' wide' : '') +
+        ((wide && tab === 'settings') || tab === 'cards' ? ' wide' : '') +
         (place.snapped ? ' snapped' : '') +
         (compact ? ' compact' : '')
       }
@@ -269,13 +270,12 @@ export function EquipmentScreen({ hud, game }: { hud: HudInfo; game: Game | null
       onPointerMove={(e) => setMouse({ x: e.clientX, y: e.clientY })}
     >
       <div className={'equipment-head' + (place.moving ? ' moving' : '')} {...(compact ? {} : place.headerProps)}>
-        <h1>Paused</h1>
         <div className="chips tabs">
           <button className={tab === 'equipment' ? 'on' : ''} onClick={() => setTab('equipment')}>
             Equipment
           </button>
-          <button className={tab === 'settings' ? 'on' : ''} onClick={() => setTab('settings')}>
-            Settings
+          <button className={tab === 'cards' ? 'on' : ''} onClick={() => setTab('cards')} title="Your skills and the cards you took this run">
+            Cards
           </button>
           <button className={tab === 'log' ? 'on' : ''} onClick={() => setTab('log')} title="Your past runs (Tab)">
             Run log
@@ -283,15 +283,21 @@ export function EquipmentScreen({ hud, game }: { hud: HudInfo; game: Game | null
           <button className={tab === 'lifetime' ? 'on' : ''} onClick={() => setTab('lifetime')} title="All your finished runs added up">
             Lifetime
           </button>
+          <button className={'settings-tab' + (tab === 'settings' ? ' on' : '')} onClick={() => setTab('settings')} title="Settings" aria-label="Settings">
+            ⚙
+          </button>
         </div>
         <span className="spacer" />
+        {/* Above the panel, lined up with Resume's right edge (in the header on phones). */}
+        <div className="paused-title">Paused</div>
         <button
+          className="resume"
           onClick={(e) => {
             game?.setPaused(false, true);
             e.currentTarget.blur();
           }}
         >
-          {IS_TOUCH_DEVICE ? 'Resume' : 'Resume (Esc)'}
+          <span className="play" aria-hidden="true" /> {IS_TOUCH_DEVICE ? 'Resume' : 'Resume (Esc)'}
         </button>
       </div>
 
@@ -301,6 +307,7 @@ export function EquipmentScreen({ hud, game }: { hud: HudInfo; game: Game | null
         </div>
       )}
       {tab === 'settings' && <SettingsScreen hud={hud} game={game} onWide={setWide} />}
+      {tab === 'cards' && <OwnedCards hud={hud} game={game} />}
       {tab === 'log' && <RunLog runs={loadRuns()} embedded />}
       {tab === 'lifetime' && <LifetimeStats />}
 

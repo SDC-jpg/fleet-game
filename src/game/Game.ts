@@ -19,7 +19,7 @@ import { beamOrigin, setLeviathanLayout } from './leviathan';
 import { startBossIntro, updateBossIntro } from './leviathanIntro';
 import { CONFIG, ITEM_STATS, RARITIES, SHIP_TYPES, SKILLS, type FormationMode, type ItemStat, type Rarity, type SkillId } from './config';
 import { xpToNextLevel } from './curves';
-import { applyCard, cancelReplace, describeCard, gainXp, pickCard, replacedBy, testGiveAllSkills, type CardInfo } from './progress';
+import { applyCard, banishCard, cancelReplace, describeCard, gainXp, ownedCards, pickCard, replacedBy, rerollCards, testGiveAllSkills, type CardFamily, type CardInfo } from './progress';
 import { clearEquipment, loadEquipment, saveEquipment } from './save';
 import { recordRun, type RunRecord } from './runLog';
 import { addRunToLifetime, clearLifetime } from './lifetime';
@@ -129,6 +129,11 @@ export interface HudInfo {
   replacing: { card: number; name: string; old: string; rank: number } | null;
   /** Your equipment (only sent while paused, for the equipment screen). */
   equipment: EquipmentInfo | null;
+  /** Your cards this run, grouped (only sent while paused, for the Cards tab). */
+  ownedCards: { section: string; families: CardFamily[] }[] | null;
+  /** Rerolls and banishes left this run (level-up screen). */
+  rerolls: number;
+  banishes: number;
   /** The item you just picked up (shown for a few seconds), or null. */
   found: ItemInfo | null;
   /** True for a few seconds after an elite arrives. */
@@ -648,6 +653,20 @@ export class Game {
   pickCard(index: number, confirmed = this.state.confirmCard === index) {
     pickCard(this.state, index, confirmed);
     this.playQueuedSounds();
+    this.needsDraw = true;
+    this.sendHud();
+  }
+
+  /** Level-up screen: deal new cards (once per run). */
+  rerollCards() {
+    rerollCards(this.state);
+    this.needsDraw = true;
+    this.sendHud();
+  }
+
+  /** Level-up screen: banish card `index` for the rest of the run (once per run). */
+  banishCard(index: number) {
+    banishCard(this.state, index);
     this.needsDraw = true;
     this.sendHud();
   }
@@ -1204,6 +1223,9 @@ export class Game {
           : null;
       })(),
       equipment: this.paused ? equipmentInfo(st, this.openMerge, this.openLog, this.autoMergeState) : null,
+      ownedCards: this.paused ? ownedCards(st) : null,
+      rerolls: st.rerolls,
+      banishes: st.banishes,
       found: st.found && st.time - st.found.time < 3 ? itemInfo(st, st.found.item) : null,
       eliteAlert: st.time - st.eliteAlertTime < eliteAlertTime(st),
       eliteSkills: ownedSkill(st, 'techScanner') ? st.eliteAlertSkills.map((list) => list.map((id) => SKILLS[id].name)) : [],

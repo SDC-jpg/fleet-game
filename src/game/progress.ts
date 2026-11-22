@@ -59,6 +59,19 @@ function newSkillOptions(state: GameState): SkillId[] {
   return enabledSkills().filter((id) => !owned.includes(id) && (SKILLS[id].side !== 'passive' || hasRoom(state, 'passive')));
 }
 
+/**
+ * A card's identity for Banish: a skill, one upgrade (skill and stat, any rarity), or a fleet bonus.
+ * `pool` = what keeps the cards on one screen different: a skill's upgrades count as one.
+ */
+export function cardKey(card: Card, pool = false): string {
+  if (card.kind === 'skill') return `skill:${card.skill}`;
+  if (card.kind === 'rank') return pool ? `rank:${card.skill}` : `rank:${card.skill}:${card.stat}`;
+  return card.kind;
+}
+
+/** A skill's upgrade stats that haven't been banished this run. */
+const openStats = (state: GameState, skill: SkillId) => skillStats(skill).filter((stat) => !state.banished.includes(`rank:${skill}:${stat}`));
+
 /** A rank-up card for one of your skills: one of its stats, with a rarity-based bonus. */
 export function rankCard(skill: SkillId, rarity = rollRarity(), stats = skillStats(skill)): Card {
   const stat = stats[Math.floor(Math.random() * stats.length)];
@@ -69,22 +82,22 @@ export function rankCard(skill: SkillId, rarity = rollRarity(), stats = skillSta
  * Pick the cards to offer: different from each other. New skills and rank-ups
  * for skills you have are more likely than fleet bonuses.
  */
-export function drawCards(state: GameState): Card[] {
+export function drawCards(state: GameState, count = CONFIG.cards.choices, keep: Card[] = []): Card[] {
   const C = CONFIG.cards;
-  // Skills with nothing to upgrade (Crisis Jump, Tech Scanner: no stats) never get upgrade cards.
-  const canRankUp = state.skills.filter((sk) => sk.rank < C.maxRank && skillStats(sk.id).length > 0);
+  // Skills with nothing to upgrade (Crisis Jump, Tech Scanner: no stats, or all banished) never get upgrade cards.
+  const canRankUp = state.skills.filter((sk) => sk.rank < C.maxRank && openStats(state, sk.id).length > 0);
   const pool: { card: Card; weight: number }[] = [
     ...newSkillOptions(state).map((skill) => {
       const card: Card = { kind: 'skill', skill };
       return { card, weight: replacedBy(state, card) ? C.replaceSkillWeight : C.newSkillWeight };
     }),
-    ...canRankUp.map((sk) => ({ card: rankCard(sk.id), weight: C.rankUpWeight })),
-    { card: { kind: 'damage' }, weight: 1 },
-    { card: { kind: 'fireRate' }, weight: 1 },
-    { card: { kind: 'repair' }, weight: 1 },
-  ];
+    ...canRankUp.map((sk) => ({ card: rankCard(sk.id, undefined, openStats(state, sk.id)), weight: C.rankUpWeight })),
+    { card: { kind: 'damage' } as Card, weight: 1 },
+    { card: { kind: 'fireRate' } as Card, weight: 1 },
+    { card: { kind: 'repair' } as Card, weight: 1 },
+  ].filter((p) => !state.banished.includes(cardKey(p.card)) && !keep.some((k) => cardKey(k, true) === cardKey(p.card, true)));
   const picked: Card[] = [];
-  while (picked.length < C.choices && pool.length) {
+  while (picked.length < count && pool.length) {
     const total = pool.reduce((sum, p) => sum + p.weight, 0);
     let roll = Math.random() * total;
     const i = pool.findIndex((p) => (roll -= p.weight) < 0);
@@ -124,6 +137,7 @@ export function applyCard(state: GameState, card: Card, force = false) {
   } else if (card.kind === 'damage') state.cardBonus.damage += C.damageBonus;
   else if (card.kind === 'fireRate') state.cardBonus.fireRate += C.fireRateBonus;
   else for (const s of state.playerFleet.members) s.hp = s.stats.maxHp;
+  (state.cardsTaken ??= []).push({ ...card });
   updateBonuses(state);
   addSound(state, 'sfx.card', { x: 0, y: 0 }, 1, 1, true);
 }
@@ -133,6 +147,26 @@ export function applyCard(state: GameState, card: Card, force = false) {
  * first asks (state.confirmCard); `confirmed` takes it anyway. If more level-ups
  * are waiting, new cards come up straight away.
  */
+/** Level-up screen: deal new cards instead of these (once per run, CONFIG.cards.rerollsPerRun). */
+export function rerollCards(state: GameState) {
+  if (!state.cards || state.rerolls <= 0) return;
+  state.rerolls--;
+  state.confirmCard = null;
+  state.cards = drawCards(state);
+}
+
+/** Level-up screen: take card `index` away for the rest of the run; a new card takes its place (CONFIG.cards.banishesPerRun). */
+export function banishCard(state: GameState, index: number) {
+  const card = state.cards?.[index];
+  if (!card || state.banishes <= 0) return;
+  state.banishes--;
+  state.confirmCard = null;
+  state.banished.push(cardKey(card));
+  const others = state.cards!.filter((_, i) => i !== index);
+  const [next] = drawCards(state, 1, others);
+  state.cards = next ? state.cards!.map((c, i) => (i === index ? next : c)) : others;
+}
+
 export function pickCard(state: GameState, index: number, confirmed = false) {
   const card = state.cards?.[index];
   if (!card) return;
@@ -244,4 +278,43 @@ export function cardIndex(): { section: string; families: CardFamily[] }[] {
       }),
     },
   ];
+}
+
+/**
+ * Your cards this run, for the pause screen's Cards tab: each skill you have (its card with its
+ * rank, then the upgrades taken for it), skills set aside, and the fleet bonuses taken. Same
+ * shape as the card index.
+ */
+export function ownedCards(state: GameState): { section: string; families: CardFamily[] }[] {
+  const taken = state.cardsTaken ?? [];
+  const skillCard = (sk: OwnedSkill, aside = false): CardInfo & { card: Card } => {
+    const s = SKILLS[sk.id];
+    const side = s.side === 'left' ? 'Weapon' : s.side === 'right' ? 'Defence' : 'Passive skill';
+    return { title: s.name, text: s.text, icon: s.icon, label: `${aside ? 'Set aside' : side} · rank ${sk.rank}`, rarity: null, card: { kind: 'skill', skill: sk.id } };
+  };
+  const family = (sk: OwnedSkill, aside = false): CardFamily => {
+    const upgrades = taken.filter((c) => c.kind === 'rank' && c.skill === sk.id).map((c) => ({ ...describeCard(c, state), card: c }));
+    return {
+      title: SKILLS[sk.id].name,
+      groups: [
+        { title: aside ? 'Set aside (comes back as it was if picked again)' : 'Skill', cards: [skillCard(sk, aside)] },
+        ...(upgrades.length ? [{ title: `Upgrades taken (${upgrades.length})`, cards: upgrades }] : []),
+      ],
+    };
+  };
+  const bySide = (side: string) => state.skills.filter((sk) => SKILLS[sk.id].side === side).map((sk) => family(sk));
+  const fleet = (['damage', 'fireRate', 'repair'] as const)
+    .map((kind) => ({ kind, n: taken.filter((c) => c.kind === kind).length }))
+    .filter((f) => f.n > 0)
+    .map(({ kind, n }): CardFamily => {
+      const info = { ...describeCard({ kind }, state), card: { kind } as Card };
+      return { title: info.title, groups: [{ title: `Taken ×${n}`, cards: [info] }] };
+    });
+  return [
+    { section: 'Weapons', families: bySide('left') },
+    { section: 'Defensive skills', families: bySide('right') },
+    { section: 'Passive skills', families: bySide('passive') },
+    { section: 'Set aside', families: (state.setAside ?? []).map((sk) => family(sk, true)) },
+    { section: 'Fleet bonuses', families: fleet },
+  ].filter((s) => s.families.length > 0);
 }

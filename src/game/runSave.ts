@@ -11,7 +11,7 @@
 import { CONFIG, SKILLS, skillEnabled, type SkillId } from './config';
 import { updateBonuses } from './equipment';
 import { BUILD } from './save';
-import { emptyStats, fleetValue, rebuildPlayerFleet, zoomFor, type GameState, type HistoryPoint, type OwnedSkill, type RunStats } from './world';
+import { emptyStats, fleetValue, rebuildPlayerFleet, zoomFor, type Card, type GameState, type HistoryPoint, type OwnedSkill, type RunStats } from './world';
 
 const KEY = 'fleet-game.run';
 
@@ -31,6 +31,11 @@ export interface RunSnapshot {
   skills: OwnedSkill[];
   /** Skills replaced by others, kept with their upgrades (missing in older snapshots). */
   setAside?: OwnedSkill[];
+  /** Level-up cards taken, rerolls and banishes left, banished cards (missing in older snapshots). */
+  cardsTaken?: Card[];
+  rerolls?: number;
+  banishes?: number;
+  banished?: string[];
   /** The selected weapon skill (missing in older snapshots). */
   activeWeapon?: number;
   cardBonus: { damage: number; fireRate: number };
@@ -70,6 +75,10 @@ export function saveRun(state: GameState) {
     skills: state.skills.map((sk) => ({ ...sk, mods: { ...sk.mods } })),
     setAside: state.setAside.map((sk) => ({ ...sk, mods: { ...sk.mods } })),
     activeWeapon: state.activeWeapon,
+    cardsTaken: state.cardsTaken.map((c) => ({ ...c })),
+    rerolls: state.rerolls,
+    banishes: state.banishes,
+    banished: [...state.banished],
     cardBonus: { ...state.cardBonus },
     stats: emptyStats(state.stats),
     history: state.history.map((p) => ({ ...p })),
@@ -132,6 +141,11 @@ export function restoreRun(state: GameState, snap: RunSnapshot) {
     .map((sk) => ({ ...sk, timer: 0 }));
   state.setAside = (snap.setAside ?? []).filter((sk) => sk.id in SKILLS && skillEnabled(sk.id as SkillId));
   state.activeWeapon = snap.activeWeapon ?? 0;
+  // (Cards for skills that no longer exist or were switched off are left out.)
+  state.cardsTaken = (snap.cardsTaken ?? []).filter((c) => !('skill' in c) || (c.skill in SKILLS && skillEnabled(c.skill)));
+  state.rerolls = snap.rerolls ?? CONFIG.cards.rerollsPerRun;
+  state.banishes = snap.banishes ?? CONFIG.cards.banishesPerRun;
+  state.banished = snap.banished ?? [];
   state.cardBonus = { ...snap.cardBonus };
   state.stats = emptyStats(snap.stats);
   state.maxFleetSize = snap.maxFleetSize;

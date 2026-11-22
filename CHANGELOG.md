@@ -5,6 +5,8 @@ added here since the last version are posted to the Discord build-log channel.
 Keep each change on one line starting with `- `.
 
 ## 2026-11-22
+- Level-up cards: once per run you can Reroll (deal 3 new cards) and once per run Banish a card (it's gone for the rest of the run, and a new card takes its place).
+- Pause screen: a new Cards tab shows your skills with every upgrade and fleet bonus you've taken this run. Settings moved to the gear at the end of the tabs, and "Paused" now glows above the panel.
 - New boss, the Leviathan: a giant space serpent comes for you at wave 27 (once per run). Watch the sky first: the fabric of space grows thin, lightning flickers, and a rift tears open.
 - The Leviathan fights with a charged beam from its jaws, rams your fleet after a roar, surrounds itself with a cloud of crackling energy balls, knocks ships aside with its body, and every heavy wound sprays glowing blood and parasites that latch onto your ships and slow your fleet (dash to shake them off). Nothing pushes it around, Freeze only slows it, and it hurts enemy ships too.
 - Its wounds show (torn and burnt flesh, glowing gashes, dripping blood), the camera pulls back while it's on the field, and its death is a spectacle that ends in a fountain of loot.

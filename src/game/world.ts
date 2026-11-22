@@ -481,6 +481,13 @@ export interface GameState {
   skills: OwnedSkill[];
   /** Skills you replaced with another, kept with their rank and upgrades: picking one again brings it back as it was. */
   setAside: OwnedSkill[];
+  /** Every level-up card taken this run, in order (the pause screen's Cards tab). */
+  cardsTaken: Card[];
+  /** Rerolls and banishes left this run (level-up screen). */
+  rerolls: number;
+  banishes: number;
+  /** Cards banished this run, by cardKey (progress.ts): never offered again. */
+  banished: string[];
   /** Which of your weapon skills (left click) is selected, counting only weapons in the order you got them. Only that one fires (1, 2, 3 or the mouse wheel switch). */
   activeWeapon: number;
   /** Extra damage and fire rate from bonus cards (0.1 = +10%). */
@@ -672,6 +679,10 @@ export function createGame(effectDuration: (sprite: string, tier: number) => num
     confirmCard: null,
     skills: [],
     setAside: [],
+    cardsTaken: [],
+    rerolls: CONFIG.cards.rerollsPerRun,
+    banishes: CONFIG.cards.banishesPerRun,
+    banished: [],
     activeWeapon: 0,
     cardBonus: { damage: 0, fireRate: 0 },
     skillBonus: {},

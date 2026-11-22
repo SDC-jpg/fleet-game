@@ -1735,3 +1735,102 @@ body.crt-hud {
   overflow-y: auto;
   z-index: 3;
 }
+
+/* ---------- Level-up screen: Banish under each card, Reroll below (2026-11-22) ---------- */
+.card-slot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+.card-screen button.card-banish,
+.card-screen button.card-reroll {
+  margin: 0;
+  padding: 4px 12px;
+  font: 12px ui-monospace, Consolas, monospace;
+  color: #dfe8ff;
+  background: rgba(30, 38, 70, 0.85);
+  border: 1px solid #3a4a7a;
+  cursor: pointer;
+}
+.card-screen button.card-banish:hover:not(:disabled) {
+  border-color: #ff7a7a;
+  color: #ffb0b0;
+}
+.card-screen button.card-reroll:hover:not(:disabled) {
+  border-color: #9fd3ff;
+}
+.card-screen button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.card-tools {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 14px;
+}
+.card-screen .card-tools .hint {
+  margin: 0;
+}
+
+/* ---------- Pause screen header (2026-11-22) ---------- */
+/* "Paused" above the panel, its right edge lined up with Resume's (the panel's 20 px padding), glowing gently. */
+.paused-title {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  right: 20px;
+  font-size: 22px;
+  font-weight: bold;
+  letter-spacing: 2px;
+  color: #dfe8ff;
+  pointer-events: none;
+  animation: paused-glow 2.4s ease-in-out infinite;
+}
+@keyframes paused-glow {
+  0%, 100% { text-shadow: 0 0 4px rgba(159, 211, 255, 0.35), 0 1px 2px #000; }
+  50% { text-shadow: 0 0 12px rgba(159, 211, 255, 0.95), 0 0 22px rgba(159, 211, 255, 0.45), 0 1px 2px #000; }
+}
+/* Phones: the panel fills the window, so the word sits in the header, left of Resume. */
+.equipment.compact .paused-title {
+  position: static;
+  font-size: 15px;
+  letter-spacing: 1px;
+}
+.equipment-head button.resume .play {
+  /* A small "play" triangle, drawn with borders (no font needed). */
+  display: inline-block;
+  width: 0;
+  height: 0;
+  margin-right: 6px;
+  border-top: 6px solid transparent;
+  border-bottom: 6px solid transparent;
+  border-left: 9px solid currentColor;
+  vertical-align: -1px;
+}
+/* Settings: the gear (as in the Merge Module's drawer), last of the tabs. */
+.equipment-head .tabs button.settings-tab {
+  font-size: 15px;
+  line-height: 1;
+  padding-left: 10px;
+  padding-right: 10px;
+}
+/* Cards tab: your cards, laid out like the card index. */
+.owned-cards {
+  align-self: stretch;
+  margin-top: 10px;
+}
+.owned-cards .owned-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.owned-cards .card-group {
+  min-width: 0;
+}
+.owned-cards .card-family.has-upgrades .card-group + .card-group {
+  flex: 1;
+}
+.owned-empty {
+  margin-top: 30px;
+}

@@ -1181,6 +1181,10 @@ export const CONFIG = {
   cards: {
     /** Cards to choose from at each level-up. */
     choices: 3,
+    /** Rerolls per run: deal 3 new cards instead of the ones on offer. */
+    rerollsPerRun: 1,
+    /** Banishes per run: take one offered card away, from this screen and every later offer this run (a new card takes its place). */
+    banishesPerRun: 1,
     /** Most weapon skills (left click) you can have at once. With them full, new weapon cards still come up and replace one (after asking). */
     maxWeapons: 1,
     /** Most defence skills (right click) you can have at once. With them full, new defence cards still come up and replace one (after asking). */

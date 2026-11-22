@@ -22,16 +22,49 @@ export function CardScreen({ hud, game }: { hud: HudInfo; game: Game | null }) {
       <div className="hint">Choose one (click, or press its number)</div>
       <div className="cards">
         {hud.cards.map((c, i) => (
-          <CardView
-            key={i}
-            card={c}
-            game={game}
-            number={i + 1}
-            className={r ? (r.card === i ? 'replace-pick' : 'replace-other') : ''}
-            onPick={() => game?.pickCard(i)}
-          />
+          <div key={i} className="card-slot">
+            <CardView
+              card={c}
+              game={game}
+              number={i + 1}
+              className={r ? (r.card === i ? 'replace-pick' : 'replace-other') : ''}
+              onPick={() => game?.pickCard(i)}
+            />
+            {/* Banish (once per run): this card goes, and never comes back this run. */}
+            {!r && (
+              <button
+                className="card-banish"
+                disabled={hud.banishes <= 0}
+                onClick={(e) => {
+                  game?.banishCard(i);
+                  e.currentTarget.blur();
+                }}
+                title={hud.banishes > 0 ? 'Take this card away for the rest of the run; a new one takes its place' : 'No banishes left this run'}
+              >
+                ✕ Banish
+              </button>
+            )}
+          </div>
         ))}
       </div>
+      {!r && (
+        <div className="card-tools">
+          <button
+            className="card-reroll"
+            disabled={hud.rerolls <= 0}
+            onClick={(e) => {
+              game?.rerollCards();
+              e.currentTarget.blur();
+            }}
+            title={hud.rerolls > 0 ? 'Deal 3 new cards instead' : 'No rerolls left this run'}
+          >
+            ⟳ Reroll
+          </button>
+          <span className="hint">
+            Reroll {hud.rerolls} · Banish {hud.banishes} left this run
+          </span>
+        </div>
+      )}
       {/* A full weapon or defence slot: picking a new skill asks before replacing yours. */}
       {r && (
         <div className="replace-confirm">
