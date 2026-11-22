@@ -775,6 +775,14 @@ function eliteArrow() {
   return img;
 }
 
+// Leviathan edge arrow: the elite arrow's shape in the Leviathan's purples.
+function leviathanArrow() {
+  const img = new Img(15, 15);
+  fillPolygon(img, [[13.5, 7.5], [2, 1.5], [5, 7.5], [2, 13.5]], (x) => hex(x > 9 ? '#e2c4ff' : '#a05cff'));
+  outline(img, hex('#1a0630'));
+  return img;
+}
+
 // ---------- Backgrounds (tile seamlessly) ----------
 // The two star layers use different, large tile sizes (512 and 768) so their
 // repeats rarely line up and the eye can't spot a grid.
@@ -1759,6 +1767,7 @@ const FILES = {
   'vfx/laser-warning.png': () => laserWarning(1),
   'ui/elite-marker.png': () => eliteMarker(56),
   'ui/arrow-elite.png': eliteArrow,
+  'ui/arrow-leviathan.png': leviathanArrow,
   'ships/pdc-cannon.png': pdcCannon,
   ...Object.fromEntries([1, 2, 3, 4].map((n) => [`parts/gun-turret-${n}.png`, () => gunTurret(n)])),
   'projectiles/pdc-shot.png': pdcShot,

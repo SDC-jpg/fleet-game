@@ -1827,6 +1827,10 @@ export const CONFIG = {
   edgeMarkers: {
     /** Screen pixels from the screen edge to the middle of the arrows. */
     arrowInset: 10,
+    /** Elite and Leviathan arrows are drawn this much bigger (the user, 2026-11-22: +50%). */
+    bigArrowScale: 1.5,
+    /** ...and this many screen pixels further in from the edge than the others. */
+    bigArrowExtraInset: 8,
     /** Screen pixels of empty margin between the arrows' inner edge and the loot dots, so they never overlap. */
     lootDotGap: 10,
   },

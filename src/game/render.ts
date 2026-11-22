@@ -423,16 +423,28 @@ export function renderGame(state: GameState, r: PixelRenderer, assets: Assets, e
   for (const w of state.wrecks) drawEdgeArrow(r, wreckArrow, w.x, w.y, state.time);
   const enemyArrow = assets.get('ui.arrow.enemy');
   const eliteArrow = assets.get('ui.arrow.elite');
-  for (const s of state.ships) if (s.team === 'enemy' && !s.parasite) drawEdgeArrow(r, s.elite ? eliteArrow : enemyArrow, s.x, s.y, state.time);
+  const leviathanArrow = assets.get('ui.arrow.leviathan');
+  const E = CONFIG.edgeMarkers;
+  // Elites and the Leviathan: bigger arrows, a little further in (the Leviathan's purple).
+  const bigInset = E.arrowInset + E.bigArrowExtraInset;
+  for (const s of state.ships) {
+    if (s.team !== 'enemy' || s.parasite) continue;
+    if (s.leviathan) drawEdgeArrow(r, leviathanArrow, s.x, s.y, state.time, 1, bigInset, true, E.bigArrowScale);
+    else if (s.elite) drawEdgeArrow(r, eliteArrow, s.x, s.y, state.time, 1, bigInset, true, E.bigArrowScale);
+    else drawEdgeArrow(r, enemyArrow, s.x, s.y, state.time);
+  }
   // Loot: a dot in its rarity's colour, on a ring further in than the arrows (a clear gap past the
   // biggest arrow), so they never overlap. A quality-of-life drop's dot pulses gently, so it's noticed.
-  const E = CONFIG.edgeMarkers;
   const k = Math.max(1, r.worldScale);
-  const biggestArrow = Math.max(wreckArrow.frames[0].w, enemyArrow.frames[0].w, eliteArrow.frames[0].w);
+  // How far in the arrows reach (screen pixels from the edge), the big ones included.
+  const arrowsReach = Math.max(
+    E.arrowInset + (Math.max(wreckArrow.frames[0].w, enemyArrow.frames[0].w) * k) / 2,
+    bigInset + (Math.max(eliteArrow.frames[0].w, leviathanArrow.frames[0].w) * E.bigArrowScale * k) / 2,
+  );
   const pulse = 0.6 + 0.4 * Math.sin(state.time * 4);
   for (const l of state.loot) {
     const dot = assets.get(`ui.dot.loot.${l.item ? l.item.rarity : 'merge-module'}`);
-    const inset = E.arrowInset + (biggestArrow * k) / 2 + E.lootDotGap + (dot.frames[0].w * k) / 2;
+    const inset = arrowsReach + E.lootDotGap + (dot.frames[0].w * k) / 2;
     drawEdgeArrow(r, dot, l.x, l.y, state.time, l.qol ? pulse : 1, inset, false);
   }
 }
@@ -960,7 +972,7 @@ export function drawLayoutArt(
  * If (x, y) is off-screen, draw `sprite` near the screen edge (its middle `insetPx` screen pixels in),
  * in the direction of (x, y); `rotate` turns it to point there (arrows; dots don't turn).
  */
-function drawEdgeArrow(r: PixelRenderer, sprite: Sprite, x: number, y: number, time: number, alpha = 1, insetPx = CONFIG.edgeMarkers.arrowInset, rotate = true) {
+function drawEdgeArrow(r: PixelRenderer, sprite: Sprite, x: number, y: number, time: number, alpha = 1, insetPx = CONFIG.edgeMarkers.arrowInset, rotate = true, scale = 1) {
   const v = r.view;
   if (x >= v.x && x <= v.x + v.w && y >= v.y && y <= v.y + v.h) return;
   // Inset in game pixels, so the marker stays on screen at any zoom.
@@ -971,7 +983,7 @@ function drawEdgeArrow(r: PixelRenderer, sprite: Sprite, x: number, y: number, t
   const dy = y - cy;
   // Shrink the direction until it touches the (slightly inset) screen edge.
   const k = Math.min((v.w / 2 - inset) / Math.abs(dx || 1e-6), (v.h / 2 - inset) / Math.abs(dy || 1e-6));
-  r.drawSprite(sprite, cx + dx * k, cy + dy * k, rotate ? Math.atan2(dy, dx) : 0, time, alpha, true);
+  r.drawSprite(sprite, cx + dx * k, cy + dy * k, rotate ? Math.atan2(dy, dx) : 0, time, alpha, true, scale);
 }
 
 /** The animation time that shows a meter sprite's frame for `fraction` (0 = first frame, 1 = last). */

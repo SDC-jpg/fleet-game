@@ -5,6 +5,7 @@ added here since the last version are posted to the Discord build-log channel.
 Keep each change on one line starting with `- `.
 
 ## 2026-11-22
+- The off-screen arrows for elites and the Leviathan are 50% bigger and sit a little further in from the edge; the Leviathan's arrow is purple.
 - Level-up cards: once per run you can Reroll (deal 3 new cards) and once per run Banish a card (it's gone for the rest of the run, and a new card takes its place).
 - Pause screen: a new Cards tab shows your skills with every upgrade and fleet bonus you've taken this run. Settings moved to the gear at the end of the tabs, and "Paused" now glows above the panel.
 - New boss, the Leviathan: a giant space serpent comes for you at wave 27 (once per run). Watch the sky first: the fabric of space grows thin, lightning flickers, and a rift tears open.

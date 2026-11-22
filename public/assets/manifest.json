@@ -260,6 +260,7 @@
     "vfx.frozen.t8": { "file": "vfx/frozen-t8.png", "frameWidth": 684, "frameHeight": 684, "frames": 2, "fps": 3 },
     "ui.arrow.loot": { "file": "ui/arrow-loot.png" },
     "ui.arrow.elite": { "file": "ui/arrow-elite.png" },
+    "ui.arrow.leviathan": { "file": "ui/arrow-leviathan.png" },
     "ui.dot.loot.common": { "file": "ui/dot-loot-common.png" },
     "ui.dot.loot.uncommon": { "file": "ui/dot-loot-uncommon.png" },
     "ui.dot.loot.superior": { "file": "ui/dot-loot-superior.png" },
