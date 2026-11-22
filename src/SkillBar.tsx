@@ -1,6 +1,6 @@
 // The skill bar at the bottom of the screen: your skills' icons, grouped by
 // mouse button. An icon is dark while its skill recharges and fills back up
-// from the bottom; dots under it show its rank. Only the selected weapon (left
+// from the bottom; dots under a passive skill show its rank (none on weapons and defences for now). Only the selected weapon (left
 // click) fires: it's highlighted, each weapon shows its key (1, 2, 3...), and
 // a hint says the mouse wheel switches too. Clicking or tapping a weapon selects it. Hovering
 // an icon shows its upgrades: from upgrade cards and from Mythic equipment (2026-11-22).
@@ -63,11 +63,14 @@ export function SkillBar({ hud, game }: { hud: HudInfo; game: Game | null }) {
                     {/* Dark cover over the part that's still recharging. */}
                     <div className="cooldown" style={{ height: `${(1 - Math.min(1, ready)) * 100}%` }} />
                     {side === 'left' && list.length > 1 && <span className="skill-key">{sk.slot + 1}</span>}
-                    <div className="pips">
-                      {Array.from({ length: CONFIG.cards.maxRank }, (_, i) => (
-                        <span key={i} className={i < sk.rank ? 'on' : ''} />
-                      ))}
-                    </div>
+                    {/* Rank dots: passive skills only for now (the user, 2026-11-22). */}
+                    {side === 'passive' && (
+                      <div className="pips">
+                        {Array.from({ length: CONFIG.cards.maxRank }, (_, i) => (
+                          <span key={i} className={i < sk.rank ? 'on' : ''} />
+                        ))}
+                      </div>
+                    )}
                   </div>
                 );
               })}

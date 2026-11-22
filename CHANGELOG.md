@@ -5,6 +5,9 @@ added here since the last version are posted to the Discord build-log channel.
 Keep each change on one line starting with `- `.
 
 ## 2026-11-22
+- New level-up screen: you hold up to 10 cards, shown above the cards on offer. Take one card per level-up (click it, or 1–3 then Enter), or Skip to take nothing. When your cards are full, drag a new card onto one of yours to replace it, or first send one of yours to Discard (right-click, double-tap, drag it there, or D then its number). Discarded cards are destroyed and their effect is gone.
+- A new weapon or defence still replaces the one you have, and the old one is now destroyed instead of set aside.
+- The rank dots under weapon and defence icons are gone for now.
 - Upgrade cards are now shared, so your upgrades stay when you switch weapons or defences. New upgrade cards:
 - Explosive / Energy / Ballistic weapons: +damage, +fire rate or +size for every weapon with that tag (a weapon with two tags gets both).
 - Multiplier: +1 to +5 to every weapon's count (missiles, mines, bolts, pods, balls, splits, bounces).

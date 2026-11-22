@@ -20,7 +20,7 @@ import { beamOrigin, setLeviathanLayout } from './leviathan';
 import { startBossIntro, updateBossIntro } from './leviathanIntro';
 import { CONFIG, ITEM_STATS, RARITIES, SHIP_TYPES, SKILLS, type FormationMode, type ItemStat, type Rarity, type SkillId } from './config';
 import { xpToNextLevel } from './curves';
-import { applyCard, banishCard, cancelReplace, describeCard, gainXp, ownedCards, pickCard, replacedBy, rerollCards, testGiveAllSkills, type CardFamily, type CardInfo } from './progress';
+import { applyCard, banishCard, canTake, describeCard, describeHeld, discardHeld, gainXp, heldCapacity, ownedCards, rerollCards, skipCards, takeCard, testGiveAllSkills, type CardFamily, type CardInfo } from './progress';
 import { clearEquipment, loadEquipment, saveEquipment } from './save';
 import { recordRun, swapLastGraph, type RunRecord } from './runLog';
 import { addRunToLifetime, clearLifetime } from './lifetime';
@@ -129,7 +129,10 @@ export interface HudInfo {
   /** Level-up cards on offer (the game is paused meanwhile), or null. */
   cards: CardInfo[] | null;
   /** Asking before a card replaces one of your skills: which card, the new skill, the one it replaces and its rank. */
-  replacing: { card: number; name: string; old: string; rank: number } | null;
+  /** Your held cards (up to `capacity`), as shown above the level-up cards; and whether each offered card fits without choosing a card to replace. */
+  held: CardInfo[];
+  capacity: number;
+  canTake: boolean[];
   /** Your equipment (only sent while paused, for the equipment screen). */
   equipment: EquipmentInfo | null;
   /** Your cards this run, grouped (only sent while paused, for the Cards tab). */
@@ -663,10 +666,25 @@ export class Game {
     this.sendHud();
   }
 
-  /** Pick a level-up card. A card replacing one of your skills asks first; picking it again (or `confirmed`) takes it. */
-  pickCard(index: number, confirmed = this.state.confirmCard === index) {
-    pickCard(this.state, index, confirmed);
+  /** Take level-up card `index`: into held slot `slot` (replacing the card there) or anywhere free. False if there's no room. */
+  takeCard(index: number, slot?: number) {
+    const ok = takeCard(this.state, index, slot);
     this.playQueuedSounds();
+    this.needsDraw = true;
+    this.sendHud();
+    return ok;
+  }
+
+  /** Level-up screen: take nothing this time. */
+  skipCards() {
+    skipCards(this.state);
+    this.needsDraw = true;
+    this.sendHud();
+  }
+
+  /** Level-up screen: destroy held card `index` (the discard pile). */
+  discardHeld(index: number) {
+    discardHeld(this.state, index);
     this.needsDraw = true;
     this.sendHud();
   }
@@ -681,13 +699,6 @@ export class Game {
   /** Level-up screen: banish card `index` for the rest of the run (once per run). */
   banishCard(index: number) {
     banishCard(this.state, index);
-    this.needsDraw = true;
-    this.sendHud();
-  }
-
-  /** "Keep my skill": back to the cards without replacing anything. */
-  cancelReplace() {
-    cancelReplace(this.state);
     this.needsDraw = true;
     this.sendHud();
   }
@@ -795,15 +806,8 @@ export class Game {
       this.setPaused(!this.paused);
       this.sendHud();
     }
-    // Level-up cards: pick with 1, 2 or 3 (or a click).
-    const cards = this.state.cards;
-    if (cards && !this.paused) {
-      const n = cards.findIndex((_, k) => i.wasPressed(`Digit${k + 1}`));
-      if (n >= 0) this.pickCard(n);
-      // Asked "replace your skill?": Enter replaces, Backspace keeps it.
-      else if (this.state.confirmCard !== null && i.wasPressed('Enter')) this.pickCard(this.state.confirmCard, true);
-      else if (this.state.confirmCard !== null && i.wasPressed('Backspace')) this.cancelReplace();
-    } else if (!this.paused && !this.state.gameOver) {
+    // (Level-up cards' keys, 1–3, 1–0, D and Enter, are handled by the level-up screen, CardScreen.tsx.)
+    if (!this.state.cards && !this.paused && !this.state.gameOver) {
       // Otherwise 1–9 select a weapon skill, and the mouse wheel steps through them.
       for (let k = 0; k < 9; k++) if (i.wasPressed(`Digit${k + 1}`)) selectWeapon(this.state, k);
       const steps = (i.wasPressed('WheelDown') ? 1 : 0) - (i.wasPressed('WheelUp') ? 1 : 0);
@@ -1240,13 +1244,9 @@ export class Game {
         bonuses: skillBonusLines(st, sk),
       })),
       cards: st.cards ? st.cards.map((c) => describeCard(c, st)) : null,
-      replacing: (() => {
-        const card = st.confirmCard !== null ? st.cards?.[st.confirmCard] : undefined;
-        const old = card && replacedBy(st, card);
-        return card?.kind === 'skill' && old
-          ? { card: st.confirmCard!, name: SKILLS[card.skill].name, old: SKILLS[old.id].name, rank: old.rank }
-          : null;
-      })(),
+      held: st.cards ? st.cardsTaken.map((c) => describeHeld(c, st)) : [],
+      capacity: heldCapacity(),
+      canTake: st.cards ? st.cards.map((_, k) => canTake(st, k)) : [],
       equipment: this.paused ? equipmentInfo(st, this.openMerge, this.openLog, this.autoMergeState) : null,
       ownedCards: this.paused ? ownedCards(st) : null,
       rerolls: st.rerolls,

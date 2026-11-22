@@ -43,12 +43,9 @@ export function replacedBy(state: GameState, card: Card): OwnedSkill | null {
   return (side === 'left' ? mine[state.activeWeapon] : undefined) ?? mine[0] ?? null;
 }
 
-/** A skill as you get it: one you set aside earlier comes back with its rank and upgrades (ready to use); otherwise new, at rank 1. */
-function takeSkill(state: GameState, id: SkillId): OwnedSkill {
-  const i = state.setAside.findIndex((k) => k.id === id);
-  if (i < 0) return { id, rank: 1, timer: 0, mods: newMods() };
-  const [back] = state.setAside.splice(i, 1);
-  return { ...back, timer: 0 };
+/** A skill as you get it: new, at rank 1 (since 2026-11-22 a replaced skill is destroyed, not set aside). */
+function takeSkill(_state: GameState, id: SkillId): OwnedSkill {
+  return { id, rank: 1, timer: 0, mods: newMods() };
 }
 
 /** A skill you set aside (replaced earlier), or undefined. */
@@ -131,7 +128,7 @@ export function drawCards(state: GameState, count = CONFIG.cards.choices, keep: 
  * fleet bonus. `force` (dev card index): an upgrade for a skill you don't have
  * gives you the skill first, and having a skill already doesn't stop it.
  */
-export function applyCard(state: GameState, card: Card, force = false) {
+export function applyCard(state: GameState, card: Card, force = false, at?: number) {
   const C = CONFIG.cards;
   const has = (id: SkillId) => state.skills.some((k) => k.id === id);
   const addSkill = (id: SkillId) => {
@@ -139,14 +136,8 @@ export function applyCard(state: GameState, card: Card, force = false) {
     if (SKILLS[id].side === 'left') state.activeWeapon = state.skills.filter((k) => SKILLS[k.id].side === 'left').length - 1;
   };
   if (card.kind === 'skill') {
-    // A full side: the new skill takes the place of one of yours, which is set aside with its rank and upgrades.
-    const old = force ? null : replacedBy(state, card);
-    if (old) {
-      const i = state.skills.indexOf(old);
-      state.setAside.push(old);
-      state.skills[i] = takeSkill(state, card.skill);
-      if (SKILLS[card.skill].side === 'left') state.activeWeapon = state.skills.filter((k) => SKILLS[k.id].side === 'left').indexOf(state.skills[i]);
-    } else if (!has(card.skill) || !force) addSkill(card.skill);
+    // (takeCard has already destroyed the skill it replaces, if its side was full.)
+    if (!has(card.skill)) addSkill(card.skill);
   } else if (card.kind === 'rank') {
     if (force && !has(card.skill)) addSkill(card.skill);
     const sk = state.skills.find((k) => k.id === card.skill);
@@ -161,9 +152,116 @@ export function applyCard(state: GameState, card: Card, force = false) {
   } else if (card.kind === 'damage') state.cardBonus.damage += C.damageBonus;
   else if (card.kind === 'fireRate') state.cardBonus.fireRate += C.fireRateBonus;
   else for (const s of state.playerFleet.members) s.hp = s.stats.maxHp;
-  (state.cardsTaken ??= []).push({ ...card });
+  // Held (Repairs works at once and isn't kept): at `at` if given, else at the end.
+  if (card.kind !== 'repair') {
+    const held = (state.cardsTaken ??= []);
+    held.splice(at === undefined ? held.length : Math.min(at, held.length), 0, { ...card });
+  }
   updateBonuses(state);
   addSound(state, 'sfx.card', { x: 0, y: 0 }, 1, 1, true);
+}
+
+/** Most cards you can hold (CONFIG.cards.capacity); the test keys may go past it. */
+export const heldCapacity = () => CONFIG.cards.capacity;
+
+/** Take a held card's effect away (it's being destroyed). */
+function unapplyCard(state: GameState, card: Card) {
+  const C = CONFIG.cards;
+  if (card.kind === 'skill') {
+    const i = state.skills.findIndex((k) => k.id === card.skill);
+    if (i >= 0) state.skills.splice(i, 1);
+    const weapons = state.skills.filter((k) => SKILLS[k.id].side === 'left').length;
+    state.activeWeapon = Math.max(0, Math.min(state.activeWeapon, weapons - 1));
+  } else if (card.kind === 'rank') {
+    const sk = state.skills.find((k) => k.id === card.skill);
+    if (sk) {
+      sk.rank = Math.max(1, sk.rank - 1);
+      if (card.stat === 'reach') sk.mods.reach /= 1 + card.amount;
+      else sk.mods[card.stat] -= card.amount;
+    }
+  } else if (card.kind === 'group') {
+    const g = state.groupMods;
+    g.cards[card.group] = (g.cards[card.group] ?? 0) - card.amount;
+    g.ranks[card.group] = Math.max(0, (g.ranks[card.group] ?? 0) - 1);
+  } else if (card.kind === 'damage') state.cardBonus.damage -= C.damageBonus;
+  else if (card.kind === 'fireRate') state.cardBonus.fireRate -= C.fireRateBonus;
+}
+
+/**
+ * Destroy held card `index` (the discard pile): its effect goes. A skill's card takes its own
+ * (unique) upgrade cards with it, since they'd do nothing without it.
+ */
+export function discardHeld(state: GameState, index: number) {
+  const held = state.cardsTaken;
+  const card = held[index];
+  if (!card) return;
+  held.splice(index, 1);
+  unapplyCard(state, card);
+  if (card.kind === 'skill')
+    for (let j = held.length - 1; j >= 0; j--) {
+      const c = held[j];
+      if (c.kind === 'rank' && c.skill === card.skill) held.splice(j, 1);
+    }
+  updateBonuses(state);
+}
+
+/** The held cards a card would push out: the skill it replaces on a full side (with its own upgrades). */
+function displacedBy(state: GameState, card: Card): number[] {
+  const old = replacedBy(state, card);
+  if (!old) return [];
+  return state.cardsTaken.flatMap((c, i) => ((c.kind === 'skill' && c.skill === old.id) || (c.kind === 'rank' && c.skill === old.id) ? [i] : []));
+}
+
+/**
+ * Can offered card `index` be taken now: into held slot `slot` (it replaces what's there), or
+ * anywhere if there's room. Repairs always can (it isn't held).
+ */
+export function canTake(state: GameState, index: number, slot?: number) {
+  const card = state.cards?.[index];
+  if (!card) return false;
+  if (card.kind === 'repair') return true;
+  const freed = new Set(displacedBy(state, card));
+  if (slot !== undefined && state.cardsTaken[slot]) freed.add(slot);
+  return state.cardsTaken.length - freed.size < heldCapacity();
+}
+
+/**
+ * Take offered card `index` (one per level-up): into held slot `slot` (the card there goes to the
+ * discard pile) or the first free place. A new weapon or defence on a full side sends the one it
+ * replaces to the discard pile. Returns false if there's no room (the screen says how to make some).
+ */
+export function takeCard(state: GameState, index: number, slot?: number): boolean {
+  const card = state.cards?.[index];
+  if (!card || !canTake(state, index, slot)) return false;
+  // Which held cards go: the one in the chosen slot, and the skill this replaces (with its upgrades).
+  const target = slot !== undefined ? state.cardsTaken[slot] : undefined;
+  const gone = new Set<Card>(displacedBy(state, card).map((i) => state.cardsTaken[i]));
+  if (target) gone.add(target);
+  // Where it goes: the chosen slot's place (counted after the others leave).
+  const at = target ? state.cardsTaken.filter((c, i) => i < slot! && !gone.has(c)).length : undefined;
+  for (const c of gone) {
+    const i = state.cardsTaken.indexOf(c);
+    if (i >= 0) discardHeld(state, i);
+  }
+  // A skill replaced that had no card (older runs, test keys): destroy it all the same.
+  const old = replacedBy(state, card);
+  if (old) unapplyCard(state, { kind: 'skill', skill: old.id });
+  applyCard(state, card, false, at);
+  nextCards(state);
+  return true;
+}
+
+/** Skip: take nothing this level-up (the same as sending the card you'd pick to the discard pile). */
+export function skipCards(state: GameState) {
+  if (!state.cards) return;
+  nextCards(state);
+}
+
+/** This level-up is done: the next one's cards, if more are waiting. */
+function nextCards(state: GameState) {
+  state.confirmCard = null;
+  state.pendingLevels--;
+  state.cards = state.pendingLevels > 0 ? drawCards(state) : null;
 }
 
 /** Level-up screen: deal new cards instead of these (once per run, CONFIG.cards.rerollsPerRun). */
@@ -186,33 +284,20 @@ export function banishCard(state: GameState, index: number) {
   state.cards = next ? state.cards!.map((c, i) => (i === index ? next : c)) : others;
 }
 
-/**
- * Take one of the offered cards. A card that would replace one of your skills
- * first asks (state.confirmCard); `confirmed` takes it anyway. If more level-ups
- * are waiting, new cards come up straight away.
- */
-export function pickCard(state: GameState, index: number, confirmed = false) {
-  const card = state.cards?.[index];
-  if (!card) return;
-  if (!confirmed && replacedBy(state, card)) {
-    state.confirmCard = index;
-    return;
-  }
-  state.confirmCard = null;
-  applyCard(state, card);
-  state.pendingLevels--;
-  state.cards = state.pendingLevels > 0 ? drawCards(state) : null;
+/** Take one of the offered cards anywhere free (see takeCard). */
+export function pickCard(state: GameState, index: number) {
+  return takeCard(state, index);
 }
 
-/** Back out of replacing a skill: the cards stay on offer. */
-export function cancelReplace(state: GameState) {
-  state.confirmCard = null;
-}
 
 /** Test helper: get every skill you don't have yet (ignores the weapon/defence limits). */
 export function testGiveAllSkills(state: GameState) {
   for (const id of enabledSkills())
-    if (!state.skills.some((sk) => sk.id === id)) state.skills.push({ id, rank: 1, timer: 0, mods: newMods() });
+    if (!state.skills.some((sk) => sk.id === id)) {
+      state.skills.push({ id, rank: 1, timer: 0, mods: newMods() });
+      // Held as a card too (past the capacity: test key), so it can be discarded.
+      (state.cardsTaken ??= []).push({ kind: 'skill', skill: id });
+    }
 }
 
 /** What a card shows. `rarity` is set for rank-up cards (its name and colour). */
@@ -266,6 +351,18 @@ export function describeCard(card: Card, state: GameState): CardInfo {
   if (card.kind === 'fireRate')
     return { title: 'Rapid fire', text: `Your whole fleet fires ${Math.round(C.fireRateBonus * 100)}% faster.`, icon: 'ui.card.fire-rate', label: 'Fleet bonus', rarity: null };
   return { title: 'Repairs', text: 'Every ship in your fleet is repaired to full health.', icon: 'ui.card.repair', label: 'Fleet bonus', rarity: null };
+}
+
+/** A card as you hold it (above the level-up cards, and the Cards tab): what it gives, without "rank N of 10" or "replaces". */
+export function describeHeld(card: Card, state: GameState): CardInfo {
+  if (card.kind === 'skill') {
+    const s = SKILLS[card.skill];
+    return { title: s.name, text: s.text, icon: s.icon, label: s.side === 'left' ? 'Weapon' : s.side === 'right' ? 'Defence' : 'Passive skill', rarity: null, tags: tagsOf(card.skill) };
+  }
+  const info = describeCard(card, state);
+  if (card.kind === 'rank') return { ...info, title: SKILLS[card.skill].name, label: 'Upgrade' };
+  if (card.kind === 'group') return { ...info, label: 'Upgrade' };
+  return info;
 }
 
 /** A group in the card index: one kind of card, with every rarity it can come in (a single card if it has no rarity). */

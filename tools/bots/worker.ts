@@ -20,7 +20,7 @@ const store: Record<string, string> = {};
 
 const { CONFIG } = await import('../../src/game/config');
 const W = await import('../../src/game/world');
-const { applyCard, pickCard } = await import('../../src/game/progress');
+const { applyCard, pickCard, skipCards, takeCard } = await import('../../src/game/progress');
 const { gearscore, equip, unequip, mergeItems, pickMergeSet, slotOf } = await import('../../src/game/equipment');
 const { loadEquipment, saveEquipment } = await import('../../src/game/save');
 const { Pilot } = await import('./pilot');
@@ -75,7 +75,11 @@ function playRun(runIndex: number) {
       const i = pilot.pickCard(state, state.cards);
       const c = state.cards[i];
       picks.push(c.kind === 'skill' ? `skill:${c.skill}` : c.kind === 'rank' ? `rank:${c.skill}` : c.kind === 'group' ? `group:${c.group}` : c.kind);
-      pickCard(state, i, true);
+      // Cards full (CONFIG.cards.capacity): replace its oldest card that isn't a skill, else skip.
+      if (!pickCard(state, i)) {
+        const old = state.cardsTaken.findIndex((h) => h.kind !== 'skill');
+        if (old < 0 || !takeCard(state, i, old)) skipCards(state);
+      }
       continue;
     }
     if (state.finalBlow && !state.finalBlow.ready) state.finalBlow.ready = true;

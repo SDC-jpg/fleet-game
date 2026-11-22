@@ -144,10 +144,14 @@ export function restoreRun(state: GameState, snap: RunSnapshot) {
   state.skills = snap.skills
     .filter((sk) => sk.id in SKILLS && skillEnabled(sk.id as SkillId))
     .map((sk) => ({ ...sk, timer: 0 }));
-  state.setAside = (snap.setAside ?? []).filter((sk) => sk.id in SKILLS && skillEnabled(sk.id as SkillId));
+  // Set-aside skills are gone since 2026-11-22 (a replaced skill is destroyed).
+  state.setAside = [];
   state.activeWeapon = snap.activeWeapon ?? 0;
   // (Cards for skills that no longer exist or were switched off are left out.)
-  state.cardsTaken = (snap.cardsTaken ?? []).filter((c) => !('skill' in c) || (c.skill in SKILLS && skillEnabled(c.skill)));
+  state.cardsTaken = (snap.cardsTaken ?? []).filter((c) => c.kind !== 'repair').filter((c) => !('skill' in c) || (c.skill in SKILLS && skillEnabled(c.skill)));
+  // Every skill is held as a card (older snapshots may lack some: they're added in front).
+  for (const sk of [...state.skills].reverse())
+    if (!state.cardsTaken.some((c) => c.kind === 'skill' && c.skill === sk.id)) state.cardsTaken.unshift({ kind: 'skill', skill: sk.id });
   state.rerolls = snap.rerolls ?? CONFIG.cards.rerollsPerRun;
   state.banishes = snap.banishes ?? CONFIG.cards.banishesPerRun;
   state.banished = snap.banished ?? [];

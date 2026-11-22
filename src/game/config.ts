@@ -1281,6 +1281,8 @@ export const CONFIG = {
   cards: {
     /** Cards to choose from at each level-up. */
     choices: 3,
+    /** Most cards you can hold (the user, 2026-11-22). With them full, a new card replaces one you pick (or you discard one first, or skip). Repairs works at once and isn't held. */
+    capacity: 10,
     /** Rerolls per run: deal 3 new cards instead of the ones on offer. */
     rerollsPerRun: 1,
     /** Banishes per run: take one offered card away, from this screen and every later offer this run (a new card takes its place). */
