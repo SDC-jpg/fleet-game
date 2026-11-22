@@ -829,6 +829,9 @@ export class Game {
       this.bossSlowmo -= dt;
       if (this.bossSlowmo <= 0) bf.ready = true;
     }
+    // What's on screen (last frame), for rules that place things in view (the Leviathan's rift jump).
+    const v = this.renderer.view;
+    this.state.view = { x: v.x, y: v.y, w: v.w, h: v.h, scale: this.renderer.scales.screen / (window.devicePixelRatio || 1) };
     updateGame(this.state, this.readControls(), dt * this.timeScale, this.spawnDistance());
     this.playQueuedSounds();
     this.saveIfChanged();
@@ -963,7 +966,13 @@ export class Game {
     }
     if (i.wasPressed('KeyN')) for (const l of s.ships) if (l.leviathan && !l.leviathan.attack) l.leviathan.beamIn = 0;
     // C: ram now. P: an energy ball now. Z: a wound now (1/20 of its health, on a piece in its middle, so parasites come out).
-    if (i.wasPressed('KeyC')) for (const l of s.ships) if (l.leviathan && !l.leviathan.ram) l.leviathan.ramIn = 0;
+    // C: ram now; Shift+C: rift jump now (into your view, whatever the distance).
+    if (i.wasPressed('KeyC')) {
+      const shift = i.isDown('ShiftLeft', 'ShiftRight');
+      for (const l of s.ships)
+        if (l.leviathan && shift) l.leviathan.forceRift = true;
+        else if (l.leviathan && !l.leviathan.ram) l.leviathan.ramIn = 0;
+    }
     if (i.wasPressed('KeyP')) for (const l of s.ships) if (l.leviathan) l.leviathan.orbIn = 0;
     if (i.wasPressed('KeyZ'))
       for (const l of s.ships)

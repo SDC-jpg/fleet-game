@@ -541,6 +541,31 @@ export const CONFIG = {
     catchUpOver: 400,
     catchUpSpeed: 450,
     /**
+     * Rift jump (the user, 2026-11-22): left more than `screens` screens behind (the view's longer
+     * side, from your flagship to its nearest piece), it dives into a rift opening just ahead of its
+     * head and comes out of another inside your view, `insetMin`–`insetMax` screen pixels in from the
+     * edges, heading toward you (± `aimSpread` degrees). Not while it attacks; `cooldown` seconds
+     * between jumps.
+     */
+    rift: {
+      /** How far behind (screens) before it jumps. */
+      screens: 2,
+      /** Seconds between jumps (from one jump to the next). */
+      cooldown: 10,
+      /** Where it comes out: this many screen pixels in from the view's edges (at random between). */
+      insetMin: 50,
+      insetMax: 100,
+      /** Never closer than this to your flagship when it comes out (game pixels). */
+      minFromFlagship: 220,
+      /** It comes out heading toward your flagship, give or take this many degrees. */
+      aimSpread: 35,
+      /** Seconds the rifts take to open (its head reaches the first as it opens) and to close behind its tail. */
+      openTime: 0.7,
+      closeTime: 0.6,
+      /** Rift image size (boss.leviathan.rift, the entrance's rift). */
+      scale: 1.3,
+    },
+    /**
      * Roars: it turns its head to the side toward your flagship, opens its mouth and roars (a little
      * screen shake). Always when it first comes into view, then now and then while not attacking.
      */

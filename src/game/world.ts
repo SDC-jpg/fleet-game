@@ -18,7 +18,7 @@ import type { SkillObj } from './moreSkills';
 import { startBossIntro, updateBossIntro, type BossIntro } from './leviathanIntro';
 import { startLeviathanDeath, updateLeviathanDeath } from './leviathanDeath';
 import { onLeviathanHit, parasiteSlow, updateLeviathanAttacks, updateOrbSpawning, updateParasite, type Blood, type Orb, type ParasiteState } from './leviathanAttacks';
-import { currentLeviathanLayout, followHead, makeLeviathanBody, updateBodyHits, updateFins, updateFlashes, updateLeviathanAI, updatePieceRoll, type LeviathanBody } from './leviathan';
+import { currentLeviathanLayout, followHead, tickRift, makeLeviathanBody, updateBodyHits, updateFins, updateFlashes, updateLeviathanAI, updatePieceRoll, type LeviathanBody } from './leviathan';
 
 export type Team = 'player' | 'enemy';
 export type Thrust = 'idle' | 'move' | 'boost';
@@ -528,6 +528,8 @@ export interface GameState {
   energyBeams: EnergyBeam[];
   /** How far a beam with nothing in its way reaches (energy.reachScreens × the screen's diagonal; set each step). */
   beamReach: number;
+  /** What the camera shows (game pixels, top left and size) and screen pixels per game pixel, as of the last frame drawn (set by Game.ts; w 0 = unknown, e.g. bot runs). */
+  view: { x: number; y: number; w: number; h: number; scale: number };
   mines: Mine[];
   /** Things the newer skills left in the world for a moment (crescents, ion balls, lances...). */
   skillObjs: SkillObj[];
@@ -702,6 +704,7 @@ export function createGame(effectDuration: (sprite: string, tier: number) => num
     beams: [],
     energyBeams: [],
     beamReach: 4000,
+    view: { x: 0, y: 0, w: 0, h: 0, scale: 1 },
     mines: [],
     skillObjs: [],
     orbs: [],
@@ -1063,6 +1066,7 @@ export function updateGame(state: GameState, controls: Controls, dt: number, spa
   for (const s of state.ships)
     if (s.leviathan) {
       followHead(s.leviathan, s.x, s.y, s.angle);
+      tickRift(s.leviathan, dtOf(s));
       updateFins(s.leviathan, dtOf(s));
       updatePieceRoll(s.leviathan, dtOf(s));
       updateBodyHits(state, s, dtOf(s));

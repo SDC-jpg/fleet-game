@@ -10,7 +10,7 @@ import { ownedSkill, pdcPositions } from './newSkills';
 import { DEFAULT_FIN_IMAGE, fileSprite, shipPointToWorld, type ArtLayout, type ArtLayoutsFile, type BossGradient } from './artLayout';
 import { gunsOf, shipArtBase } from './guns';
 import { tiltStep, controlledShip, drawnAsSymbol, isMergePart, symbolTierMax, type GameState, type Ship, type Team } from './world';
-import { HALF_SIDE_HEAD_SPRITE, MOUTH_OPEN_HEAD_SPRITE, PIECE_SPRITES, beamOrigin, beamThickness, SIDE_HEAD_SPRITE, finPiece, finRoot, type LeviathanBody, type LeviathanPiece, type PieceKind } from './leviathan';
+import { HALF_SIDE_HEAD_SPRITE, MOUTH_OPEN_HEAD_SPRITE, PIECE_SPRITES, beamOrigin, beamThickness, SIDE_HEAD_SPRITE, finPiece, finRoot, riftOpenness, type LeviathanBody, type LeviathanPiece, type PieceKind } from './leviathan';
 import { orbTell } from './leviathanAttacks';
 import { DEFAULT_VOLUME, snapTilt, tiltedSpot, tiltedSprite } from '../engine/tilt';
 import { pieceGone } from './leviathanDeath';
@@ -656,6 +656,18 @@ export function drawLeviathan(r: PixelRenderer, assets: Assets, body: LeviathanB
   // A mirrored head (looking the other way) rolls the other way before it's mirrored, so it dips to the same side as its body.
   const rolled = (sprite: Sprite, p: LeviathanPiece, mirrored = false) => (roll ? tiltedSprite(sprite, shape, mirrored ? -p.bank : p.bank, 0, false, step, 'up') : sprite);
   const tint = bodyTint(assets, body);
+  // A rift jump: both rifts, behind the body (it swims into one and out of the other), standing across its way.
+  if (body.rift) {
+    const rift = assets.get('boss.leviathan.rift');
+    const open = riftOpenness(body.rift);
+    const frame = Math.min(rift.frames.length - 1, Math.floor(open * rift.frames.length));
+    const R = CONFIG.leviathan.rift;
+    for (const [rx, ry, ra] of [
+      [body.rift.ax, body.rift.ay, body.rift.aAngle],
+      [body.rift.bx, body.rift.by, body.rift.bAngle],
+    ])
+      if (open > 0) r.drawSprite(rift, rx, ry, ra, frame / Math.max(1, rift.fps), Math.min(1, open * 2), false, R.scale);
+  }
   // Fins by piece: drawn just under or over their piece, so they keep its place in the layering.
   const fins = new Map<LeviathanPiece, number[]>();
   body.layout.fins.forEach((fin, i) => {

@@ -82,6 +82,30 @@ export interface LeviathanBody {
   dying: LeviathanDying | null;
   /** Ships its body hit recently, with seconds until they can be hurt by it again (CONFIG.leviathan.body.cooldown). */
   contact: Map<Ship, number>;
+  /** A rift jump in progress (CONFIG.leviathan.rift), or null; and seconds until it may jump again. */
+  rift: RiftJump | null;
+  riftIn: number;
+  /** Test key Shift+C: jump at the next chance, however near your flagship is. */
+  forceRift?: boolean;
+  /** During a rift jump: the first piece that hasn't been through yet (it and the pieces behind it are still on the first rift's side); -1 = none. */
+  splitAt: number;
+}
+
+/**
+ * A rift jump: a rift opens ahead of its head (a), another in your view (b); its head swims into
+ * a and comes out of b, and the body follows through until the tail is out, then both close.
+ */
+export interface RiftJump {
+  phase: 'opening' | 'through' | 'closing';
+  /** Seconds in this phase. */
+  t: number;
+  ax: number;
+  ay: number;
+  /** Which way it goes into rift a, and comes out of rift b (radians). */
+  aAngle: number;
+  bx: number;
+  by: number;
+  bAngle: number;
 }
 
 /** A ram in progress: warning (slowing, flashing), charging straight at where its target was, then a wide turn. */
@@ -264,6 +288,9 @@ export function makeLeviathanBody(x: number, y: number, angle: number, L = gameL
     wounds: 0,
     lastHit: null,
     dying: null,
+    rift: null,
+    riftIn: CONFIG.leviathan.rift.cooldown,
+    splitAt: -1,
   };
   placePieces(body, x, y, angle);
   return body;
@@ -376,6 +403,8 @@ export function updateLeviathanAI(state: GameState, ship: Ship, dt: number) {
   const flagship = controlledShip(state);
   const watched = flagship && flagship.team !== ship.team && !flagship.dead ? flagship : null;
   ship.thrust = 'move';
+  // Left far behind: a rift jump (it steers into the first rift while it opens).
+  if (updateRiftJump(state, ship, body, flagship, dt)) return lookToward(body, ship, watched, dt);
   // Its charged beam takes over while it lasts (and never starts during a ram).
   if (!body.ram && updateBeamAttack(state, ship, body, watched, dt)) return;
   const target = findNearestEnemy(state, ship, Infinity);
@@ -396,6 +425,97 @@ export function updateLeviathanAI(state: GameState, ship: Ship, dt: number) {
   swimLeviathan(body, ship, want, speed, C.turnRate, dt);
   // A roar (turning its head to your flagship, mouth open); otherwise its head keeps watching your flagship.
   if (!updateRoar(state, ship, body, watched, dt)) lookToward(body, ship, watched, dt);
+}
+
+/**
+ * Rift jumps (CONFIG.leviathan.rift): starts one when your flagship is far enough from all of it,
+ * steers its head into the first rift while the rifts open, then puts its head at the second rift.
+ * Returns true while it's steering into the first rift. The rifts' opening and closing: tickRift.
+ */
+function updateRiftJump(state: GameState, ship: Ship, body: LeviathanBody, flagship: Ship | null, dt: number) {
+  const R = CONFIG.leviathan.rift;
+  const view = state.view;
+  body.riftIn = Math.max(0, body.riftIn - dt);
+  if (!body.rift) {
+    if ((body.riftIn > 0 && !body.forceRift) || !flagship || flagship.dead || view.w <= 0 || body.attack || body.ram || body.dying || body.splitAt >= 0) return false;
+    const near = Math.min(...body.pieces.map((p) => Math.hypot(p.x - flagship.x, p.y - flagship.y)));
+    if (near <= R.screens * Math.max(view.w, view.h) && !body.forceRift) return false;
+    body.forceRift = false;
+    // The first rift: where its head will be when the rifts are open.
+    const lead = Math.max(Math.hypot(ship.vx, ship.vy), CONFIG.leviathan.speed) * R.openTime;
+    const exit = riftExit(state, flagship);
+    body.rift = {
+      phase: 'opening',
+      t: 0,
+      ax: ship.x + Math.cos(ship.angle) * lead,
+      ay: ship.y + Math.sin(ship.angle) * lead,
+      aAngle: ship.angle,
+      bx: exit.x,
+      by: exit.y,
+      bAngle: Math.atan2(flagship.y - exit.y, flagship.x - exit.x) + ((Math.random() * 2 - 1) * R.aimSpread * Math.PI) / 180,
+    };
+    body.riftIn = R.cooldown;
+    addSound(state, 'sfx.leviathan-rift', { x: exit.x, y: exit.y });
+  }
+  const rift = body.rift;
+  if (rift.phase !== 'opening') return false;
+  // Into the first rift: straight at it, keeping up its speed.
+  const speed = Math.max(Math.hypot(ship.vx, ship.vy), CONFIG.leviathan.speed);
+  const dx = rift.ax - ship.x;
+  const dy = rift.ay - ship.y;
+  const d = Math.hypot(dx, dy);
+  if (d > speed * dt * 1.5 && rift.t < R.openTime + 1.5) {
+    swimLeviathan(body, ship, Math.atan2(dy, dx), speed, CONFIG.leviathan.turnRate * 3, dt);
+    return true;
+  }
+  // Through: the head comes out of the second rift; its path gets a jump (no length), so the body follows through.
+  const a = rift.bAngle;
+  body.trail.push(NaN, NaN, rift.bx - Math.cos(a), rift.by - Math.sin(a), rift.bx, rift.by);
+  ship.x = rift.bx;
+  ship.y = rift.by;
+  ship.angle = a;
+  ship.vx = Math.cos(a) * speed;
+  ship.vy = Math.sin(a) * speed;
+  placePieces(body, ship.x, ship.y, a);
+  rift.phase = 'through';
+  rift.t = 0;
+  return false;
+}
+
+/** A spot in your view, insetMin–insetMax screen pixels in from its edges, not too near your flagship. */
+function riftExit(state: GameState, flagship: Ship) {
+  const R = CONFIG.leviathan.rift;
+  const v = state.view;
+  let best = { x: v.x + v.w / 2, y: v.y + v.h / 2 };
+  let bestD = -1;
+  for (let tries = 0; tries < 12; tries++) {
+    const inset = (R.insetMin + Math.random() * (R.insetMax - R.insetMin)) / Math.max(0.01, v.scale);
+    // A random point on the inset rectangle's edge or inside it.
+    const p = { x: v.x + inset + Math.random() * Math.max(0, v.w - 2 * inset), y: v.y + inset + Math.random() * Math.max(0, v.h - 2 * inset) };
+    const d = Math.hypot(p.x - flagship.x, p.y - flagship.y);
+    if (d >= R.minFromFlagship) return p;
+    if (d > bestD) [best, bestD] = [p, d];
+  }
+  return best;
+}
+
+/** The rifts open, stay open until its tail is through, then close. Every step (also while it attacks). */
+export function tickRift(body: LeviathanBody, dt: number) {
+  const rift = body.rift;
+  if (!rift) return;
+  rift.t += dt;
+  if (rift.phase === 'through' && body.splitAt < 0) {
+    rift.phase = 'closing';
+    rift.t = 0;
+  } else if (rift.phase === 'closing' && rift.t >= CONFIG.leviathan.rift.closeTime) body.rift = null;
+}
+
+/** How open the rifts are (0–1), for drawing. */
+export function riftOpenness(rift: RiftJump) {
+  const R = CONFIG.leviathan.rift;
+  if (rift.phase === 'opening') return Math.min(1, rift.t / R.openTime);
+  if (rift.phase === 'closing') return Math.max(0, 1 - rift.t / R.closeTime);
+  return 1;
 }
 
 /** Its roars (CONFIG.leviathan.roar): for sure when it first comes into view, then now and then. Returns true while roaring. */
@@ -745,7 +865,9 @@ export function followHead(body: LeviathanBody, x: number, y: number, angle: num
   const need = body.pieces[body.pieces.length - 1].behind + 80;
   let length = Math.hypot(x - t[t.length - 2], y - t[t.length - 1]);
   for (let i = t.length - 4; i >= 0; i -= 2) {
-    length += Math.hypot(t[i + 2] - t[i], t[i + 3] - t[i + 1]);
+    // (A rift jump's mark, NaN, has no length.)
+    const seg = Math.hypot(t[i + 2] - t[i], t[i + 3] - t[i + 1]);
+    if (!Number.isNaN(seg)) length += seg;
     if (length > need && i > 0) {
       t.splice(0, i);
       break;
@@ -762,9 +884,20 @@ function placePieces(body: LeviathanBody, hx: number, hy: number, headAngle: num
   let dir = headAngle;
   let i = t.length - 2;
   let walked = 0;
-  for (const p of body.pieces) {
+  body.splitAt = -1;
+  body.pieces.forEach((p, index) => {
     let placed = false;
     while (i >= 0) {
+      // A rift jump's mark: carry on from the far side's end without counting any length.
+      if (Number.isNaN(t[i])) {
+        if (body.splitAt < 0) body.splitAt = index;
+        i -= 2;
+        if (i < 0) break;
+        ax = t[i];
+        ay = t[i + 1];
+        i -= 2;
+        continue;
+      }
       const bx = t[i];
       const by = t[i + 1];
       const len = Math.hypot(bx - ax, by - ay);
@@ -790,7 +923,7 @@ function placePieces(body: LeviathanBody, hx: number, hy: number, headAngle: num
       p.y = ay - Math.sin(dir) * more;
       p.angle = dir;
     }
-  }
+  });
   // The head faces where it's flying, not along the old path.
   body.pieces[0].angle = headAngle;
 }
