@@ -215,6 +215,12 @@ export class CrtFilter {
 
   /** The game canvas this one is laid over. */
   private screen: HTMLCanvasElement;
+  /**
+   * Its own resolution as a share of the game canvas's (Settings → Screen effect resolution: 1
+   * full, 0.5 half): a quarter of the pixels to shade at half, much cheaper on phones; the browser
+   * scales it up (its glow, scanlines and stripes are soft anyway).
+   */
+  resolution = 1;
 
   /** `screen`: the game canvas this one is laid over. `mask`: the stripe image (ui.crt-mask). */
   constructor(screen: HTMLCanvasElement, mask: CanvasImageSource & { width: number; height: number }) {
@@ -346,8 +352,8 @@ export class CrtFilter {
   render(source: HTMLCanvasElement, scale: number, p: CrtParams, glow?: GlowLayers): boolean {
     const gl = this.gl;
     if (!gl || this.lost || !this.final || !this.bright || !this.blur) return false;
-    const w = this.screen.width;
-    const h = this.screen.height;
+    const w = Math.max(1, Math.round(this.screen.width * this.resolution));
+    const h = Math.max(1, Math.round(this.screen.height * this.resolution));
     if (this.canvas.width !== w || this.canvas.height !== h) {
       this.canvas.width = w;
       this.canvas.height = h;
@@ -356,9 +362,12 @@ export class CrtFilter {
     this.canvas.style.height = this.screen.style.height;
     this.canvas.style.display = 'block';
     this.sizeBloom(w, h);
-    // Sized by the window (not this canvas), so a small preview (ShipArt) matches the game.
-    const k = (window.innerHeight * (window.devicePixelRatio || 1)) / 1080;
-    const map = [w / (source.width * scale), h / (source.height * scale)];
+    // Sized by the window (not this canvas), so a small preview (ShipArt) matches the game: this
+    // canvas's pixels per pixel of a 1080-tall window (fewer at a lower resolution).
+    const cssH = this.screen.clientHeight || parseFloat(this.screen.style.height) || window.innerHeight;
+    const k = (window.innerHeight * (h / cssH)) / 1080;
+    // The picture covers the game canvas (source × scale = the game canvas's size).
+    const map = [this.screen.width / (source.width * scale), this.screen.height / (source.height * scale)];
 
     // The picture.
     gl.activeTexture(gl.TEXTURE0);
@@ -416,7 +425,7 @@ export class CrtFilter {
       gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
       if (c) {
         gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c);
-        glowMap = [w / (c.width * glow!.down), h / (c.height * glow!.down)];
+        glowMap = [this.screen.width / (c.width * glow!.down), this.screen.height / (c.height * glow!.down)];
       } else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
       gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
       gl.uniform1i(u(i === 0 ? 'uHasDodge' : 'uHasAdd'), c ? 1 : 0);

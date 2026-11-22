@@ -3,7 +3,7 @@
 // upgrades' rarities stacked beside it). The card index widens the pause screen.
 
 import { useEffect, useMemo, useState } from 'react';
-import { TEST_KEYS_ENABLED, type Game, type HudInfo } from './game/Game';
+import { TEST_KEYS_ENABLED, type CrtResolution, type Game, type HudInfo, type RenderResolution } from './game/Game';
 import { IS_TOUCH_DEVICE } from './engine/touch';
 import { cardIndex } from './game/progress';
 import { CardView } from './CardView';
@@ -97,6 +97,56 @@ function General({ hud, game }: { hud: HudInfo; game: Game | null }) {
         <span>
           <b>Commander view: show symbol ships' shots</b>
           <span className="note">Draws the shots of ships shown as symbols (as small HUD shots). Turn off for a calmer screen.</span>
+        </span>
+      </label>
+      <h3 className="settings-heading">Performance</h3>
+      <div className="setting">
+        <select value={hud.renderResolution} onChange={(e) => game?.setRenderResolution(e.target.value as RenderResolution)}>
+          <option value="full">Full</option>
+          <option value="high">High</option>
+          <option value="medium">Medium</option>
+          <option value="low">Low</option>
+        </select>
+        <span>
+          <b>Render resolution</b>
+          <span className="note">
+            How sharply the game is drawn on dense screens (phones, high-DPI monitors). Lower is much faster and a little softer when zoomed out. No change on
+            ordinary monitors.
+          </span>
+        </span>
+      </div>
+      <label className="setting">
+        <input type="checkbox" checked={hud.glow} onChange={(e) => game?.setGlow(e.target.checked)} />
+        <span>
+          <b>Glow on effects</b>
+          <span className="note">Soft glows behind beams, energy balls and other bright effects.</span>
+        </span>
+      </label>
+      <div className="setting">
+        <select value={hud.crtResolution} onChange={(e) => game?.setCrtResolution(e.target.value as CrtResolution)}>
+          <option value="full">Full</option>
+          <option value="half">Half</option>
+        </select>
+        <span>
+          <b>Screen effect resolution</b>
+          <span className="note">Half draws the old CRT screen effect at half the resolution: much faster, hardly different (it's soft anyway).</span>
+        </span>
+      </div>
+      <div className="setting">
+        <select value={hud.rotation === 'rotsprite' ? 'rotsprite' : 'grid'} onChange={(e) => game?.setRotation(e.target.value as 'grid' | 'rotsprite')}>
+          <option value="grid">Grid</option>
+          <option value="rotsprite">RotSprite</option>
+        </select>
+        <span>
+          <b>Ship rotation</b>
+          <span className="note">How turned ships are drawn. RotSprite keeps pixel art cleaner when turned and is faster in most battles (3D banking is off with it).</span>
+        </span>
+      </div>
+      <label className="setting">
+        <input type="checkbox" checked={hud.frameTimes !== null} onChange={(e) => game?.setFrameTimes(e.target.checked)} />
+        <span>
+          <b>Show frame times</b>
+          <span className="note">Shows how long each frame takes to draw and each game step takes to run, under FPS in the top left.</span>
         </span>
       </label>
       {IS_TOUCH_DEVICE && (

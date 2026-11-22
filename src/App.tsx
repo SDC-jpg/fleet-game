@@ -113,6 +113,12 @@ export default function App() {
           <div>Time: {formatTime(hud.time)}</div>
           <div>Dash (Space): {hud.dashCooldown > 0 ? `${Math.ceil(hud.dashCooldown)} s` : 'ready'}</div>
           <div>FPS: {hud.fps}</div>
+          {/* Settings → Show frame times: drawing per frame and game rules per step, for checking a device. */}
+          {hud.frameTimes && (
+            <div className="frame-times">
+              draw {hud.frameTimes.draw.toFixed(1)} ms · rules {hud.frameTimes.rules.toFixed(2)} ms
+            </div>
+          )}
           {hud.autoFire && <div className="auto-fire">Auto-fire ON (Q)</div>}
           <button
             className="sound-toggle"

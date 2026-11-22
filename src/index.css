@@ -2177,3 +2177,25 @@ body.crt-hud {
   .card-screen .card-slot { gap: 3px; }
   .card-tools { margin-top: 6px; }
 }
+
+/* Settings → Performance (2026-11-22). */
+.settings-heading {
+  margin: 14px 0 4px;
+  font-size: 13px;
+  color: #9fd3ff;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+.setting select {
+  align-self: flex-start;
+  margin-top: 2px;
+  font: inherit;
+  font-size: 12px;
+  color: #dfe8ff;
+  background: rgba(30, 38, 70, 0.9);
+  border: 1px solid #3a4a7a;
+}
+.hud .frame-times {
+  font-size: 12px;
+  color: #ffd34a;
+}

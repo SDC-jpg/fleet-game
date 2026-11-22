@@ -9,7 +9,7 @@
 //
 // A glow follows the image's outline (like Photoshop's Outer Glow): its silhouette is grown by
 // `spread` game pixels, blurred by `softness`, coloured, and cut away where the image itself is,
-// so it sits behind the image.
+// so it sits behind the image. Each frame's glow is made once per size and reused (glowImage).
 //
 // With the CRT screen effect on, the canvases stay hidden and the CRT shader blends them into the
 // picture itself (crt.ts), so the glows curve, stripe and scanline with everything else.
@@ -118,7 +118,7 @@ export class GlowLayers {
           layer.canvas.width = w;
           layer.canvas.height = h;
         }
-        if (this.drawGroup(layer.ctx, g, toGlow, perGamePixel, w, h)) layer.used = true;
+        if (this.drawGroup(layer.ctx, g, toGlow, perGamePixel)) layer.used = true;
       }
     for (const layer of this.layers.values()) {
       layer.canvas.style.display = layer.used && show ? 'block' : 'none';
@@ -138,53 +138,30 @@ export class GlowLayers {
     for (const layer of this.layers.values()) layer.canvas.style.display = 'none';
   }
 
-  private drawGroup(out: CanvasRenderingContext2D, g: Group, toGlow: number, perGamePixel: number, w: number, h: number) {
-    const spread = Math.max(0, g.glow.spread) * perGamePixel;
-    const soft = Math.max(0, g.glow.softness) * perGamePixel;
-    const pad = Math.ceil(spread + soft * 2 + 2);
-    // The area these sprites cover on the glow canvas, plus room for the glow, cut to the canvas.
-    let x0 = Infinity;
-    let y0 = Infinity;
-    let x1 = -Infinity;
-    let y1 = -Infinity;
-    const ops: { op: Op; m: DOMMatrix }[] = [];
-    for (const op of g.ops) {
-      const m = new DOMMatrix().scale(toGlow, toGlow).multiply(op.m).translate(-op.ax, -op.ay);
-      for (const [px, py] of [
-        [0, 0],
-        [op.frame.w, 0],
-        [0, op.frame.h],
-        [op.frame.w, op.frame.h],
-      ]) {
-        const p = m.transformPoint({ x: px, y: py });
-        x0 = Math.min(x0, p.x);
-        y0 = Math.min(y0, p.y);
-        x1 = Math.max(x1, p.x);
-        y1 = Math.max(y1, p.y);
-      }
-      ops.push({ op, m });
-    }
-    x0 = Math.max(0, Math.floor(x0 - pad));
-    y0 = Math.max(0, Math.floor(y0 - pad));
-    x1 = Math.min(w, Math.ceil(x1 + pad));
-    y1 = Math.min(h, Math.ceil(y1 + pad));
-    const bw = x1 - x0;
-    const bh = y1 - y0;
-    if (bw <= 0 || bh <= 0) return false;
+  /**
+   * Each glowing frame's glow, made once per size (glow pixels per frame pixel, in steps of 1/8)
+   * and glow look, then drawn wherever and however turned it is: no blur every frame (the user's
+   * phone performance pass, 2026-11-22). Kept per frame; frames that go away take theirs along.
+   */
+  private cache = new WeakMap<Frame, Map<string, { canvas: HTMLCanvasElement; pad: number; s: number }>>();
 
-    // 1. The silhouettes (smoothed: this is the soft layer).
+  private glowImage(frame: Frame, glow: Glow, s: number, perGamePixel: number) {
+    const key = `${glow.color}|${glow.spread}|${glow.softness}|${s}|${perGamePixel.toFixed(2)}`;
+    let byKey = this.cache.get(frame);
+    if (!byKey) this.cache.set(frame, (byKey = new Map()));
+    const hit = byKey.get(key);
+    if (hit) return hit;
+    const spread = Math.max(0, glow.spread) * perGamePixel;
+    const soft = Math.max(0, glow.softness) * perGamePixel;
+    const pad = Math.ceil(spread + soft * 2 + 2);
+    const bw = Math.ceil(frame.w * s) + pad * 2;
+    const bh = Math.ceil(frame.h * s) + pad * 2;
+    // 1. The silhouette (smoothed: this is the soft layer).
     const shape = fit(this.shape, bw, bh);
     shape.setTransform(1, 0, 0, 1, 0, 0);
     shape.clearRect(0, 0, bw, bh);
     shape.imageSmoothingEnabled = true;
-    for (const { op, m } of ops) {
-      shape.globalAlpha = op.alpha;
-      shape.setTransform(m.a, m.b, m.c, m.d, m.e - x0, m.f - y0);
-      shape.drawImage(op.frame.image, op.frame.sx, op.frame.sy, op.frame.w, op.frame.h, 0, 0, op.frame.w, op.frame.h);
-    }
-    shape.setTransform(1, 0, 0, 1, 0, 0);
-    shape.globalAlpha = 1;
-
+    shape.drawImage(frame.image, frame.sx, frame.sy, frame.w, frame.h, pad, pad, frame.w * s, frame.h * s);
     // 2. Grown by `spread` (copies shifted around rings), then coloured.
     const grown = fit(this.grown, bw, bh);
     grown.globalCompositeOperation = 'source-over';
@@ -202,16 +179,18 @@ export class GlowLayers {
       }
     }
     grown.globalCompositeOperation = 'source-in';
-    grown.fillStyle = g.glow.color;
+    grown.fillStyle = glow.color;
     grown.fillRect(0, 0, bw, bh);
     grown.globalCompositeOperation = 'source-over';
-
-    // 3. Blurred by `softness` onto the layer.
-    out.save();
-    out.globalAlpha = Math.min(1, g.glow.opacity);
+    // 3. Blurred by `softness` into its own canvas.
+    const canvas = document.createElement('canvas');
+    canvas.width = bw;
+    canvas.height = bh;
+    const out = canvas.getContext('2d')!;
     if (soft >= 0.5 && canFilter) {
       out.filter = `blur(${soft / 2}px)`;
-      out.drawImage(this.grown, 0, 0, bw, bh, x0, y0, bw, bh);
+      out.drawImage(this.grown, 0, 0, bw, bh, 0, 0, bw, bh);
+      out.filter = 'none';
     } else if (soft >= 0.5) {
       // No canvas blur in this browser: shrink and stretch back (smoothly), which blurs too.
       const k = Math.max(1, soft / 2);
@@ -222,16 +201,34 @@ export class GlowLayers {
       small.imageSmoothingEnabled = true;
       small.drawImage(this.grown, 0, 0, bw, bh, 0, 0, sw, sh);
       out.imageSmoothingEnabled = true;
-      out.drawImage(this.small, 0, 0, sw, sh, x0, y0, bw, bh);
-    } else out.drawImage(this.grown, 0, 0, bw, bh, x0, y0, bw, bh);
-    out.restore();
-
+      out.drawImage(this.small, 0, 0, sw, sh, 0, 0, bw, bh);
+    } else out.drawImage(this.grown, 0, 0, bw, bh, 0, 0, bw, bh);
     // 4. Cut away where the image itself is, so the glow sits behind it.
-    out.save();
     out.globalCompositeOperation = 'destination-out';
-    out.drawImage(this.shape, 0, 0, bw, bh, x0, y0, bw, bh);
-    out.restore();
-    return true;
+    out.drawImage(this.shape, 0, 0, bw, bh, 0, 0, bw, bh);
+    out.globalCompositeOperation = 'source-over';
+    const made = { canvas, pad, s };
+    if (byKey.size >= 24) byKey.delete(byKey.keys().next().value!);
+    byKey.set(key, made);
+    return made;
+  }
+
+  private drawGroup(out: CanvasRenderingContext2D, g: Group, toGlow: number, perGamePixel: number) {
+    let drew = false;
+    for (const op of g.ops) {
+      // Frame pixels → glow pixels, then its size in steps of 1/8 (so a few cached sizes serve a growing effect).
+      const m = new DOMMatrix().scale(toGlow, toGlow).multiply(op.m).translate(-op.ax, -op.ay);
+      const s = Math.max(0.125, Math.round(Math.hypot(m.a, m.b) * 8) / 8);
+      const img = this.glowImage(op.frame, g.glow, s, perGamePixel);
+      const t = m.scale(1 / s, 1 / s).translate(-img.pad, -img.pad);
+      out.setTransform(t.a, t.b, t.c, t.d, t.e, t.f);
+      out.globalAlpha = Math.min(1, g.glow.opacity) * op.alpha;
+      out.drawImage(img.canvas, 0, 0);
+      drew = true;
+    }
+    out.setTransform(1, 0, 0, 1, 0, 0);
+    out.globalAlpha = 1;
+    return drew;
   }
 }
 

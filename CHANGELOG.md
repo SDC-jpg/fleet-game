@@ -5,6 +5,9 @@ added here since the last version are posted to the Discord build-log channel.
 Keep each change on one line starting with `- `.
 
 ## 2026-11-22
+- Faster on phones: phones now start with the screen effect and glow off, a lighter render resolution (Medium) and RotSprite ship rotation. You can change each in Settings → General → Performance.
+- New Performance settings: Render resolution (Full, High, Medium, Low), Glow on effects, Screen effect resolution (Full or Half), Ship rotation (Grid or RotSprite) and Show frame times (to check how a device copes).
+- Glows are much cheaper to draw (a big help in the Leviathan fight).
 - New level-up screen: you hold up to 10 cards, shown above the cards on offer. Take one card per level-up (click it, or 1–3 then Enter), or Skip to take nothing. When your cards are full, drag a new card onto one of yours to replace it, or first send one of yours to Discard (right-click, double-tap, drag it there, or D then its number). Discarded cards are destroyed and their effect is gone.
 - A new weapon or defence still replaces the one you have, and the old one is now destroyed instead of set aside.
 - The rank dots under weapon and defence icons are gone for now.

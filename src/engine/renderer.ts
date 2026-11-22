@@ -92,9 +92,24 @@ export class PixelRenderer {
     return window.devicePixelRatio || 1;
   }
 
+  /**
+   * Render resolution (Settings): at most this many canvas pixels per CSS pixel (Infinity = the
+   * screen's own). Dense phone screens draw fewer pixels and the browser scales the picture up:
+   * much cheaper, a little softer when zoomed out. Call resize() after changing it.
+   */
+  maxCanvasDpr = Infinity;
+  /** Canvas pixels per CSS pixel. */
+  private get canvasDpr() {
+    return Math.min(this.dpr, this.maxCanvasDpr);
+  }
+  /** Canvas pixels per real screen pixel (1 = full resolution). */
+  get resolution() {
+    return this.canvasDpr / this.dpr;
+  }
+
   /** Match the screen canvas to the window (or parent) size. Call when it resizes. */
   resize() {
-    const dpr = this.dpr;
+    const dpr = this.canvasDpr;
     const box = this.fitParent ? this.screen.parentElement : null;
     this.screen.width = Math.max(1, Math.floor((box ? box.clientWidth : window.innerWidth) * dpr));
     this.screen.height = Math.max(1, Math.floor((box ? box.clientHeight : window.innerHeight) * dpr));
@@ -110,8 +125,9 @@ export class PixelRenderer {
    * is simply screen pixels per art pixel.
    */
   private get zoomUnit() {
-    if (this.fitParent) return this.dpr;
-    return Math.max(1, window.screen.height * this.dpr) / 1080;
+    if (this.fitParent) return this.canvasDpr;
+    // (In canvas pixels: fewer of them at a lower render resolution, so the view stays the same.)
+    return (Math.max(1, window.screen.height * this.dpr) / 1080) * this.resolution;
   }
 
   /** Set the zoom step (e.g. 4, 3, 2, 1, 0.5). The change animates. */
@@ -119,8 +135,9 @@ export class PixelRenderer {
     // At 1× and above, round so each game pixel is a whole number of real
     // screen pixels, even with Windows display scaling (125%, 150%...).
     // `unrounded`: a brief dramatic zoom in between (pixels may be a little uneven meanwhile).
+    // (At a lower render resolution the view stays exactly the same instead: pixels may be a little uneven there.)
     const exact = step * this.zoomUnit;
-    this.targetScale = exact >= 1 && !unrounded ? Math.round(exact) : exact;
+    this.targetScale = exact >= 1 && !unrounded && this.resolution >= 0.999 ? Math.round(exact) : exact;
     if (instant) this.scale = this.targetScale;
   }
 
@@ -514,14 +531,14 @@ export class PixelRenderer {
   /** Convert world coordinates to a position on the canvas in CSS pixels (as of the last `begin`). */
   worldToScreen(x: number, y: number) {
     const k = this.screenScale;
-    return { x: ((x - this.originX) * k) / this.dpr, y: ((y - this.originY) * k) / this.dpr };
+    return { x: ((x - this.originX) * k) / this.canvasDpr, y: ((y - this.originY) * k) / this.canvasDpr };
   }
 
   /** Convert a mouse position (CSS pixels) to world coordinates. */
   screenToWorld(cssX: number, cssY: number) {
     return {
-      x: this.originX + (cssX * this.dpr) / this.screenScale,
-      y: this.originY + (cssY * this.dpr) / this.screenScale,
+      x: this.originX + (cssX * this.canvasDpr) / this.screenScale,
+      y: this.originY + (cssY * this.canvasDpr) / this.screenScale,
     };
   }
 }

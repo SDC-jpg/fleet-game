@@ -91,6 +91,21 @@ const COMMANDER_LINES_SETTING = 'fleet-game.commander-lines';
 /** Ships as 3D hulls (Settings → General). */
 const VOLUME_SETTING = 'fleet-game.volume';
 const COMMANDER_SHOTS_SETTING = 'fleet-game.commander-shots';
+/** Performance settings (Settings → General; 2026-11-22, the user's phone performance pass). Phones start lighter. */
+const GLOW_SETTING = 'fleet-game.glow';
+const RENDER_RES_SETTING = 'fleet-game.render-resolution';
+const CRT_RES_SETTING = 'fleet-game.crt-resolution';
+const FRAME_TIMES_SETTING = 'fleet-game.frame-times';
+/** Render resolution levels: most canvas pixels per CSS pixel (Infinity = the screen's own). */
+export const RENDER_RESOLUTIONS = { full: Infinity, high: 2, medium: 1.5, low: 1 } as const;
+export type RenderResolution = keyof typeof RENDER_RESOLUTIONS;
+/** Screen effect resolution levels: share of the game canvas's. */
+export const CRT_RESOLUTIONS = { full: 1, half: 0.5 } as const;
+export type CrtResolution = keyof typeof CRT_RESOLUTIONS;
+const pickSetting = <T extends string>(key: string, options: readonly T[], fallback: T): T => {
+  const v = loadSetting(key) as T | null;
+  return v && options.includes(v) ? v : fallback;
+};
 
 /** Numbers shown on screen by React. */
 export interface HudInfo {
@@ -186,6 +201,11 @@ export interface HudInfo {
   commanderLines: boolean;
   /** Ships drawn as 3D hulls, banking and pitching (Settings → General). */
   volume3d: boolean;
+  /** Performance settings (Settings → General) and the frame-times readout (null = hidden): drawing ms per frame, rules ms per step. */
+  glow: boolean;
+  renderResolution: RenderResolution;
+  crtResolution: CrtResolution;
+  frameTimes: { draw: number; rules: number } | null;
   commanderShots: boolean;
   /** Frames drawn per second (averaged over half a second). */
   fps: number;
@@ -399,6 +419,11 @@ export class Game {
     const mask = assets.get('ui.crt-mask').frames[0].image as HTMLImageElement;
     this.crtFilter = new CrtFilter(canvas, mask);
     this.renderer.crt = { filter: this.crtFilter, params: screenEffect.params };
+    // Performance settings (phones start lighter: see the settings' defaults).
+    this.renderer.glow.enabled = this.glowOn;
+    this.crtFilter.resolution = CRT_RESOLUTIONS[this.crtResolution];
+    this.renderer.maxCanvasDpr = RENDER_RESOLUTIONS[this.renderResolution];
+    this.renderer.resize();
     screenEffect.setDrawInfo(this.crtFilter.supported, { url: ASSET_ROOT + (assets.fileOf('ui.crt-mask') ?? ''), width: this.crtFilter.stripeWidth });
     // Settings changed (here or in another tab of this page): draw with them, also while paused.
     this.unwatchCrt = screenEffect.subscribe(() => {
@@ -408,6 +433,8 @@ export class Game {
     // How rotated ships are drawn (test key U, or ShipArt's Rotation buttons), remembered in this browser.
     const rotation = loadSetting(ROTATION_SETTING) as RotationMode | null;
     if (rotation && ROTATION_MODES.includes(rotation)) this.renderer.rotation = rotation;
+    // Phones default to RotSprite (the user, 2026-11-22: cheaper there, see tools/perf.mjs).
+    else if (IS_TOUCH_DEVICE) this.renderer.rotation = 'rotsprite';
     this.input = new Input(canvas);
     this.input.cursorLock = loadSetting(CURSOR_LOCK_SETTING) === 'on';
     // The mouse is only kept in the game while you're playing: not on menus, cards or the end-of-run screen.
@@ -1070,6 +1097,53 @@ export class Game {
     saveSetting(VOLUME_SETTING, on ? 'on' : 'off');
     this.sendHud();
   }
+  /** Glow behind effects (Settings; off on phones at first). */
+  glowOn = loadToggle(GLOW_SETTING, !IS_TOUCH_DEVICE);
+  setGlow(on: boolean) {
+    this.glowOn = on;
+    this.renderer.glow.enabled = on;
+    if (!on) this.renderer.glow.hide();
+    saveSetting(GLOW_SETTING, on ? 'on' : 'off');
+    this.needsDraw = true;
+    this.sendHud();
+  }
+  /** Render resolution (Settings; Medium on phones at first). */
+  renderResolution: RenderResolution = pickSetting(RENDER_RES_SETTING, Object.keys(RENDER_RESOLUTIONS) as RenderResolution[], IS_TOUCH_DEVICE ? 'medium' : 'full');
+  setRenderResolution(level: RenderResolution) {
+    this.renderResolution = level;
+    this.renderer.maxCanvasDpr = RENDER_RESOLUTIONS[level];
+    this.renderer.resize();
+    saveSetting(RENDER_RES_SETTING, level);
+    this.needsDraw = true;
+    this.sendHud();
+  }
+  /** Screen effect resolution (Settings; Half on phones at first). */
+  crtResolution: CrtResolution = pickSetting(CRT_RES_SETTING, Object.keys(CRT_RESOLUTIONS) as CrtResolution[], IS_TOUCH_DEVICE ? 'half' : 'full');
+  setCrtResolution(level: CrtResolution) {
+    this.crtResolution = level;
+    this.crtFilter.resolution = CRT_RESOLUTIONS[level];
+    saveSetting(CRT_RES_SETTING, level);
+    this.needsDraw = true;
+    this.sendHud();
+  }
+  /** Ship rotation mode (Settings; the same setting as test key U and ShipArt's Rotation buttons). */
+  setRotation(mode: RotationMode) {
+    this.renderer.rotation = mode;
+    saveSetting(ROTATION_SETTING, mode);
+    this.needsDraw = true;
+    this.sendHud();
+  }
+  /** Show frame times in the corner (Settings), for checking performance on a device. */
+  frameTimesOn = loadToggle(FRAME_TIMES_SETTING, false);
+  setFrameTimes(on: boolean) {
+    this.frameTimesOn = on;
+    saveSetting(FRAME_TIMES_SETTING, on ? 'on' : 'off');
+    this.sendHud();
+  }
+  /** Average drawing and rules time over the last half second (for the frame-times readout). */
+  private frameTimes = { draw: 0, rules: 0 };
+  private lastLoop = { updateMs: 0, steps: 0, renderMs: 0, frames: 0 };
+
   setCommanderShots(on: boolean) {
     this.commanderShots = on;
     saveSetting(COMMANDER_SHOTS_SETTING, on ? 'on' : 'off');
@@ -1208,6 +1282,12 @@ export class Game {
       this.fps = Math.round((this.fpsFrames * 1000) / (now - this.fpsStart));
       this.fpsFrames = 0;
       this.fpsStart = now;
+      // Frame times since last time (engine/loop.ts loopStats).
+      const l = this.lastLoop;
+      const frames = loopStats.frames - l.frames;
+      const steps = loopStats.steps - l.steps;
+      this.frameTimes = { draw: frames > 0 ? (loopStats.renderMs - l.renderMs) / frames : 0, rules: steps > 0 ? (loopStats.updateMs - l.updateMs) / steps : 0 };
+      this.lastLoop = { ...loopStats };
     }
 
     // Update the HUD about 10 times a second (React doesn't need every frame).
@@ -1285,6 +1365,10 @@ export class Game {
       volume3d: this.volume3d,
       commanderShots: this.commanderShots,
       fps: this.fps,
+      frameTimes: this.frameTimesOn ? this.frameTimes : null,
+      glow: this.glowOn,
+      renderResolution: this.renderResolution,
+      crtResolution: this.crtResolution,
       resumeOffer: this.resumeOffer && {
         wave: this.resumeOffer.wave,
         fleetValue: this.resumeOffer.fleetValue,

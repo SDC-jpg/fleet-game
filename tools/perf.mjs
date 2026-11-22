@@ -12,7 +12,7 @@
 // than on a phone's graphics chip. Compare settings against the baseline, not raw FPS.
 //
 //   node tools/perf.mjs [--size 844x390] [--dpr 3] [--throttle 4] [--scene battle|leviathan]
-//                       [--base crt-off] [--rounds 3] [--settle 1] [--slice 2.5] [--out file.json]
+//                       [--base crt-off] [--only glow-off,res-medium] [--rounds 3] [--settle 1] [--slice 2.5] [--out file.json]
 // --base: settings kept on for the whole test (e.g. crt-off, so the CRT doesn't hide the others).
 
 import { chromium } from 'playwright-core';
@@ -42,8 +42,14 @@ const SETTINGS = {
   'particles-off': ['f => { f.__maxP ??= f.CONFIG.particles.max; f.CONFIG.particles.max = 0; }', 'f => { f.CONFIG.particles.max = f.__maxP; }'],
   rotsprite: ["f => { f.game.renderer.rotation = 'rotsprite'; }", "f => { f.game.renderer.rotation = 'grid'; }"],
   hires: ["f => { f.game.renderer.rotation = 'hires'; }", "f => { f.game.renderer.rotation = 'grid'; }"],
+  'res-medium': ["f => f.game.setRenderResolution('medium')", "f => f.game.setRenderResolution('full')"],
+  'res-low': ["f => f.game.setRenderResolution('low')", "f => f.game.setRenderResolution('full')"],
+  'crt-half': ["f => f.game.setCrtResolution('half')", "f => f.game.setCrtResolution('full')"],
 };
-const tested = Object.keys(SETTINGS).filter((k) => !baseSettings.includes(k) && !(k === 'crt-hud-on' && baseSettings.includes('crt-off')));
+const only = arg('only', '').split(',').filter(Boolean);
+const tested = Object.keys(SETTINGS).filter(
+  (k) => !baseSettings.includes(k) && !((k === 'crt-hud-on' || k === 'crt-half') && baseSettings.includes('crt-off')) && (!only.length || only.includes(k)),
+);
 
 /** Test keys that build each scene (after G = invincible and Q = auto-fire). */
 const SCENES = {

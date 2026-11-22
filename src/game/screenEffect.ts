@@ -18,6 +18,7 @@ import { CONFIG } from './config';
 import { ASSET_ROOT } from '../engine/assets';
 import type { CrtParams } from '../engine/crt';
 import { loadSetting, saveSetting } from '../engine/settings';
+import { IS_TOUCH_DEVICE } from '../engine/touch';
 
 /** Everything a preset holds: all the effect's settings except on/off. */
 export type Look = Omit<CrtParams, 'enabled'>;
@@ -69,7 +70,8 @@ function readJson(key: string): unknown {
 class ScreenEffect {
   live: LiveDefault = { id: null, name: 'built-in', look: configLook() };
   /** The effect on or off (personal). */
-  enabled = true;
+  /** On or off (this browser's choice; phones start with it off: it's the costliest effect there, see tools/perf.mjs). */
+  enabled = !IS_TOUCH_DEVICE;
   /** This browser's own look, or null = follow the live default. */
   own: Look | null = null;
   /** The preset last loaded or saved (an id, or LIVE), or null. */
