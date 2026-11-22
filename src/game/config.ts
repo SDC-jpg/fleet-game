@@ -981,8 +981,8 @@ export const CONFIG = {
     finSway: 7,
     /** Sways per second. */
     finSwaySpeed: 0.6,
-    /** Health = this × the wave's enemy fleet value × a tier-1 enemy's health (like elites, which use 8). Tuned with bots (2026-11-19) for a fight of a few minutes around wave 30. */
-    healthPerFleetValue: 100,
+    /** Health = this × the wave's enemy fleet value × a tier-1 enemy's health (like elites, which use 8). Tuned with bots (2026-11-19) for a fight of a few minutes around wave 30 (100); 2/3 of that since 2026-11-22 (the user). */
+    healthPerFleetValue: 66.7,
     /**
      * Its damage marks (docs/SHIP-DAMAGE.md, like ships' but flesh): hits tear and burn its body
      * pieces (not its head), coloured from its own textures; each wound (blood bursting out) leaves

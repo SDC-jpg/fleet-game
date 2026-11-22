@@ -5,6 +5,7 @@ added here since the last version are posted to the Discord build-log channel.
 Keep each change on one line starting with `- `.
 
 ## 2026-11-22
+- The Leviathan has a third less health.
 - Every ship now flashes white for a moment when it takes damage.
 - The Leviathan's energy ball explosions are a third smaller, push ships away from the blast, and fling out 5 drops of its blood.
 - The Leviathan's energy balls no longer pulse. Instead, a ball explodes when it touches one of your ships, into a shockwave twice as wide as the old pulse that hits every ship in reach hard (20% of their health).
