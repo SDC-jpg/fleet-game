@@ -5,6 +5,7 @@ added here since the last version are posted to the Discord build-log channel.
 Keep each change on one line starting with `- `.
 
 ## 2026-11-22
+- The Leviathan's energy balls no longer pulse. Instead, a ball explodes when it touches one of your ships, into a shockwave twice as wide as the old pulse that hits every ship in reach hard (20% of their health).
 - Skills now show tags on their cards (Explosive, Energy, Ballistic, Field, Tech), a first step toward combining weapon types later.
 - Experimental: the Leviathan scrambles your sensors. While it's alive, false Leviathan readings appear on your edge arrows and radar, the real one drops out now and then, and the readouts glitch. The Leviathan also has its own purple dot on the radar now.
 - The Leviathan can't be outrun: if you get more than two screens away, it dives into a rift and bursts out of another one right in your view (at most every 10 seconds).

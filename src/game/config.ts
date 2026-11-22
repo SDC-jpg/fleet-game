@@ -712,14 +712,14 @@ export const CONFIG = {
       wander: 0.9,
       /** How quickly the wander changes (cycles per second). */
       wanderSpeed: 0.35,
-      /** Seconds between pulses. */
-      pulseEvery: 2,
-      /** Seconds before a pulse that the ball swells and flickers (the warning). */
-      pulseTell: 0.4,
-      /** Reach of a pulse from the ball's middle (game pixels; the pulse ring's art is drawn for 70). */
-      radius: 70,
-      /** Damage per pulse to every ship it reaches, as a share of that ship's full health. */
-      damage: 0.05,
+      /** A ball bursts when one of your ships comes this close to its middle (game pixels, plus the ship's own size). Until 2026-11-22 they pulsed every 2 s instead (5%, reach 70). */
+      contactRadius: 14,
+      /** Reach of the burst's shockwave from the ball's middle (game pixels; the pulse ring's art, boss.leviathan.orb-pulse, is drawn for 70 and scaled to this). */
+      radius: 140,
+      /** Damage to every ship the shockwave reaches (either side, not the Leviathan), as a share of that ship's full health. */
+      damage: 0.2,
+      /** Screen shake when one bursts (game pixels; a roar is 3). */
+      shake: 2,
     },
     /**
      * Wounds: every time it loses 1/count of its health, the blow that did it sprays purple blood

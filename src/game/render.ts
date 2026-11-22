@@ -12,7 +12,6 @@ import { DEFAULT_FIN_IMAGE, fileSprite, shipPointToWorld, type ArtLayout, type A
 import { gunsOf, shipArtBase } from './guns';
 import { tiltStep, controlledShip, drawnAsSymbol, isMergePart, symbolTierMax, type GameState, type Ship, type Team } from './world';
 import { HALF_SIDE_HEAD_SPRITE, MOUTH_OPEN_HEAD_SPRITE, PIECE_SPRITES, beamOrigin, beamThickness, SIDE_HEAD_SPRITE, finPiece, finRoot, riftOpenness, type LeviathanBody, type LeviathanPiece, type PieceKind } from './leviathan';
-import { orbTell } from './leviathanAttacks';
 import { DEFAULT_VOLUME, snapTilt, tiltedSpot, tiltedSprite } from '../engine/tilt';
 import { pieceGone } from './leviathanDeath';
 import { introText, riftOpening, type BossIntro } from './leviathanIntro';
@@ -280,13 +279,9 @@ export function renderGame(state: GameState, r: PixelRenderer, assets: Assets, e
 
   // The Leviathan's charged beam (warning line, charge ball, beam), over the ships, and the sparks rushing into the ball.
   for (const s of state.ships) if (s.leviathan?.attack && !s.dead) drawLeviathanBeam(r, assets, s.leviathan, s, state.beamReach, state.time);
-  // Its energy balls (swelling and flickering before each pulse) and blood shots.
+  // Its energy balls (they burst on touching your ships) and blood shots.
   const orb = assets.get('boss.leviathan.orb');
-  for (const o of state.orbs) {
-    const tell = orbTell(o);
-    const flicker = tell > 0 && Math.floor(state.time * 20) % 2 === 0 ? 0.7 : 1;
-    r.seeded(o).drawSprite(orb, o.x, o.y, 0, o.age, flicker, false, 1 + 0.25 * tell);
-  }
+  for (const o of state.orbs) r.seeded(o).drawSprite(orb, o.x, o.y, 0, o.age);
   const blood = assets.get('boss.leviathan.blood');
   for (const b of state.blood) r.seeded(b).drawSprite(blood, b.x, b.y, 0, b.age, clamp((b.life - b.age) / 0.2, 0, 1));
   extras.topParticles?.draw(r, assets);

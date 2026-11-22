@@ -4,7 +4,7 @@
 // It's a beast: its balls and blood hurt ships of either side (never itself or its parasites).
 
 import { recordPieceHit, type HitPoint } from './damage';
-import { clamp, randRange, wrapAngle } from '../engine/math';
+import { randRange, wrapAngle } from '../engine/math';
 import { CONFIG } from './config';
 import { flashPiece, type LeviathanBody } from './leviathan';
 import { pointHitsShip } from './hitShape';
@@ -18,8 +18,6 @@ export interface Orb {
   y: number;
   vx: number;
   vy: number;
-  /** Seconds until its next pulse. */
-  pulseIn: number;
   /** Its own wander timing. */
   phase: number;
   age: number;
@@ -27,6 +25,8 @@ export interface Orb {
   homeAngle: number;
   homeDistance: number;
   homeTurn: number;
+  /** It burst this step (removed at the end of it). */
+  burst?: boolean;
 }
 
 /** A blood shot from a wound (CONFIG.leviathan.wounds). */
@@ -75,7 +75,6 @@ export function updateOrbSpawning(state: GameState, ship: Ship, body: LeviathanB
     y: p.y,
     vx: 0,
     vy: 0,
-    pulseIn: O.pulseEvery,
     phase: Math.random() * Math.PI * 2,
     age: 0,
     homeAngle: Math.random() * Math.PI * 2,
@@ -134,22 +133,20 @@ function updateOrbs(state: GameState, dt: number) {
     o.vy += (wantVy - o.vy) * k;
     o.x += o.vx * dt;
     o.y += o.vy * dt;
-    o.pulseIn -= dt;
-    if (o.pulseIn > 0) continue;
-    o.pulseIn += O.pulseEvery;
+    // Touching one of your ships: it bursts into a shockwave (the pulse ring, scaled up) that hurts every ship in reach.
+    const touched = state.playerFleet.members.some((s) => !s.dead && !s.merge && !s.absorbed && (s.x - o.x) ** 2 + (s.y - o.y) ** 2 < (O.contactRadius + s.stats.radius) ** 2);
+    if (!touched) continue;
+    o.burst = true;
     addEffect(state, 'boss.leviathan.orb-pulse', o.x, o.y, 0, 1, O.radius / 70);
     addSound(state, 'sfx.leviathan-pulse', o, 1);
+    if (state.shake.time <= 0 || state.shake.strength <= O.shake) state.shake = { time: 0.25, strength: O.shake };
     for (const s of state.ships) {
       if (spared(s)) continue;
       const r = O.radius + s.stats.radius;
-      if ((s.x - o.x) ** 2 + (s.y - o.y) ** 2 < r * r) damageShip(state, s, s.stats.maxHp * O.damage, 'leviathan-orb');
+      if ((s.x - o.x) ** 2 + (s.y - o.y) ** 2 < r * r) damageShip(state, s, s.stats.maxHp * O.damage, 'leviathan-orb', { x: o.x, y: o.y });
     }
   }
-}
-
-/** A ball's look now: how much it has swollen for its next pulse (0 = normal, 1 = about to pulse). */
-export function orbTell(o: Orb) {
-  return clamp(1 - o.pulseIn / CONFIG.leviathan.orbs.pulseTell, 0, 1);
+  state.orbs = state.orbs.filter((o) => !o.burst);
 }
 
 // ---------- Wounds: hit flashes, blood and parasites ----------
