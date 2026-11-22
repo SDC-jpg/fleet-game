@@ -1876,3 +1876,100 @@ body.crt-hud {
   border-radius: 3px;
   background: rgba(0, 0, 0, 0.35);
 }
+
+/* Skill bar: hovering an icon shows its upgrades (SkillBar.tsx, 2026-11-22). */
+.skill-slot {
+  pointer-events: auto;
+}
+.skill-bar {
+  position: relative;
+}
+.skill-tip {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 50%;
+  transform: translateX(-50%);
+  min-width: 180px;
+  padding: 6px 10px;
+  font-size: 12px;
+  line-height: 1.45;
+  text-align: left;
+  white-space: nowrap;
+  background: rgba(8, 10, 22, 0.95);
+  border: 1px solid #3a4160;
+  pointer-events: none;
+  z-index: 5;
+}
+.skill-tip-name {
+  color: #ffd34a;
+  font-weight: bold;
+}
+.skill-tip-head {
+  margin-top: 4px;
+  color: #9fd3ff;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  border-bottom: 1px solid #2c3a66;
+}
+.skill-tip-none {
+  opacity: 0.6;
+}
+
+/* ---------- Fleet bonuses as a ring (EquipmentScreen, 2026-11-22) ---------- */
+/* The middle: just the title, slots used and Gearscore (no box). */
+.ring .ring-center {
+  width: 150px;
+  height: auto;
+  padding: 0;
+  overflow: visible;
+  text-align: center;
+  background: none;
+  border: none;
+}
+.ring .ring-center h2 {
+  margin: 0 0 2px;
+}
+.ring .ring-center .slots-used {
+  margin-top: 0;
+}
+.ring .ring-center .gearscore {
+  position: static;
+  transform: none;
+  margin-top: 4px;
+}
+/* Each bonus type: its value (bigger) above its half-size icon and name, centred on its spot. */
+.fleet-bonus {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  text-align: center;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.fleet-bonus-value {
+  font-size: 17px;
+  font-weight: bold;
+  color: #ffffff;
+  line-height: 1.1;
+}
+.fleet-bonus-label {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  font-size: 11px;
+  color: #9fd3ff;
+}
+.fleet-bonus-label .sprite-icon {
+  flex: none;
+}
+/* Not raised yet: dimmed. */
+.fleet-bonus.none {
+  opacity: 0.38;
+}
+.equipment.compact .fleet-bonus-value {
+  font-size: 14px;
+}
+.equipment.compact .fleet-bonus-label {
+  font-size: 10px;
+}

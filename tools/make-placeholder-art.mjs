@@ -1561,8 +1561,32 @@ const SKILL_ICONS = {
   'card-repair': (img) => {
     rect(img, 6, 2, 4, 12, hex('#7fe07f'));
     rect(img, 2, 6, 12, 4, hex('#7fe07f'));
+  },  // Shared upgrade cards (2026-11-22): a chevron in each weapon tag's colour, the Multiplier, defences.
+  'card-group-explosive': (img) => groupChevron(img, '#ff9a3a', '#ffe0b0'),
+  'card-group-energy': (img) => groupChevron(img, '#b07cff', '#e6d4ff'),
+  'card-group-ballistic': (img) => groupChevron(img, '#d8d0b0', '#ffffff'),
+  'card-group-multiplier': (img) => {
+    // A "×" over two stacked dots: more of everything.
+    for (let t = 0; t < 9; t++) {
+      img.set(3 + t, 3 + t, hex('#ffd34a'));
+      img.set(4 + t, 3 + t, hex('#ffd34a'));
+      img.set(11 - t, 3 + t, hex('#ffd34a'));
+      img.set(12 - t, 3 + t, hex('#ffd34a'));
+    }
+    disc(img, 3, 13, 1.4, hex('#fff2a8'));
+    disc(img, 12, 13, 1.4, hex('#fff2a8'));
+  },
+  'card-group-defence': (img) => {
+    // A shield with an up arrow.
+    fillPolygon(img, [[2, 2], [14, 2], [14, 9], [8, 14.5], [2, 9]], () => hex('#5fd08a'));
+    fillPolygon(img, [[8, 4], [11.5, 8], [9.5, 8], [9.5, 11], [6.5, 11], [6.5, 8], [4.5, 8]], () => hex('#e8fff0'));
   },
 };
+
+/** An upgrade chevron (pointing up) in a tag's colours. */
+function groupChevron(img, color, tip) {
+  for (const y0 of [8, 3]) fillPolygon(img, [[8, y0], [14.5, y0 + 5.5], [12, y0 + 7.5], [8, y0 + 4], [4, y0 + 7.5], [1.5, y0 + 5.5]], (x, y) => hex(y < y0 + 2.5 ? tip : color));
+}
 
 // ---------- Equipment ----------
 

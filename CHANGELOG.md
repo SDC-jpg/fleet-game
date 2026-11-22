@@ -5,6 +5,13 @@ added here since the last version are posted to the Discord build-log channel.
 Keep each change on one line starting with `- `.
 
 ## 2026-11-22
+- Upgrade cards are now shared, so your upgrades stay when you switch weapons or defences. New upgrade cards:
+- Explosive / Energy / Ballistic weapons: +damage, +fire rate or +size for every weapon with that tag (a weapon with two tags gets both).
+- Multiplier: +1 to +5 to every weapon's count (missiles, mines, bolts, pods, balls, splits, bounces).
+- Defences: +recharge, +duration (Freeze, Scramble, Cloak, Time Dilation), +strength (Shield strength, Repulse force, Gravity Well pull) or +area (Shield and Repulse reach, Freeze cone, Gravity Well radius, Scramble width) for every defence that has it.
+- Each of these has its own rank (up to 10). Upgrades unique to one skill (Force Wall drawing time, Hijack fleet value, Cannibalize repair, Freeze range, passive skills' upgrades) stay with that skill. Mythic items with a skill upgrade now count toward the matching shared upgrade.
+- Hover a skill's icon at the bottom to see all its bonuses from upgrade cards and from Mythic equipment.
+- The pause screen's fleet bonuses now sit in a ring inside your equipment slots, each with its icon and a big value.
 - The Leviathan has a third less health.
 - Every ship now flashes white for a moment when it takes damage.
 - The Leviathan's energy ball explosions are a third smaller, push ships away from the blast, and fling out 5 drops of its blood.

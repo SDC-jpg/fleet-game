@@ -6,7 +6,7 @@
 import { distSq, randRange } from '../engine/math';
 import { CONFIG, ITEM_STATS, SKILLS, enabledSkills, skillEnabled, type ItemStat, type SkillId, type SkillStat } from './config';
 import { MAX_RARITY, RARITY_ORDER, nextRarity, rarityAt, rarityInfo, rarityScale, rarityTier, rarityWeights, rollRarity, rollSpread, roundBonus, type Rarity, type RarityWeights } from './rarity';
-import { addMod, rankAmount, skillStats, upgradeText } from './upgrades';
+import { addMod, groupInfo, groupText, groupsOf, newGroupMods, rankAmount, skillStats, upgradeText } from './upgrades';
 import { addEffect, addSound, statsFor, tierValue, type GameState, type Ship } from './world';
 
 export interface Item {
@@ -269,6 +269,7 @@ export function updateBonuses(state: GameState) {
   b.damage += state.cardBonus.damage;
   b.fireRate += state.cardBonus.fireRate;
   const skills: GameState['skillBonus'] = {};
+  const groups: Record<string, number> = {};
   state.slots.forEach((id, slot) => {
     if (id === null || !slotUnlocked(state, slot)) return;
     const it = state.items.find((i) => i.id === id);
@@ -278,11 +279,15 @@ export function updateBonuses(state: GameState) {
     const c = it.card;
     // A bonus for a switched-off skill does nothing (and isn't shown).
     if (c?.kind === 'skill') {
-      if (skillEnabled(c.skill)) addMod((skills[c.skill] ??= {}), c.stat, c.amount);
+      // Its stat's shared group if it has one (upgrades.ts; a two-tag weapon's first tag), else that skill's own.
+      const group = itemCardGroup(c);
+      if (group) groups[group] = (groups[group] ?? 0) + c.amount;
+      else if (skillEnabled(c.skill)) addMod((skills[c.skill] ??= {}), c.stat, c.amount);
     } else if (c) b[c.kind] += c.amount;
   });
   state.bonus = b;
   state.skillBonus = skills;
+  (state.groupMods ??= newGroupMods()).items = groups;
   for (const s of state.playerFleet.members) {
     const share = s.hp / s.stats.maxHp;
     s.stats.maxHp = Math.round(statsFor(s.type, s.team, s.tier).maxHp * b.health);
@@ -362,11 +367,22 @@ export function autoMerge(state: GameState): Item | null {
 
 // ---------- Describing items ----------
 
+/**
+ * The shared upgrade group a Mythic item's skill bonus counts toward (upgrades.ts), or null if
+ * it's unique to that skill. Saved items keep naming a skill and stat; since the card
+ * consolidation (2026-11-22) their bonus goes to that stat's group (a two-tag weapon: its first tag).
+ */
+export function itemCardGroup(c: Extract<ItemCard, { kind: 'skill' }>): string | null {
+  return skillEnabled(c.skill) ? (groupsOf(c.skill, c.stat)[0] ?? null) : null;
+}
+
 /** "+15% damage", "+12% max health": one bonus in words. */
 const bonusText = (stat: ItemStat, amount: number) => `+${Math.round(amount * 100)}% ${ITEM_STATS[stat].bonus}`;
 
 /** A Mythic item's card bonus in words: "+10% damage (card)", "Missiles: +2 missiles". */
 function cardText(c: ItemCard) {
+  const group = c.kind === 'skill' ? itemCardGroup(c) : null;
+  if (group) return `${groupInfo(group)!.title}: ${groupText(group, c.amount)}`;
   if (c.kind === 'skill') return `${SKILLS[c.skill].name}: ${upgradeText(c.skill, c.stat, c.amount)}`;
   return `${bonusText(c.kind, c.amount)} (card)`;
 }

@@ -25,7 +25,7 @@ import {
   updateSkillObjects,
   wrecksplosion,
 } from './moreSkills';
-import { addMod, newMods, type SkillMods } from './upgrades';
+import { addMod, groupBonus, groupShortName, groupsOf, newMods, skillStats, upgradeText, type SkillMods } from './upgrades';
 import {
   addEffect,
   addSound,
@@ -77,11 +77,38 @@ const COOLDOWNS: Record<SkillId, () => number> = {
  * skills, those from Mythic equipment carrying a card bonus (state.skillBonus).
  */
 export function modsOf(state: GameState, ship: Ship, sk: OwnedSkill): SkillMods {
-  const extra = ship.team === 'player' ? state.skillBonus[sk.id] : undefined;
-  if (!extra) return sk.mods;
+  // Elites: only their own upgrades.
+  if (ship.team !== 'player') return sk.mods;
   const m = { ...sk.mods };
-  for (const [stat, amount] of Object.entries(extra) as [SkillStat, number][]) addMod(m, stat, amount);
+  const extra = state.skillBonus[sk.id];
+  if (extra) for (const [stat, amount] of Object.entries(extra) as [SkillStat, number][]) addMod(m, stat, amount);
+  // Shared upgrades (by tag, the Multiplier, defences): every group this skill's stats read.
+  for (const stat of skillStats(sk.id))
+    for (const g of groupsOf(sk.id, stat)) {
+      const amount = groupBonus(state.groupMods, g);
+      if (amount) addMod(m, stat, amount);
+    }
   return m;
+}
+
+/**
+ * A skill's upgrades in words, for its tooltip on the skill bar: from upgrade cards (its own, and
+ * the shared groups it reads, named in brackets) and from Mythic equipment.
+ */
+export function skillBonusLines(state: GameState, sk: OwnedSkill): { cards: string[]; items: string[] } {
+  const cards: string[] = [];
+  const items: string[] = [];
+  for (const stat of skillStats(sk.id)) {
+    const groups = groupsOf(sk.id, stat);
+    const from = groups.length ? ` (${groups.map((g) => groupShortName(g)).join(' + ')})` : '';
+    // Its own cards (unique upgrades; older runs' cards too), as a bonus over no upgrade.
+    const own = stat === 'count' ? sk.mods.count : sk.mods[stat] - 1;
+    const fromCards = own + groups.reduce((sum, g) => sum + (state.groupMods.cards[g] ?? 0), 0);
+    if (fromCards > 1e-6) cards.push(upgradeText(sk.id, stat, fromCards) + from);
+    const fromItems = (state.skillBonus[sk.id]?.[stat] ?? 0) + groups.reduce((sum, g) => sum + (state.groupMods.items[g] ?? 0), 0);
+    if (fromItems > 1e-6) items.push(upgradeText(sk.id, stat, fromItems) + from);
+  }
+  return { cards, items };
 }
 
 /** Seconds between uses of a skill (shorter with "rate" upgrades and Capacitor equipment). */

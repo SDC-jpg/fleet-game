@@ -33,6 +33,9 @@ export interface RunSnapshot {
   setAside?: OwnedSkill[];
   /** Level-up cards taken, rerolls and banishes left, banished cards (missing in older snapshots). */
   cardsTaken?: Card[];
+  /** Shared upgrades from cards: bonus and rank per group (missing in older snapshots). */
+  groupCards?: Record<string, number>;
+  groupRanks?: Record<string, number>;
   rerolls?: number;
   banishes?: number;
   banished?: string[];
@@ -76,6 +79,8 @@ export function saveRun(state: GameState) {
     setAside: state.setAside.map((sk) => ({ ...sk, mods: { ...sk.mods } })),
     activeWeapon: state.activeWeapon,
     cardsTaken: state.cardsTaken.map((c) => ({ ...c })),
+    groupCards: { ...state.groupMods.cards },
+    groupRanks: { ...state.groupMods.ranks },
     rerolls: state.rerolls,
     banishes: state.banishes,
     banished: [...state.banished],
@@ -146,6 +151,7 @@ export function restoreRun(state: GameState, snap: RunSnapshot) {
   state.rerolls = snap.rerolls ?? CONFIG.cards.rerollsPerRun;
   state.banishes = snap.banishes ?? CONFIG.cards.banishesPerRun;
   state.banished = snap.banished ?? [];
+  state.groupMods = { cards: { ...(snap.groupCards ?? {}) }, ranks: { ...(snap.groupRanks ?? {}) }, items: {} };
   state.cardBonus = { ...snap.cardBonus };
   state.stats = emptyStats(snap.stats);
   state.maxFleetSize = snap.maxFleetSize;

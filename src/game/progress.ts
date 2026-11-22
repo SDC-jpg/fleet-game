@@ -10,7 +10,7 @@ import { xpToNextLevel } from './curves';
 import { addSound, type Card, type GameState, type OwnedSkill } from './world';
 import { updateBonuses } from './equipment';
 import { RARITY_ORDER, rarityInfo, rollRarity } from './rarity';
-import { addMod, newMods, rankAmount, skillStats, upgradeText } from './upgrades';
+import { UPGRADE_GROUPS, addMod, groupInfo, groupText, groupsOf, newGroupMods, newMods, rankAmount, skillStats, uniqueStats, upgradeText } from './upgrades';
 
 /** Add XP. Every level reached waits for a card pick (cards appear shortly after; the game pauses while they're shown). */
 export function gainXp(state: GameState, amount: number) {
@@ -63,17 +63,26 @@ function newSkillOptions(state: GameState): SkillId[] {
 }
 
 /**
- * A card's identity for Banish: a skill, one upgrade (skill and stat, any rarity), or a fleet bonus.
- * `pool` = what keeps the cards on one screen different: a skill's upgrades count as one.
+ * A card's identity (for Banish, and to keep the cards on one screen different): a skill, one
+ * shared upgrade group, one unique upgrade (skill and stat, any rarity), or a fleet bonus.
  */
-export function cardKey(card: Card, pool = false): string {
+export function cardKey(card: Card): string {
   if (card.kind === 'skill') return `skill:${card.skill}`;
-  if (card.kind === 'rank') return pool ? `rank:${card.skill}` : `rank:${card.skill}:${card.stat}`;
+  if (card.kind === 'rank') return `rank:${card.skill}:${card.stat}`;
+  if (card.kind === 'group') return `group:${card.group}`;
   return card.kind;
 }
 
-/** A skill's upgrade stats that haven't been banished this run. */
-const openStats = (state: GameState, skill: SkillId) => skillStats(skill).filter((stat) => !state.banished.includes(`rank:${skill}:${stat}`));
+/** The shared upgrade groups your skills read (upgrades.ts), in UPGRADE_GROUPS order. */
+export function activeGroups(state: GameState): string[] {
+  const used = new Set(state.skills.flatMap((sk) => skillStats(sk.id).flatMap((stat) => groupsOf(sk.id, stat))));
+  return UPGRADE_GROUPS.map((g) => g.key).filter((k) => used.has(k));
+}
+
+/** A shared upgrade card: a rarity-sized bonus for the group's stat (whole numbers for the Multiplier). */
+export function groupCard(group: string, rarity = rollRarity()): Card {
+  return { kind: 'group', group, rarity, amount: rankAmount(groupInfo(group)!.stat, rarity) };
+}
 
 /** A rank-up card for one of your skills: one of its stats, with a rarity-based bonus. */
 export function rankCard(skill: SkillId, rarity = rollRarity(), stats = skillStats(skill)): Card {
@@ -87,18 +96,26 @@ export function rankCard(skill: SkillId, rarity = rollRarity(), stats = skillSta
  */
 export function drawCards(state: GameState, count = CONFIG.cards.choices, keep: Card[] = []): Card[] {
   const C = CONFIG.cards;
-  // Skills with nothing to upgrade (Crisis Jump, Tech Scanner: no stats, or all banished) never get upgrade cards.
-  const canRankUp = state.skills.filter((sk) => sk.rank < C.maxRank && openStats(state, sk.id).length > 0);
+  // Upgrades: each shared group your skills read (below its top rank), and each skill's own unique stats.
+  const upgrades: Card[] = [
+    ...activeGroups(state)
+      .filter((g) => (state.groupMods.ranks[g] ?? 0) < C.maxRank)
+      .map((g) => groupCard(g)),
+    ...state.skills.filter((sk) => sk.rank < C.maxRank).flatMap((sk) => uniqueStats(sk.id).map((stat) => rankCard(sk.id, undefined, [stat]))),
+  ].filter((c) => !state.banished.includes(cardKey(c)));
+  // Together they weigh what one rank-up per upgradable skill used to, so upgrades don't crowd out new skills.
+  const upgradable = state.skills.filter((sk) => skillStats(sk.id).length > 0).length;
+  const each = upgrades.length ? (C.rankUpWeight * upgradable) / upgrades.length : 0;
   const pool: { card: Card; weight: number }[] = [
     ...newSkillOptions(state).map((skill) => {
       const card: Card = { kind: 'skill', skill };
       return { card, weight: replacedBy(state, card) ? C.replaceSkillWeight : C.newSkillWeight };
     }),
-    ...canRankUp.map((sk) => ({ card: rankCard(sk.id, undefined, openStats(state, sk.id)), weight: C.rankUpWeight })),
+    ...upgrades.map((card) => ({ card, weight: each })),
     { card: { kind: 'damage' } as Card, weight: 1 },
     { card: { kind: 'fireRate' } as Card, weight: 1 },
     { card: { kind: 'repair' } as Card, weight: 1 },
-  ].filter((p) => !state.banished.includes(cardKey(p.card)) && !keep.some((k) => cardKey(k, true) === cardKey(p.card, true)));
+  ].filter((p) => !state.banished.includes(cardKey(p.card)) && !keep.some((k) => cardKey(k) === cardKey(p.card)));
   const picked: Card[] = [];
   while (picked.length < count && pool.length) {
     const total = pool.reduce((sum, p) => sum + p.weight, 0);
@@ -137,6 +154,10 @@ export function applyCard(state: GameState, card: Card, force = false) {
       sk.rank++;
       addMod(sk.mods, card.stat, card.amount);
     }
+  } else if (card.kind === 'group') {
+    const g = (state.groupMods ??= newGroupMods());
+    g.cards[card.group] = (g.cards[card.group] ?? 0) + card.amount;
+    g.ranks[card.group] = (g.ranks[card.group] ?? 0) + 1;
   } else if (card.kind === 'damage') state.cardBonus.damage += C.damageBonus;
   else if (card.kind === 'fireRate') state.cardBonus.fireRate += C.fireRateBonus;
   else for (const s of state.playerFleet.members) s.hp = s.stats.maxHp;
@@ -145,11 +166,6 @@ export function applyCard(state: GameState, card: Card, force = false) {
   addSound(state, 'sfx.card', { x: 0, y: 0 }, 1, 1, true);
 }
 
-/**
- * Take one of the offered cards. A card that would replace one of your skills
- * first asks (state.confirmCard); `confirmed` takes it anyway. If more level-ups
- * are waiting, new cards come up straight away.
- */
 /** Level-up screen: deal new cards instead of these (once per run, CONFIG.cards.rerollsPerRun). */
 export function rerollCards(state: GameState) {
   if (!state.cards || state.rerolls <= 0) return;
@@ -170,6 +186,11 @@ export function banishCard(state: GameState, index: number) {
   state.cards = next ? state.cards!.map((c, i) => (i === index ? next : c)) : others;
 }
 
+/**
+ * Take one of the offered cards. A card that would replace one of your skills
+ * first asks (state.confirmCard); `confirmed` takes it anyway. If more level-ups
+ * are waiting, new cards come up straight away.
+ */
 export function pickCard(state: GameState, index: number, confirmed = false) {
   const card = state.cards?.[index];
   if (!card) return;
@@ -229,6 +250,17 @@ export function describeCard(card: Card, state: GameState): CardInfo {
       tags: tagsOf(card.skill),
     };
   }
+  if (card.kind === 'group') {
+    const g = groupInfo(card.group)!;
+    const rank = (state.groupMods?.ranks[card.group] ?? 0) + 1;
+    const text =
+      g.stat === 'count'
+        ? `+${card.amount} to every weapon's count: missiles, mines, bolts, pods, balls, splits, bounces.`
+        : g.tag
+          ? `${groupText(card.group, card.amount)} for every ${SKILL_TAG_INFO[g.tag].name.toLowerCase()} weapon.`
+          : `${groupText(card.group, card.amount)} for every defence that has it.`;
+    return { title: g.title, text, icon: g.icon, label: `Upgrade · rank ${rank} of ${C.maxRank}`, rarity: rarityInfo(card.rarity), tags: g.tag ? [SKILL_TAG_INFO[g.tag]] : undefined };
+  }
   if (card.kind === 'damage')
     return { title: 'Firepower', text: `Your whole fleet does +${Math.round(C.damageBonus * 100)}% damage.`, icon: 'ui.card.damage', label: 'Fleet bonus', rarity: null };
   if (card.kind === 'fireRate')
@@ -262,7 +294,7 @@ export function cardIndex(): { section: string; families: CardFamily[] }[] {
     title: SKILLS[skill].name,
     groups: [
       { title: 'New skill', cards: [card({ kind: 'skill', skill })] },
-      ...skillStats(skill).map((stat) => ({
+      ...uniqueStats(skill).map((stat) => ({
         title: `Upgrade: ${upgradeText(skill, stat, rankAmount(stat, 'common', false)).replace(/^\+[\d%]+ /, '')}`,
         cards: RARITY_ORDER.map((rarity) => {
           const info = card({ kind: 'rank', skill, stat, rarity, amount: rankAmount(stat, rarity, false) });
@@ -272,9 +304,28 @@ export function cardIndex(): { section: string; families: CardFamily[] }[] {
     ],
   });
   const bySide = (side: string) => enabledSkills().filter((k) => SKILLS[k].side === side).map(family);
+  // Shared upgrades (only groups some switched-on skill reads), one family per title, a stack per stat.
+  const used = new Set(enabledSkills().flatMap((k) => skillStats(k).flatMap((stat) => groupsOf(k, stat))));
+  const shared = (filter: (g: (typeof UPGRADE_GROUPS)[number]) => boolean): CardFamily[] => {
+    const families = new Map<string, CardFamily>();
+    for (const g of UPGRADE_GROUPS.filter((g) => used.has(g.key) && filter(g))) {
+      const f = families.get(g.title) ?? { title: g.title, groups: [] };
+      families.set(g.title, f);
+      f.groups.push({
+        title: `Upgrade: ${g.word}`,
+        cards: RARITY_ORDER.map((rarity) => {
+          const info = card({ kind: 'group', group: g.key, rarity, amount: rankAmount(g.stat, rarity, false) });
+          return { ...info, label: `Upgrade · up to rank ${C.maxRank}` };
+        }),
+      });
+    }
+    return [...families.values()];
+  };
   return [
     { section: 'Weapons', families: bySide('left') },
+    { section: 'Weapon upgrades (shared by tag; Multiplier: every weapon)', families: shared((g) => !!g.tag || g.key === 'multiplier') },
     { section: 'Defensive skills', families: bySide('right') },
+    { section: 'Defence upgrades (shared)', families: shared((g) => g.key.startsWith('defence:')) },
     { section: 'Passive skills', families: bySide('passive') },
     {
       section: 'Fleet bonuses',
@@ -316,10 +367,20 @@ export function ownedCards(state: GameState): { section: string; families: CardF
       const info = { ...describeCard({ kind }, state), card: { kind } as Card };
       return { title: info.title, groups: [{ title: `Taken ×${n}`, cards: [info] }] };
     });
+  // Shared upgrades taken, by group title (each stat its own row of cards).
+  const shared = new Map<string, CardFamily>();
+  for (const g of UPGRADE_GROUPS) {
+    const cards = taken.filter((c) => c.kind === 'group' && c.group === g.key).map((c) => ({ ...describeCard(c, state), card: c }));
+    if (!cards.length) continue;
+    const f = shared.get(g.title) ?? { title: g.title, groups: [] };
+    shared.set(g.title, f);
+    f.groups.push({ title: `${g.word} · rank ${state.groupMods.ranks[g.key] ?? cards.length} (${groupText(g.key, state.groupMods.cards[g.key] ?? 0)} in all)`, cards });
+  }
   return [
     { section: 'Weapons', families: bySide('left') },
     { section: 'Defensive skills', families: bySide('right') },
     { section: 'Passive skills', families: bySide('passive') },
+    { section: 'Shared upgrades (they stay when you change weapon or defence)', families: [...shared.values()] },
     { section: 'Set aside', families: (state.setAside ?? []).map((sk) => family(sk, true)) },
     { section: 'Fleet bonuses', families: fleet },
   ].filter((s) => s.families.length > 0);

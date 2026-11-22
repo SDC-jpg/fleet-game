@@ -38,6 +38,9 @@ import { IS_TOUCH_DEVICE } from './engine/touch';
 const RING = { w: 640, h: 360, rx: 255, ry: 150 };
 /** Phones held sideways (`compact`): a tighter oval (the fleet bonuses box shrinks to fit), beside the inventory. */
 const COMPACT_RING = { w: 548, h: 312, rx: 212, ry: 132 };
+/** The oval the fleet bonus types sit on, inside the slots (pixels from the ring's middle). */
+const BONUS_RING = { rx: 158, ry: 84 };
+const COMPACT_BONUS_RING = { rx: 132, ry: 72 };
 /** Phone layout: a touch screen this short or shorter (CSS pixels). */
 const COMPACT_HEIGHT = 600;
 /** Phone layout: room kept for the inventory beside the ring (CSS pixels); the ring shrinks to leave it. */
@@ -356,15 +359,32 @@ export function EquipmentScreen({ hud, game }: { hud: HudInfo; game: Game | null
                 </div>
               );
             })}
+            {/* Fleet bonuses: each bonus type on a smaller oval inside the slots (echoing them), its value above its icon and name. */}
+            {eq.totals.map((t, i) => {
+              const a = (i / eq.totals.length) * Math.PI * 2;
+              const B = compact ? COMPACT_BONUS_RING : BONUS_RING;
+              return (
+                <div
+                  key={t.key}
+                  className={'fleet-bonus' + (t.percent > 0 ? '' : ' none')}
+                  style={{ left: R.w / 2 + Math.sin(a) * B.rx, top: R.h / 2 - Math.cos(a) * B.ry }}
+                >
+                  <div className="fleet-bonus-value">+{t.percent}%</div>
+                  <div className="fleet-bonus-label">
+                    <SpriteIcon game={game} name={t.icon} size={16} />
+                    {t.label}
+                  </div>
+                </div>
+              );
+            })}
             <div className="ring-center">
               <h2>Fleet bonuses</h2>
-              {eq.totals.length ? eq.totals.map((t) => <div key={t}>{t}</div>) : <div className="note">None yet</div>}
               <div className="note slots-used">
                 {used} / {open} slots used
               </div>
-            </div>
-            <div className="gearscore" title="The rarity tiers of your equipped items added up (Common 1 … Mythic 7)">
-              Gearscore <b>{eq.gearscore}</b>
+              <div className="gearscore" title="The rarity tiers of your equipped items added up (Common 1 … Mythic 7)">
+                Gearscore <b>{eq.gearscore}</b>
+              </div>
             </div>
           </div>
           </div>

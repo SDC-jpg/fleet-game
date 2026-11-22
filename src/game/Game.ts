@@ -27,7 +27,7 @@ import { addRunToLifetime, clearLifetime } from './lifetime';
 import { clearRun, loadRun, restoreRun, saveRun, type RunSnapshot } from './runSave';
 import { MAX_MERGE_LEVEL, MERGE_LEVELS, autoMerge, describeItem, equip, gearscore, mergeItems, rollItem, slotOf, slotTier, slotUnlocked, unequip, updateBonuses, type Item, type MergeOrder } from './equipment';
 import { rarityTier, rollRarity } from './rarity';
-import { activeWeaponSkill, cooldownOf, selectWeapon } from './skills';
+import { skillBonusLines, activeWeaponSkill, cooldownOf, selectWeapon } from './skills';
 import { ownedSkill, radarRange } from './newSkills';
 import { Particles } from './particles';
 import type { ArtLayoutsFile } from './artLayout';
@@ -123,6 +123,8 @@ export interface HudInfo {
     active: boolean;
     /** Weapons: their place (0 = first), for keys 1, 2, 3... */
     slot: number;
+    /** Its upgrades in words (its tooltip): from upgrade cards and from Mythic equipment. */
+    bonuses: { cards: string[]; items: string[] };
   }[];
   /** Level-up cards on offer (the game is paused meanwhile), or null. */
   cards: CardInfo[] | null;
@@ -225,8 +227,8 @@ export interface EquipmentInfo {
   slots: SlotInfo[];
   /** Items not equipped (the screen sorts and filters them). */
   inventory: ItemInfo[];
-  /** Your fleet's total bonuses from cards and equipment, e.g. "+12% damage". */
-  totals: string[];
+  /** Your fleet's total bonuses from cards and equipment, every bonus type (0 = none yet): its name, icon and percent. */
+  totals: { key: ItemStat; label: string; icon: string; percent: number }[];
   /** Rarity tiers of all equipped items added up (Common 1 … Mythic 7). */
   gearscore: number;
   /** You have the Merge Module (its button and drawer show). */
@@ -1235,6 +1237,7 @@ export class Game {
         total: sk.id === 'pdc' ? 1 : cooldownOf(st, sk),
         active: sk === activeWeapon,
         slot: st.skills.filter((k) => SKILLS[k.id].side === 'left').indexOf(sk),
+        bonuses: skillBonusLines(st, sk),
       })),
       cards: st.cards ? st.cards.map((c) => describeCard(c, st)) : null,
       replacing: (() => {
@@ -1322,9 +1325,12 @@ function equipmentInfo(state: GameState, openMerge: number, openLog: number, aut
     return { item: it ? itemInfo(state, it) : null, tier: slotTier(i), locked: !slotUnlocked(state, i) };
   });
   const inventory = state.items.filter((it) => slotOf(state, it.id) < 0).map((it) => itemInfo(state, it));
-  const totals = (Object.keys(ITEM_STATS) as ItemStat[])
-    .filter((k) => state.bonus[k] > 1.001)
-    .map((k) => `+${Math.round((state.bonus[k] - 1) * 100)}% ${ITEM_STATS[k].bonus}`);
+  const totals = (Object.keys(ITEM_STATS) as ItemStat[]).map((k) => ({
+    key: k,
+    label: ITEM_STATS[k].bonus.replace(/^./, (c) => c.toUpperCase()),
+    icon: ITEM_STATS[k].icon,
+    percent: Math.round((state.bonus[k] - 1) * 100),
+  }));
   return {
     slots,
     inventory,

@@ -1,6 +1,7 @@
 // The game rules: ships, fleets, tiers and merging, shooting, wrecks, enemy waves.
 // No drawing happens here, only updating numbers.
 
+import { newGroupMods, type GroupMods } from './upgrades';
 import { updateSensorGlitch, type SensorGlitch } from './sensorGlitch';
 import { approach, clamp, distSq, randRange, turnToward, wrapAngle } from '../engine/math';
 import { rarityWeights } from './rarity';
@@ -367,6 +368,8 @@ export type Card =
   | { kind: 'skill'; skill: SkillId }
   /** Rank-up for a skill you have: `stat` gets +`amount` (0.15 = +15%). */
   | { kind: 'rank'; skill: SkillId; stat: SkillStat; rarity: Rarity; amount: number }
+  /** A shared upgrade (upgrades.ts UPGRADE_GROUPS: e.g. "energy:power" = Energy weapons' damage): +`amount` to every skill that reads it. */
+  | { kind: 'group'; group: string; rarity: Rarity; amount: number }
   | { kind: 'damage' }
   | { kind: 'fireRate' }
   | { kind: 'repair' };
@@ -497,6 +500,8 @@ export interface GameState {
   cardBonus: { damage: number; fireRate: number };
   /** Skill upgrades from equipped Mythic items' card bonuses (added to your skills' own; see modsOf). */
   skillBonus: Partial<Record<SkillId, Partial<Record<SkillStat, number>>>>;
+  /** Shared upgrades (upgrades.ts): from cards (with each group's rank) and from Mythic equipment. Your skills only. */
+  groupMods: GroupMods;
   /** All bonuses for your whole fleet, from cards and equipment (1 = none, 1.1 = +10%). See updateBonuses. */
   bonus: FleetBonus;
   /** Every item you've found (your inventory, equipped or not). */
@@ -693,6 +698,7 @@ export function createGame(effectDuration: (sprite: string, tier: number) => num
     activeWeapon: 0,
     cardBonus: { damage: 0, fireRate: 0 },
     skillBonus: {},
+    groupMods: newGroupMods(),
     bonus: noBonus(),
     items: [],
     slots: Array(CONFIG.items.slotsPerTier * CONFIG.items.maxSlotTier).fill(null),

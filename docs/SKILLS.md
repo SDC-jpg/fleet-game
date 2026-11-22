@@ -255,3 +255,26 @@ Before building, decide:
    - *Rare card:* a tier-2 version of a weapon can appear as a Legendary/Mythic card.
 3. **Balance:** a tier-2 weapon's damage budget (both effects share it, like gun DPS budgets), and
    whether elites/the Leviathan can use them.
+
+## Shared upgrades (card consolidation, built 2026-11-22; the user's design)
+
+Most upgrade cards no longer belong to one skill (`UPGRADE_GROUPS` and `groupsOf` in
+src/game/upgrades.ts; `state.groupMods`: bonus and rank per group from cards, bonus from Mythic
+items). A new weapon or defence keeps what you've collected.
+- **Weapons, by tag:** Explosive / Energy / Ballistic weapons: damage (power), fire rate (rate),
+  size. A two-tag weapon (Ion Cloud) reads both tags' groups, **added** (the user's choice).
+- **Multiplier:** count (whole extra missiles, mines, bolts, pods, balls, splits, bounces) for every
+  weapon that has a count.
+- **Defences:** Recharge (rate); Duration (power called "duration": Freeze, Scramble, Cloak, Time
+  Dilation); Strength (strength, force, pull: Shield, Repulse, Gravity Well); Area (size: Shield and
+  Repulse reach, Freeze cone, Gravity Well radius, Scramble width) (the user chose area + pull too).
+- **Unique (stay per skill, old-style rank cards):** Force Wall drawing time, Hijack fleet value,
+  Cannibalize repair, Freeze range, every passive skill's stats (`uniqueStats`).
+- **Ranks:** each group up to `cards.maxRank` (the user's choice); a skill's rank dots count only
+  its unique upgrades.
+- **Odds:** every available group card and unique upgrade shares the weight one rank-up per
+  upgradable skill used to have (`drawCards`), so upgrades don't crowd out new skills.
+- **Mythic items** keep their saved skill + stat; `itemCardGroup` turns it into that stat's group
+  (a two-tag weapon's first tag); unique stats stay with the skill.
+- **Elites** keep upgrades per skill (`modsOf` adds groups only for your ships).
+- Card art: `ui.card.group-<explosive|energy|ballistic|multiplier|defence>` (placeholders).

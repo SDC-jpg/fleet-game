@@ -2,16 +2,43 @@
 // mouse button. An icon is dark while its skill recharges and fills back up
 // from the bottom; dots under it show its rank. Only the selected weapon (left
 // click) fires: it's highlighted, each weapon shows its key (1, 2, 3...), and
-// a hint says the mouse wheel switches too. Clicking or tapping a weapon selects it.
+// a hint says the mouse wheel switches too. Clicking or tapping a weapon selects it. Hovering
+// an icon shows its upgrades: from upgrade cards and from Mythic equipment (2026-11-22).
 
+import { useState } from 'react';
 import { CONFIG } from './game/config';
 import type { Game, HudInfo } from './game/Game';
 import { SpriteIcon } from './CardScreen';
 
 export function SkillBar({ hud, game }: { hud: HudInfo; game: Game | null }) {
+  const [hover, setHover] = useState<string | null>(null);
   if (!hud.skills.length) return null;
+  const shown = hud.skills.find((sk) => sk.id === hover);
   return (
     <div className="skill-bar">
+      {/* The hovered skill's upgrades, above the bar. */}
+      {shown && (
+        <div className="skill-tip">
+          <div className="skill-tip-name">{shown.name}</div>
+          {shown.bonuses.cards.length === 0 && shown.bonuses.items.length === 0 && <div className="skill-tip-none">No upgrades yet</div>}
+          {shown.bonuses.cards.length > 0 && (
+            <>
+              <div className="skill-tip-head">Upgrade cards</div>
+              {shown.bonuses.cards.map((l) => (
+                <div key={l}>{l}</div>
+              ))}
+            </>
+          )}
+          {shown.bonuses.items.length > 0 && (
+            <>
+              <div className="skill-tip-head">Mythic equipment</div>
+              {shown.bonuses.items.map((l) => (
+                <div key={l}>{l}</div>
+              ))}
+            </>
+          )}
+        </div>
+      )}
       {(['left', 'right', 'passive'] as const).map((side) => {
         const list = hud.skills.filter((sk) => sk.side === side);
         if (!list.length) return null;
@@ -28,8 +55,9 @@ export function SkillBar({ hud, game }: { hud: HudInfo; game: Game | null }) {
                   <div
                     key={sk.id}
                     className={'skill-slot' + (ready >= 1 ? ' ready' : '') + (sk.active ? ' active' : '') + (side === 'left' && !sk.active ? ' idle' : '')}
-                    title={side === 'left' ? `${sk.name} (${sk.slot + 1})` : sk.name}
                     onPointerDown={side === 'left' ? () => game?.selectWeapon(sk.slot) : undefined}
+                    onPointerEnter={() => setHover(sk.id)}
+                    onPointerLeave={() => setHover((h) => (h === sk.id ? null : h))}
                   >
                     <SpriteIcon game={game} name={sk.icon} size={40} />
                     {/* Dark cover over the part that's still recharging. */}
