@@ -21,7 +21,7 @@ import { CONFIG, ITEM_STATS, RARITIES, SHIP_TYPES, SKILLS, type FormationMode, t
 import { xpToNextLevel } from './curves';
 import { applyCard, banishCard, cancelReplace, describeCard, gainXp, ownedCards, pickCard, replacedBy, rerollCards, testGiveAllSkills, type CardFamily, type CardInfo } from './progress';
 import { clearEquipment, loadEquipment, saveEquipment } from './save';
-import { recordRun, type RunRecord } from './runLog';
+import { recordRun, swapLastGraph, type RunRecord } from './runLog';
 import { addRunToLifetime, clearLifetime } from './lifetime';
 import { clearRun, loadRun, restoreRun, saveRun, type RunSnapshot } from './runSave';
 import { MAX_MERGE_LEVEL, MERGE_LEVELS, autoMerge, describeItem, equip, gearscore, mergeItems, rollItem, slotOf, slotTier, slotUnlocked, unequip, updateBonuses, type Item, type MergeOrder } from './equipment';
@@ -167,6 +167,8 @@ export interface HudInfo {
   display: string;
   /** Every logged run (shown on the game-over screen), oldest first, or null during a run. */
   runs: RunRecord[] | null;
+  /** The run before this one's fleet value graph (end-of-run screen: drawn faintly behind), or null. */
+  previousHistory: HistoryPoint[] | null;
   soundOn: boolean;
   /** Auto-fire (Q) is on. */
   autoFire: boolean;
@@ -284,6 +286,8 @@ export class Game {
   private bossSlowmo = 0;
   /** The run log, filled in when a run ends (null until then). */
   private runs: RunRecord[] | null = null;
+  /** The run before the one that just ended: its fleet value graph (see swapLastGraph). */
+  private previousGraph: HistoryPoint[] | null = null;
   /** An interrupted run found when the game opened: the game waits until you resume it or start anew. */
   private resumeOffer: RunSnapshot | null = null;
   /** Seconds until the run's progress is saved again (runSave.ts), and the wave it was last saved in. */
@@ -840,6 +844,7 @@ export class Game {
     // The run just ended: add it to the run log (once).
     if (this.state.gameOver && !this.runs) {
       this.runs = recordRun(this.state);
+      this.previousGraph = swapLastGraph(this.state.history);
       addRunToLifetime(this.state);
       clearRun();
       this.sendHud();
@@ -1250,6 +1255,7 @@ export class Game {
       rotation: this.renderer.rotation,
       display: displayText(this.renderer.displayInfo),
       runs: this.runs,
+      previousHistory: this.runs ? this.previousGraph : null,
       soundOn: this.sounds.enabled,
       autoFire: this.autoFire,
       cursorLock: this.input.cursorLock,

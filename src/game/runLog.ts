@@ -7,7 +7,7 @@
 import { loadSetting, saveSetting } from '../engine/settings';
 import { gearscore } from './equipment';
 import { BUILD } from './save';
-import type { GameState } from './world';
+import type { GameState, HistoryPoint } from './world';
 
 export interface RunRecord {
   /** Who played it: a two-letter player code. Missing on runs logged before codes existed (those were played in this browser). */
@@ -91,4 +91,25 @@ export function recordRun(state: GameState): RunRecord[] {
   const runs = [...loadRuns(), run].slice(-MAX_RUNS);
   saveSetting(KEY, JSON.stringify(runs));
   return runs;
+}
+
+/** The last finished run's fleet value graph (this browser), drawn faintly behind the next run's graph. */
+const LAST_GRAPH_KEY = 'fleet-game.last-run-graph';
+
+/** Remember this run's graph and give back the one before it (null if none). */
+export function swapLastGraph(history: HistoryPoint[]): HistoryPoint[] | null {
+  let before: HistoryPoint[] | null = null;
+  try {
+    const raw = localStorage.getItem(LAST_GRAPH_KEY);
+    const parsed = raw ? JSON.parse(raw) : null;
+    if (Array.isArray(parsed)) before = parsed.filter((p) => typeof p?.time === 'number' && typeof p?.value === 'number');
+  } catch {
+    // Unreadable: no ghost this time.
+  }
+  try {
+    localStorage.setItem(LAST_GRAPH_KEY, JSON.stringify(history.map((p) => ({ time: p.time, wave: p.wave, value: p.value }))));
+  } catch {
+    // Storage full or blocked: the next run just gets no ghost.
+  }
+  return before;
 }

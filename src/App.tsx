@@ -217,7 +217,7 @@ export default function App() {
           <p className="report-items">
             Items collected: {hud.stats.itemsCollected} · Merges: {hud.stats.merges}
           </p>
-          <FleetGraph points={hud.history} waves={hud.wave} />
+          <FleetGraph points={hud.history} waves={hud.wave} ghost={hud.previousHistory} />
           <KillChart bySource={hud.stats.killsBySource} />
           <button onClick={() => gameRef.current?.restart()}>Play again (R)</button>
         </div>
@@ -236,7 +236,8 @@ const GRAPH_WIDTH = 424;
  * A faint line every 100 fleet value; a tick every 5th wave, with labels near
  * a quarter, half and three quarters of the run (multiples of 5 only).
  */
-function FleetGraph({ points, waves }: { points: HistoryPoint[]; waves: number }) {
+/** `ghost`: the run before's graph, drawn at half brightness behind on the same axes (cut off at the edges). */
+function FleetGraph({ points, waves, ghost }: { points: HistoryPoint[]; waves: number; ghost?: HistoryPoint[] | null }) {
   const W = GRAPH_WIDTH;
   const H = 140;
   const pad = { left: 34, right: 8, top: 8, bottom: 22 };
@@ -245,6 +246,7 @@ function FleetGraph({ points, waves }: { points: HistoryPoint[]; waves: number }
   const x = (t: number) => pad.left + (t / maxT) * (W - pad.left - pad.right);
   const y = (v: number) => H - pad.bottom - (v / maxV) * (H - pad.top - pad.bottom);
   const line = points.map((p) => `${x(p.time).toFixed(1)},${y(p.value).toFixed(1)}`).join(' ');
+  const ghostLine = ghost?.length ? ghost.map((p) => `${x(p.time).toFixed(1)},${y(p.value).toFixed(1)}`).join(' ') : null;
   // Value lines every 100 (or a bigger round step if there would be more than 20).
   const step = [100, 500, 1000, 5000, 10000, 50000, 100000].find((s) => maxV / s <= 20) ?? 1e6;
   const valueLines: number[] = [];
@@ -256,8 +258,15 @@ function FleetGraph({ points, waves }: { points: HistoryPoint[]; waves: number }
   const labelled = new Set([0.25, 0.5, 0.75].map((f) => Math.floor((waves * f) / 5) * 5).filter((w) => w > 0));
   return (
     <div className="graph">
-      <div className="hint">Fleet value over time</div>
+      <div className="hint">
+        Fleet value over time{ghostLine && <span className="ghost-key"> · faint line: your run before</span>}
+      </div>
       <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`}>
+        <defs>
+          <clipPath id="graph-area">
+            <rect x={pad.left} y={pad.top - 1} width={W - pad.left - pad.right} height={H - pad.top - pad.bottom + 2} />
+          </clipPath>
+        </defs>
         {valueLines.map((v) => (
           <line key={v} x1={pad.left} y1={y(v)} x2={W - pad.right} y2={y(v)} className="grid" />
         ))}
@@ -285,6 +294,7 @@ function FleetGraph({ points, waves }: { points: HistoryPoint[]; waves: number }
         <text x={pad.left} y={H - 2} textAnchor="start">
           wave
         </text>
+        {ghostLine && <polyline points={ghostLine} className="line ghost" clipPath="url(#graph-area)" />}
         <polyline points={line} className="line" />
       </svg>
     </div>

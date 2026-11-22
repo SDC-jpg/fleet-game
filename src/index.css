@@ -135,6 +135,13 @@ body {
   stroke-width: 2;
   stroke-linejoin: round;
 }
+/* The run before: the same line at half brightness, behind (2026-11-22). */
+.graph .line.ghost {
+  stroke: #3f6879;
+}
+.graph .ghost-key {
+  color: #5f8a9c;
+}
 
 /* XP bar and skills in the HUD */
 /* Bottom centre: skill bar, level and XP bar, kill counters. */

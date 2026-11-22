@@ -5,6 +5,7 @@ added here since the last version are posted to the Discord build-log channel.
 Keep each change on one line starting with `- `.
 
 ## 2026-11-22
+- The end-of-run graph now also shows your previous run's fleet value as a faint line, so you can see at a glance how this run compares.
 - The Leviathan's health bar now comes in layers: each layer is your whole fleet's health, and "×7" beside the bar means it has 7 times your fleet's health left. As a layer empties, the next one shows underneath in a different shade, so you can see your damage add up.
 - The off-screen arrows for elites and the Leviathan are 50% bigger and sit a little further in from the edge; the Leviathan's arrow is purple.
 - Level-up cards: once per run you can Reroll (deal 3 new cards) and once per run Banish a card (it's gone for the rest of the run, and a new card takes its place).
