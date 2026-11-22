@@ -7,7 +7,7 @@ import { CrtFilter } from '../engine/crt';
 import { screenEffect } from './screenEffect';
 import { Input } from '../engine/input';
 import { IS_TOUCH_DEVICE, newTouchState } from '../engine/touch';
-import { startLoop } from '../engine/loop';
+import { loopStats, startLoop } from '../engine/loop';
 import { PixelRenderer, ROTATION_MODES, type RotationMode } from '../engine/renderer';
 import { ROTATION_SETTING, loadSetting, saveSetting } from '../engine/settings';
 import type { Sounds } from '../engine/sound';
@@ -388,6 +388,8 @@ export class Game {
     this.assets = assets;
     this.layouts = layouts;
     setGunLayouts(layouts);
+    // Dev copy only: a handle for performance tests (tools/perf.mjs) to switch settings and read timings.
+    if (import.meta.env.DEV) (window as unknown as { __fleet: unknown }).__fleet = { game: this, CONFIG, screenEffect, loopStats };
     setHitLayouts(layouts);
     setLeviathanLayout(layouts);
     this.sounds = sounds;

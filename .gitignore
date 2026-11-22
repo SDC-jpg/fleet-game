@@ -30,3 +30,4 @@ art-sheet
 # Bot test runs (tools/bots/run.mjs): results and the bundled worker
 bot-results
 tools/bots/.build
+perf-results/
