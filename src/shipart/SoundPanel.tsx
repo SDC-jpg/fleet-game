@@ -59,12 +59,11 @@ export function useSoundLab(active: boolean): SoundLab | null {
   return lab;
 }
 
-/** The sounds to list, by group: tier versions under their base; the Leviathan's only when `secret` is shown. */
-export function soundList(entries: Record<string, SoundEntry>, showSecret: boolean) {
+/** The sounds to list, by group: tier versions under their base. */
+export function soundList(entries: Record<string, SoundEntry>) {
   const bases = [...new Set(Object.keys(entries).map(soundBaseOf))];
   const groups: { group: string; sounds: string[] }[] = [];
   for (const g of [...SOUND_GROUPS, 'Not described yet']) {
-    if (g === 'Leviathan' && !showSecret) continue;
     const sounds = bases.filter((b) => (SOUND_INFO[b]?.group ?? 'Not described yet') === g).sort();
     if (sounds.length) groups.push({ group: g, sounds });
   }

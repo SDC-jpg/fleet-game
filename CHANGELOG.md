@@ -4,6 +4,11 @@ Player-facing changes, newest first. When a new version goes live, the lines
 added here since the last version are posted to the Discord build-log channel.
 Keep each change on one line starting with `- `.
 
+## 2026-11-22
+- New boss, the Leviathan: a giant space serpent comes for you at wave 27 (once per run). Watch the sky first: the fabric of space grows thin, lightning flickers, and a rift tears open.
+- The Leviathan fights with a charged beam from its jaws, rams your fleet after a roar, surrounds itself with a cloud of crackling energy balls, knocks ships aside with its body, and every heavy wound sprays glowing blood and parasites that latch onto your ships and slow your fleet (dash to shake them off). Nothing pushes it around, Freeze only slows it, and it hurts enemy ships too.
+- Its wounds show (torn and burnt flesh, glowing gashes, dripping blood), the camera pulls back while it's on the field, and its death is a spectacle that ends in a fountain of loot.
+
 ## 2026-11-21
 - New default screen look: the old-tube screen effect now has a slight curve to the glass.
 - Touch screens: new controls. Drag anywhere in the big area on the left to move, and drag in the area on the right to aim and fire, so you can fly one way and shoot another. On your first run, outlines show where they are until you use them.

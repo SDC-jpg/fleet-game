@@ -24,7 +24,7 @@ About half a T1 ship; weak, can be shot like normal enemies. They latch onto you
 ## Art
 All new Leviathan effects are **purple** placeholders (flat style), listed in ShipArt Effects.
 
-## Release notes held back (secret on the live site, the user's wish 2026-11-20)
+## Release notes held back while it was secret (2026-11-20 to 11-22; revealed 2026-11-22 with a summary in CHANGELOG.md, these kept as history)
 
 The user wants their teammate to meet the Leviathan by surprise, like a player. These changelog
 lines were taken out before the push of 2026-11-20 (the Discord post would have shown them). Put

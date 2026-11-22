@@ -72,7 +72,6 @@ export const TEST_KEYS_ENABLED = import.meta.env.DEV || import.meta.env.VITE_TES
  * not on the live site, so the teammate meets it by surprise like a player (the user, 2026-11-20).
  * Also hidden on the live site: its ShipArt entries and its tuning-page section.
  */
-export const SECRET_TEST_KEYS = import.meta.env.DEV;
 
 /** Browser storage key for the elite test switch. */
 const ELITES_SETTING = 'fleet-game.elites';
@@ -441,9 +440,9 @@ export class Game {
     const formation = TEST_KEYS_ENABLED ? loadSetting(FORMATION_SETTING) : null;
     if (formation === 'original' || formation === 'fill') state.formationMode = formation;
     loadEquipment(state);
-    // Dev only, for screenshots: "?intro=7" starts the Leviathan's entrance already 7 s in;
+    // Test builds, for screenshots: "?intro=7" starts the Leviathan's entrance already 7 s in;
     // "?boss=dying" brings one in next to you and destroys it at once (its death plays).
-    if (SECRET_TEST_KEYS) {
+    if (TEST_KEYS_ENABLED) {
       const q = new URLSearchParams(location.search);
       const intro = q.get('intro');
       if (intro !== null) {
@@ -898,7 +897,7 @@ export class Game {
     if (i.wasPressed('KeyE')) testSpawnElite(s, this.spawnDistance());
     if (i.wasPressed('KeyH')) testSpawnSwarm(s, this.spawnDistance());
     if (i.wasPressed('KeyV')) testSpawnVariants(s, this.spawnDistance());
-    if (SECRET_TEST_KEYS) this.handleLeviathanKeys();
+    if (TEST_KEYS_ENABLED) this.handleLeviathanKeys();
     if (i.wasPressed('KeyR')) {
       const flagship = controlledShip(s);
       if (flagship) sendReinforcements(s, flagship, this.spawnDistance());
@@ -919,7 +918,7 @@ export class Game {
     if (i.wasPressed('KeyX')) testDestroyFleet(s);
   }
 
-  /** The Leviathan's test keys (dev copy only: SECRET_TEST_KEYS). */
+  /** The Leviathan's test keys. */
   private handleLeviathanKeys() {
     const i = this.input;
     const s = this.state;

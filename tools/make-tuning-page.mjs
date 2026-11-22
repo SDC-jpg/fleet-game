@@ -106,9 +106,8 @@ for (const type of unwrap(shipTypes.decl.initializer).properties) {
   });
 }
 
-// Settings kept off the published page for now: the Leviathan, so the teammate meets it by
-// surprise like a player (the user, 2026-11-20). Take it out of this list to show it again.
-const HIDDEN = ['leviathan'];
+// Settings kept off the published page (by CONFIG key). Empty since the Leviathan was revealed (2026-11-22).
+const HIDDEN = [];
 
 // CONFIG: an object setting is its own section; plain settings go under the last `// ==` heading.
 let flat = null;

@@ -451,7 +451,7 @@ export function ShipArt() {
   // (The Leviathan's effects and the Bosses section are only on the dev copy for now: the teammate's
   // view-only ShipArt doesn't show them, so they meet it by surprise in the game; the user, 2026-11-20.)
   const effects = useMemo(
-    () => (assets ? [...new Set(assets.names().filter((n) => n.startsWith('vfx.') || (!READ_ONLY && BOSS_EFFECTS.includes(n))).map(effectBaseOf))].sort() : []),
+    () => (assets ? [...new Set(assets.names().filter((n) => n.startsWith('vfx.') || BOSS_EFFECTS.includes(n)).map(effectBaseOf))].sort() : []),
     [assets],
   );
   /** The tier versions of the effect shown, and the one being shown. */
@@ -1124,12 +1124,10 @@ export function ShipArt() {
           </div>
         )}
 
-        {!READ_ONLY && (
         <button className="sa-rollout" onClick={() => setOpen({ ...open, bosses: !open.bosses })}>
           {open.bosses ? '▾' : '▸'} Bosses
         </button>
-        )}
-        {!READ_ONLY && open.bosses && (
+        {open.bosses && (
           <div className="sa-rollout-body">
             {'leviathan'.includes(filter.toLowerCase()) && (
               <button
@@ -1156,7 +1154,7 @@ export function ShipArt() {
             {!lab && <div className="sa-note">Loading sounds…</div>}
             {/* The Leviathan's sounds only on the dev copy, like the rest of it (a surprise for the teammate). */}
             {lab &&
-              soundList(lab.entries, !READ_ONLY).map(({ group, sounds }) => {
+              soundList(lab.entries).map(({ group, sounds }) => {
                 const shown = sounds.filter((n) => matchesFilter(n) || matchesFilter(group));
                 return (
                   shown.length > 0 && (
