@@ -1858,3 +1858,21 @@ body.crt-hud {
   color: #e6d2ff;
   white-space: nowrap;
 }
+
+/* Skill tags on cards (config SKILL_TAGS, 2026-11-22): small outlined badges, coloured per tag. */
+.card-tags {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px;
+}
+.card-tag {
+  padding: 0 5px;
+  font-size: 10px;
+  line-height: 15px;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  border: 1px solid;
+  border-radius: 3px;
+  background: rgba(0, 0, 0, 0.35);
+}

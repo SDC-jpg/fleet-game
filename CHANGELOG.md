@@ -5,6 +5,7 @@ added here since the last version are posted to the Discord build-log channel.
 Keep each change on one line starting with `- `.
 
 ## 2026-11-22
+- Skills now show tags on their cards (Explosive, Energy, Ballistic, Field, Tech), a first step toward combining weapon types later.
 - Experimental: the Leviathan scrambles your sensors. While it's alive, false Leviathan readings appear on your edge arrows and radar, the real one drops out now and then, and the readouts glitch. The Leviathan also has its own purple dot on the radar now.
 - The Leviathan can't be outrun: if you get more than two screens away, it dives into a rift and bursts out of another one right in your view (at most every 10 seconds).
 - The end-of-run graph now also shows your previous run's fleet value as a faint line, so you can see at a glance how this run compares.

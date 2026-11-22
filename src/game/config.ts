@@ -354,6 +354,52 @@ export const enabledSkills = () =>
   (Object.keys(SKILLS) as SkillId[]).filter(skillEnabled);
 
 /**
+ * Skill tags (card consolidation pass, 2026-11-22): labels shown on cards for now; they don't
+ * change anything yet (tag effects and tier-2 weapons with two tags: docs/SKILLS.md). The damage
+ * tags match how the game treats each skill's hits (damage.ts); field = force fields and pushes,
+ * tech = sensors, systems and tricks.
+ */
+export const SKILL_TAG_INFO = {
+  explosive: { name: 'Explosive', color: '#ff9a3a' },
+  energy: { name: 'Energy', color: '#b07cff' },
+  ballistic: { name: 'Ballistic', color: '#d8d0b0' },
+  field: { name: 'Field', color: '#5fd08a' },
+  tech: { name: 'Tech', color: '#6fb8ff' },
+} as const;
+export type SkillTag = keyof typeof SKILL_TAG_INFO;
+
+/** Each skill's tags (more advanced skills may have two). */
+export const SKILL_TAGS: Record<SkillId, SkillTag[]> = {
+  laser: ['energy'],
+  missiles: ['explosive'],
+  mines: ['explosive'],
+  gatling: ['energy'],
+  crescent: ['energy'],
+  arcImpulse: ['energy'],
+  ionCloud: ['energy', 'explosive'],
+  plasmaLance: ['energy'],
+  splitBeam: ['energy'],
+  laserPods: ['energy'],
+  wrecksplosion: ['explosive'],
+  tractorBeam: ['ballistic'],
+  shield: ['field'],
+  repulse: ['field'],
+  freeze: ['field'],
+  gravityWell: ['field'],
+  scramble: ['tech'],
+  forceWall: ['field'],
+  cloak: ['tech'],
+  hijack: ['tech'],
+  cannibalize: ['tech'],
+  timeDilation: ['tech'],
+  pdc: ['ballistic'],
+  forceDash: ['field'],
+  crisisJump: ['tech'],
+  techScanner: ['tech'],
+  radar: ['tech'],
+};
+
+/**
  * What a rank-up card improves: power (damage, strength...), rate (shorter
  * cooldown), size, count (more missiles or mines, whole numbers) or reach
  * (Freeze's range).

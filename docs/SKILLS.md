@@ -227,3 +227,31 @@ Added 2026-11-15 (rules in `src/game/newSkills.ts`, numbers in CONFIG): passive 
 - **Point Defense Cannons** (`pdc`, passive): two cannons either side of the flagship fire by themselves (no click) at incoming missiles: lock range 300 (they start turning at 2× that, `trackRange`), 90°/s turn, 20° firing arc, 25 shots/s each, aimed ahead of the missile with an error that shrinks as it closes in (9° → 1.5°). Rounds only hit missiles. Ammo lasts 8 s of firing, reloads in 16 s; after running dry it waits for 25%. The skill bar icon shows the ammo. Upgrades: size (lock range), power (ammo), rate (reload speed). PDC, Repulse and Force Wall stop missiles (walls block them again since 2026-11-16).
 - **Cannibalize** (`cannibalize`): takes apart your nearest tier-1 ship (not a loss) to repair 30% of the flagship's health. Stays ready when there's no tier-1 ship or the flagship is unhurt. 8 s. Upgrades: power (repair), rate (recharge).
 - **Time Dilation** (`timeDilation`): for 4 s everything except your fleet (enemy ships, their shots, missiles and skills) runs at half speed. 25 s. Upgrades: power (duration), rate (recharge).
+
+## Card consolidation pass (the user's notes, 2026-11-22)
+
+**Built:**
+- **Tags** on every skill (`SKILL_TAGS` in config.ts): explosive, energy, ballistic (damage types,
+  matching how damage.ts treats each skill's hits), plus field (force fields and pushes) and tech
+  (sensors, systems, tricks) for skills that don't deal damage. Shown as badges on cards (level-up
+  screen, card index, the pause screen's Cards tab). **Labels only for now** (the user's choice):
+  they change nothing yet. Ion Cloud has two (energy + explosive), as an example of an advanced
+  skill with more than one.
+- **Reroll and Banish**, one of each per run (the user's choice): Reroll deals 3 new cards; Banish
+  takes one offered card away for the rest of the run (a skill, one upgrade = skill + stat, or a
+  fleet bonus) and a new card takes its place.
+
+**Planned, not built (the user chose to decide first): tier-2 weapons.** A tier-2 weapon carries
+two tags and applies both tags' effects at once (e.g. Missiles + energy = missiles that also burn).
+Before building, decide:
+1. **What each tag does** once tags have effects. Ideas: explosive = splash around the hit; energy
+   = burn over time / ignores part of shields; ballistic = knockback / pierces wrecks; field =
+   pushes or slows; tech = disrupts (short scramble).
+2. **How a player gets one** (options):
+   - *Evolve at max rank:* a weapon at rank 10 can be offered an "evolved" card that adds a second
+     tag of the player's choice.
+   - *Fuse two weapons:* with a weapon equipped and another set aside, a rare card fuses them into
+     one tier-2 weapon with both tags (both weapons' upgrades carried over in part).
+   - *Rare card:* a tier-2 version of a weapon can appear as a Legendary/Mythic card.
+3. **Balance:** a tier-2 weapon's damage budget (both effects share it, like gun DPS budgets), and
+   whether elites/the Leviathan can use them.

@@ -2,7 +2,10 @@
 // the game and offers a few cards (new skills or fleet bonuses).
 // Like world.ts, nothing is drawn here.
 
-import { CONFIG, SKILLS, enabledSkills, type SkillId } from './config';
+import { CONFIG, SKILLS, SKILL_TAGS, SKILL_TAG_INFO, enabledSkills, type SkillId } from './config';
+
+/** A skill's tags as shown on its cards. */
+export const tagsOf = (skill: SkillId) => (SKILL_TAGS[skill] ?? []).map((t) => SKILL_TAG_INFO[t]);
 import { xpToNextLevel } from './curves';
 import { addSound, type Card, type GameState, type OwnedSkill } from './world';
 import { updateBonuses } from './equipment';
@@ -193,6 +196,8 @@ export function testGiveAllSkills(state: GameState) {
 
 /** What a card shows. `rarity` is set for rank-up cards (its name and colour). */
 export interface CardInfo {
+  /** The skill's tags (SKILL_TAGS), shown as small badges; none for fleet bonuses. */
+  tags?: { name: string; color: string }[];
   title: string;
   text: string;
   icon: string;
@@ -210,7 +215,7 @@ export function describeCard(card: Card, state: GameState): CardInfo {
       ? `${s.side === 'left' ? 'New weapon' : 'New defence'} · replaces ${SKILLS[old.id].name}`
       : s.side === 'left' ? 'New weapon · left click' : s.side === 'right' ? 'New defence · right click' : 'Passive skill · always on';
     const back = setAsideSkill(state, card.skill);
-    return { title: back ? `${s.name} (back at rank ${back.rank})` : s.name, text: s.text, icon: s.icon, label, rarity: null };
+    return { title: back ? `${s.name} (back at rank ${back.rank})` : s.name, text: s.text, icon: s.icon, label, rarity: null, tags: tagsOf(card.skill) };
   }
   if (card.kind === 'rank') {
     const s = SKILLS[card.skill];
@@ -221,6 +226,7 @@ export function describeCard(card: Card, state: GameState): CardInfo {
       icon: s.icon,
       label: `Upgrade · rank ${rank} of ${C.maxRank}`,
       rarity: rarityInfo(card.rarity),
+      tags: tagsOf(card.skill),
     };
   }
   if (card.kind === 'damage')
@@ -290,7 +296,7 @@ export function ownedCards(state: GameState): { section: string; families: CardF
   const skillCard = (sk: OwnedSkill, aside = false): CardInfo & { card: Card } => {
     const s = SKILLS[sk.id];
     const side = s.side === 'left' ? 'Weapon' : s.side === 'right' ? 'Defence' : 'Passive skill';
-    return { title: s.name, text: s.text, icon: s.icon, label: `${aside ? 'Set aside' : side} · rank ${sk.rank}`, rarity: null, card: { kind: 'skill', skill: sk.id } };
+    return { title: s.name, text: s.text, icon: s.icon, label: `${aside ? 'Set aside' : side} · rank ${sk.rank}`, rarity: null, tags: tagsOf(sk.id), card: { kind: 'skill', skill: sk.id } };
   };
   const family = (sk: OwnedSkill, aside = false): CardFamily => {
     const upgrades = taken.filter((c) => c.kind === 'rank' && c.skill === sk.id).map((c) => ({ ...describeCard(c, state), card: c }));

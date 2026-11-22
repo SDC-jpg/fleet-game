@@ -45,6 +45,16 @@ export function CardView({
       <SpriteIcon game={game} name={card.icon} size={64} />
       <span className="label">{card.label}</span>
       <span className="title">{card.title}</span>
+      {/* Its tags (explosive, energy...): labels for now. */}
+      {card.tags && card.tags.length > 0 && (
+        <span className="card-tags">
+          {card.tags.map((t) => (
+            <span key={t.name} className="card-tag" style={{ color: t.color, borderColor: t.color }}>
+              {t.name}
+            </span>
+          ))}
+        </span>
+      )}
       {card.rarity && (
         <span className={'rarity ' + textLook(card.rarity).className} style={textLook(card.rarity).style}>
           {card.rarity.name}
