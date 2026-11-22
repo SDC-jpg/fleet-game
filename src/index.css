@@ -1834,3 +1834,20 @@ body.crt-hud {
 .owned-empty {
   margin-top: 30px;
 }
+
+/* Boss bar layers (BossBar.tsx, 2026-11-22): the bar keeps its width; "×N" sits just right of it. */
+.boss-row {
+  position: relative;
+  display: block;
+}
+.boss-layers {
+  position: absolute;
+  left: calc(100% + 8px);
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 13px;
+  font-weight: bold;
+  letter-spacing: 0;
+  color: #e6d2ff;
+  white-space: nowrap;
+}

@@ -15,6 +15,7 @@ import { KillChart } from './KillChart';
 import { TouchControls } from './TouchControls';
 import { IS_TOUCH_DEVICE, markTouchHintsDone } from './engine/touch';
 import { CrtOverlay } from './CrtOverlay';
+import { BossBar } from './BossBar';
 import { screenEffect } from './game/screenEffect';
 
 /** "2026/11/13 v20": when this version was built (in the viewer's time zone) and its number. */
@@ -96,14 +97,8 @@ export default function App() {
         </div>
       )}
       {/* A boss's health (placeholder look, separate so art can replace it). */}
-      {hud && !hud.gameOver && hud.boss !== null && (
-        <div className="boss-bar">
-          <span className="boss-name">Leviathan</span>
-          <span className="boss-health">
-            <span style={{ width: `${Math.max(0, hud.boss * 100)}%` }} />
-          </span>
-        </div>
-      )}
+      {/* A boss's health, in layers (BossBar.tsx). */}
+      {hud && !hud.gameOver && hud.boss !== null && <BossBar boss={hud.boss} />}
       {/* "Found: ..." after picking up an item, under the wave timer (and boss bar). */}
       {hud && !hud.gameOver && !hud.paused && <FoundToast hud={hud} />}
       </div>

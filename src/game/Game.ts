@@ -152,7 +152,8 @@ export interface HudInfo {
   /** Fleet HQ's reinforcements are coming (CONFIG.reinforcements). */
   reinforcementAlert: boolean;
   /** A Leviathan (boss) is alive: its health (0–1). null = none. */
-  boss: number | null;
+  /** A boss's health (the Leviathan), and one layer of its bar = your fleet's total health (the bar shows layers: "×7" = 7 times your fleet's health left). Null = no boss. */
+  boss: { hp: number; maxHp: number; layerHp: number } | null;
   stats: RunStats;
   /** Fleet value at each wave start, for the end-of-run graph. */
   history: HistoryPoint[];
@@ -1235,7 +1236,12 @@ export class Game {
       radar: !!ownedSkill(st, 'radar'),
       swarmAlert: st.time - st.swarmAlertTime < CONFIG.swarm.alertSeconds,
       reinforcementAlert: st.time - st.reinforcementAlertTime < CONFIG.reinforcements.alertSeconds,
-      boss: ((b) => (b ? b.hp / b.stats.maxHp : null))(st.ships.find((b) => b.leviathan && !b.dead)),
+      boss: ((b) => {
+        if (!b) return null;
+        // One layer of its bar: your whole fleet's health (max), so the "×N" reads as "N times your fleet".
+        const fleetHp = st.playerFleet.members.reduce((sum, s) => sum + (s.dead ? 0 : s.stats.maxHp), 0);
+        return { hp: Math.max(0, b.hp), maxHp: b.stats.maxHp, layerHp: fleetHp > 0 ? fleetHp : b.stats.maxHp };
+      })(st.ships.find((b) => b.leviathan && !b.dead)),
       stats: { ...st.stats },
       history: st.history,
       invincible: st.invincible,
