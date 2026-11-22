@@ -589,7 +589,14 @@ function drawShip(r: PixelRenderer, assets: Assets, layouts: ArtLayoutsFile, s: 
   if (s.absorbed) return; // already inside the ship it's merging into
   if (s.leviathan) return drawLeviathan(r, assets, s.leviathan, s.x, s.y, s.angle, time, volume, Math.max(0, s.hp) / s.stats.maxHp);
   // A Leviathan's parasite: its own little sprite (boss.leviathan.parasite, facing right).
-  if (s.parasite) return r.seeded(s).drawRotated(assets.get('boss.leviathan.parasite'), s.x, s.y, s.angle, time + (s.id % 7) * 0.13);
+  if (s.parasite) {
+    const art = assets.get('boss.leviathan.parasite');
+    const t = time + (s.id % 7) * 0.13;
+    r.seeded(s).drawRotated(art, s.x, s.y, s.angle, t);
+    const flash = hitFlashOf(s);
+    if (flash > 0) r.seeded(s).drawRotated(silhouette(art, '#ffffff'), s.x, s.y, s.angle, t, flash);
+    return;
+  }
   // Commander view (and ships too small after detail steps): a HUD symbol by tier, fixed size on screen.
   if (symbol) {
     r.drawSprite(symbolSprite(assets, shipArtBase(s), s.tier), s.x, s.y, 0, time, 1, true);
@@ -626,7 +633,7 @@ function drawShip(r: PixelRenderer, assets: Assets, layouts: ArtLayoutsFile, s: 
     CONFIG.damage.enabled && !s.ghost
       ? (hull: Sprite, spot: (x: number, y: number) => { x: number; y: number }, k: number, t?: DecorTilt) => drawDamage(r, assets, s, s.tier, hull, spot, s.x, s.y, s.angle, k, alpha, time, t)
       : undefined;
-  drawLayoutArt(r.seeded(s), assets, layout, base, s.x, s.y, s.angle, s.thrust, null, time, alpha, true, scale, vol.tilt, marks);
+  drawLayoutArt(r.seeded(s), assets, layout, base, s.x, s.y, s.angle, s.thrust, null, time, alpha, true, scale, vol.tilt, marks, hitFlashOf(s) * alpha);
   // Gun images (turrets) on top, turned to where each gun points.
   gunsOf(s).forEach((g, i) => {
     const p = vol.spot(g.x, g.y);
@@ -939,6 +946,8 @@ export function drawLayoutArt(
   tilt?: { bank: number; pitch: number; light: boolean; step?: number },
   /** Drawn over the hull, under its front parts (damage marks): gets the hull image as drawn flat, `spot` (moves a point with a banking hull) and the drawn size. */
   decor?: (hull: Sprite, spot: (x: number, y: number) => { x: number; y: number }, scale: number, tilt?: DecorTilt) => void,
+  /** A white hit flash over the hull (0–1; CONFIG.hitFlash). */
+  flash = 0,
 ) {
   // Its own random number (r.seeded before the call), for parts that turn randomly; each part gets its own from it.
   const seed = r.takeSeed();
@@ -979,6 +988,8 @@ export function drawLayoutArt(
     // Not on the detail steps' small versions (too small to see).
     if (decor && drawBase && detailSteps === 0)
       decor(flat, spot, baseScale, tilted ? { bank: snapTilt(tilt.bank, tilt.step), pitch: snapTilt(tilt.pitch, tilt.step), step: tilt.step, shape } : undefined);
+    // Hit: the hull's white silhouette over it, fading.
+    if (flash > 0 && drawBase) r.seeded(seed).drawRotated(silhouette(baseSprite, '#ffffff'), x, y, angle, time, flash, baseScale);
     drawMounts(false);
   } finally {
     r.rotation = mode;
@@ -1069,4 +1080,10 @@ export function glitchedSprite(sprite: Sprite, seed: number): Sprite {
   if (glitchCache.size > 64) glitchCache.clear();
   glitchCache.set(key, glitched);
   return glitched;
+}
+
+/** How strong a ship's white hit flash is now (0–1, fading out; CONFIG.hitFlash). */
+function hitFlashOf(s: Ship) {
+  const F = CONFIG.hitFlash;
+  return s.hitFlash ? F.strength * Math.min(1, s.hitFlash / F.time) : 0;
 }

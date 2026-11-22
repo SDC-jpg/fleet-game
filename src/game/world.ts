@@ -75,6 +75,8 @@ export interface Ship {
   thrust: Thrust;
   /** Seconds left frozen (Freeze skill): it can't move, turn or shoot meanwhile. */
   frozen: number;
+  /** Seconds left of its white hit flash (CONFIG.hitFlash; 0 = none). Just for looks. */
+  hitFlash?: number;
   /** Seconds left scrambled (Scramble skill): it turns and flies at random, shooting wherever it faces. */
   scrambled: number;
   /** Scrambled: the random direction it's turning toward, and seconds until it picks another. */
@@ -1052,6 +1054,7 @@ export function updateGame(state: GameState, controls: Controls, dt: number, spa
     // Frozen enemies hang still (Freeze skill). Your frozen ships can still move, but not shoot.
     // A Leviathan is only slowed (CONFIG.leviathan.freezeSlow).
     const slowed = s.leviathan && s.frozen > 0 ? CONFIG.leviathan.freezeSlow : 1;
+    if (s.hitFlash) s.hitFlash = Math.max(0, s.hitFlash - dt);
     if (s.frozen > 0) {
       s.frozen = Math.max(0, s.frozen - dt);
       if (s.team === 'enemy' && !s.leviathan) {
@@ -1920,6 +1923,8 @@ export function damageShip(state: GameState, s: Ship, amount: number, source: Da
   // (Not the Leviathan's own damage to enemy ships: that isn't yours.)
   if (s.team === 'enemy' && amount > 0 && !source.startsWith('leviathan')) state.stats.damageBySource[source] = (state.stats.damageBySource[source] ?? 0) + Math.min(amount, Math.max(0, s.hp));
   if (!(s.team === 'player' && state.invincible)) s.hp -= amount;
+  // A short white flash (not the Leviathan: it has its own purple one).
+  if (amount > 0 && !s.leviathan) s.hitFlash = CONFIG.hitFlash.time;
   // Where it landed, for the marks on its hull (damage.ts).
   recordHit(s, amount, source, at);
   if (s.hp <= 0) {

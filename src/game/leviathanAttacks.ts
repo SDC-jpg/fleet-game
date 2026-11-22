@@ -143,10 +143,34 @@ function updateOrbs(state: GameState, dt: number) {
     for (const s of state.ships) {
       if (spared(s)) continue;
       const r = O.radius + s.stats.radius;
-      if ((s.x - o.x) ** 2 + (s.y - o.y) ** 2 < r * r) damageShip(state, s, s.stats.maxHp * O.damage, 'leviathan-orb', { x: o.x, y: o.y });
+      const dx = s.x - o.x;
+      const dy = s.y - o.y;
+      const d = Math.hypot(dx, dy);
+      if (d >= r) continue;
+      damageShip(state, s, s.stats.maxHp * O.damage, 'leviathan-orb', { x: o.x, y: o.y });
+      // Pushed straight out (full at the middle, half at the edge).
+      const a = d > 0.5 ? Math.atan2(dy, dx) : Math.random() * Math.PI * 2;
+      const v = O.push * (1 - 0.5 * (d / r));
+      s.vx += Math.cos(a) * v;
+      s.vy += Math.sin(a) * v;
     }
+    sprayBlood(state, o.x, o.y, O.bloodShots, O.radius);
   }
   state.orbs = state.orbs.filter((o) => !o.burst);
+}
+
+/**
+ * Leviathan blood shots from (x, y), spread all round (a wound's, CONFIG.leviathan.wounds: they fly
+ * and burst on ships). `from` > 0: they start that far out (a ball's burst flings them from its
+ * shockwave's edge, so they don't all pop at once on the ship at its middle).
+ */
+function sprayBlood(state: GameState, x: number, y: number, count: number, from = 0) {
+  const W = CONFIG.leviathan.wounds;
+  for (let i = 0; i < count; i++) {
+    const a = (i / count) * Math.PI * 2 + Math.random() * 0.3;
+    const v = W.bloodSpeed * (1 + randRange(-W.bloodSpeedRandom, W.bloodSpeedRandom));
+    state.blood.push({ x: x + Math.cos(a) * from, y: y + Math.sin(a) * from, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: W.bloodLife * randRange(0.8, 1.1), age: 0 });
+  }
 }
 
 // ---------- Wounds: hit flashes, blood and parasites ----------
@@ -195,11 +219,7 @@ function wound(state: GameState, body: LeviathanBody, piece: number, x: number, 
   const W = CONFIG.leviathan.wounds;
   flashPiece(body, piece, CONFIG.leviathan.flash.wound, true);
   addSound(state, 'sfx.leviathan-wound', { x, y }, 1, 1, true);
-  for (let i = 0; i < W.bloodShots; i++) {
-    const a = (i / W.bloodShots) * Math.PI * 2 + Math.random() * 0.3;
-    const v = W.bloodSpeed * (1 + randRange(-W.bloodSpeedRandom, W.bloodSpeedRandom));
-    state.blood.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: W.bloodLife * randRange(0.8, 1.1), age: 0 });
-  }
+  sprayBlood(state, x, y, W.bloodShots);
   // Its head and tail bleed, but parasites only come from its body.
   if (piece === 0 || piece === body.pieces.length - 1) return;
   const P = CONFIG.leviathan.parasites;

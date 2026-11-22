@@ -714,8 +714,12 @@ export const CONFIG = {
       wanderSpeed: 0.35,
       /** A ball bursts when one of your ships comes this close to its middle (game pixels, plus the ship's own size). Until 2026-11-22 they pulsed every 2 s instead (5%, reach 70). */
       contactRadius: 14,
-      /** Reach of the burst's shockwave from the ball's middle (game pixels; the pulse ring's art, boss.leviathan.orb-pulse, is drawn for 70 and scaled to this). */
-      radius: 140,
+      /** Reach of the burst's shockwave from the ball's middle (game pixels; the pulse ring's art, boss.leviathan.orb-pulse, is drawn for 70 and scaled to this). 140 until the user's "2/3" (2026-11-22). */
+      radius: 93,
+      /** The shockwave pushes the ships it hits straight out from its middle: this speed (pixels per second) at the middle, fading to half at its edge. Never the Leviathan or merging ships. */
+      push: 280,
+      /** Blood shots it sprays out (the same as a wound's: they fly and burst on ships, CONFIG.leviathan.wounds). */
+      bloodShots: 5,
       /** Damage to every ship the shockwave reaches (either side, not the Leviathan), as a share of that ship's full health. */
       damage: 0.2,
       /** Screen shake when one bursts (game pixels; a roar is 3). */
@@ -1918,6 +1922,14 @@ export const CONFIG = {
   runSave: {
     /** Seconds between saves (also saved at each new wave and when the page is hidden or closed). */
     every: 5,
+  },
+
+  /** A short white flash over any ship that takes damage (its hull's silhouette; not the Leviathan, which has its own purple flash). */
+  hitFlash: {
+    /** Seconds it lasts (fading out). */
+    time: 0.1,
+    /** How strong it is at its start (0–1). */
+    strength: 0.85,
   },
 
   /** Markers at the screen edge for things you can't see (arrows for ships and wrecks, dots for loot). */
