@@ -5,6 +5,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { TEST_KEYS_ENABLED, type CrtResolution, type Game, type HudInfo, type RenderResolution } from './game/Game';
 import { IS_TOUCH_DEVICE } from './engine/touch';
+import { CONFIG } from './game/config';
 import { cardIndex } from './game/progress';
 import { CardView } from './CardView';
 import { ScreenEffectPanel } from './ScreenEffectPanel';
@@ -133,13 +134,20 @@ function General({ hud, game }: { hud: HudInfo; game: Game | null }) {
         </span>
       </div>
       <div className="setting">
-        <select value={hud.rotation === 'rotsprite' ? 'rotsprite' : 'grid'} onChange={(e) => game?.setRotation(e.target.value as 'grid' | 'rotsprite')}>
+        <select
+          value={hud.rotationAuto ? 'auto' : hud.rotation === 'rotsprite' ? 'rotsprite' : 'grid'}
+          onChange={(e) => (e.target.value === 'auto' ? game?.setRotationAuto() : game?.setRotation(e.target.value as 'grid' | 'rotsprite'))}
+        >
+          <option value="auto">Auto{hud.rotationAuto ? ` (now ${hud.rotation === 'rotsprite' ? 'RotSprite' : 'Grid'})` : ''}</option>
           <option value="grid">Grid</option>
           <option value="rotsprite">RotSprite</option>
         </select>
         <span>
           <b>Ship rotation</b>
-          <span className="note">How turned ships are drawn. RotSprite keeps pixel art cleaner when turned and is faster in most battles (3D banking is off with it).</span>
+          <span className="note">
+            How turned ships are drawn. RotSprite keeps pixel art cleaner when turned and is faster in most battles (3D banking is off with it). Auto uses RotSprite,
+            and Grid while the game runs below {CONFIG.autoRotation.slowFps} fps.
+          </span>
         </span>
       </div>
       <label className="setting">

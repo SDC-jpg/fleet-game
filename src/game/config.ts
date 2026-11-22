@@ -1927,6 +1927,22 @@ export const CONFIG = {
   },
 
   /** A short white flash over any ship that takes damage (its hull's silhouette; not the Leviathan, which has its own purple flash). */
+  /**
+   * Ship rotation "Auto" (Settings → Performance; phones' default, the user's request 2026-11-22):
+   * RotSprite while the game runs smoothly, Grid while it doesn't. Only counts time actually
+   * playing (paused, cards and menus run at 30 fps on purpose).
+   */
+  autoRotation: {
+    /** Below this many frames per second... */
+    slowFps: 40,
+    /** ...for this many seconds of play, it switches to Grid. */
+    slowFor: 3,
+    /** Above this many frames per second... */
+    fastFps: 55,
+    /** ...for this many seconds of play, it switches back to RotSprite. */
+    fastFor: 15,
+  },
+
   hitFlash: {
     /** Seconds it lasts (fading out). */
     time: 0.1,

@@ -96,6 +96,8 @@ const GLOW_SETTING = 'fleet-game.glow';
 const RENDER_RES_SETTING = 'fleet-game.render-resolution';
 const CRT_RES_SETTING = 'fleet-game.crt-resolution';
 const FRAME_TIMES_SETTING = 'fleet-game.frame-times';
+/** Ship rotation "Auto" on or off (on by default on phones until a mode is picked). */
+const ROTATION_AUTO_SETTING = 'fleet-game.rotation-auto';
 /** Render resolution levels: most canvas pixels per CSS pixel (Infinity = the screen's own). */
 export const RENDER_RESOLUTIONS = { full: Infinity, high: 2, medium: 1.5, low: 1 } as const;
 export type RenderResolution = keyof typeof RENDER_RESOLUTIONS;
@@ -205,6 +207,8 @@ export interface HudInfo {
   glow: boolean;
   renderResolution: RenderResolution;
   crtResolution: CrtResolution;
+  /** Ship rotation on Auto (RotSprite, Grid while slow). */
+  rotationAuto: boolean;
   frameTimes: { draw: number; rules: number } | null;
   commanderShots: boolean;
   /** Frames drawn per second (averaged over half a second). */
@@ -433,8 +437,9 @@ export class Game {
     // How rotated ships are drawn (test key U, or ShipArt's Rotation buttons), remembered in this browser.
     const rotation = loadSetting(ROTATION_SETTING) as RotationMode | null;
     if (rotation && ROTATION_MODES.includes(rotation)) this.renderer.rotation = rotation;
-    // Phones default to RotSprite (the user, 2026-11-22: cheaper there, see tools/perf.mjs).
+    // Phones default to RotSprite (the user, 2026-11-22: cheaper there, see tools/perf.mjs), on Auto.
     else if (IS_TOUCH_DEVICE) this.renderer.rotation = 'rotsprite';
+    if (this.rotationAuto) this.renderer.rotation = 'rotsprite';
     this.input = new Input(canvas);
     this.input.cursorLock = loadSetting(CURSOR_LOCK_SETTING) === 'on';
     // The mouse is only kept in the game while you're playing: not on menus, cards or the end-of-run screen.
@@ -984,6 +989,8 @@ export class Game {
       const modes = ROTATION_MODES;
       this.renderer.rotation = modes[(modes.indexOf(this.renderer.rotation) + 1) % modes.length];
       saveSetting(ROTATION_SETTING, this.renderer.rotation);
+      this.rotationAuto = false;
+      saveSetting(ROTATION_AUTO_SETTING, 'off');
     }
     if (i.wasPressed('KeyX')) testDestroyFleet(s);
   }
@@ -1126,8 +1133,26 @@ export class Game {
     this.needsDraw = true;
     this.sendHud();
   }
-  /** Ship rotation mode (Settings; the same setting as test key U and ShipArt's Rotation buttons). */
+  /**
+   * Ship rotation "Auto" (CONFIG.autoRotation): RotSprite, switching to Grid while the frame rate
+   * stays low and back once it's high again. On by default on phones that haven't picked a mode.
+   */
+  rotationAuto = loadToggle(ROTATION_AUTO_SETTING, IS_TOUCH_DEVICE && loadSetting(ROTATION_SETTING) === null);
+  /** Seconds of play below slowFps / above fastFps so far. */
+  private autoSlow = 0;
+  private autoFast = 0;
+  setRotationAuto() {
+    this.rotationAuto = true;
+    this.renderer.rotation = 'rotsprite';
+    this.autoSlow = this.autoFast = 0;
+    saveSetting(ROTATION_AUTO_SETTING, 'on');
+    this.needsDraw = true;
+    this.sendHud();
+  }
+  /** Ship rotation mode (Settings; the same setting as test key U and ShipArt's Rotation buttons). Picking one turns Auto off. */
   setRotation(mode: RotationMode) {
+    this.rotationAuto = false;
+    saveSetting(ROTATION_AUTO_SETTING, 'off');
     this.renderer.rotation = mode;
     saveSetting(ROTATION_SETTING, mode);
     this.needsDraw = true;
@@ -1140,6 +1165,30 @@ export class Game {
     saveSetting(FRAME_TIMES_SETTING, on ? 'on' : 'off');
     this.sendHud();
   }
+  /** Ship rotation Auto: count seconds of play that were slow or fast, and switch when either lasts long enough. */
+  private updateAutoRotation(seconds: number) {
+    if (!this.rotationAuto) return;
+    // Only while actually playing (stopped screens run at 30 fps on purpose; a hidden tab doesn't count).
+    if (this.isFrozen() || this.state.gameOver || document.hidden) return;
+    const A = CONFIG.autoRotation;
+    const r = this.renderer;
+    if (r.rotation === 'rotsprite') {
+      this.autoSlow = this.fps < A.slowFps ? this.autoSlow + seconds : 0;
+      if (this.autoSlow >= A.slowFor) {
+        r.rotation = 'grid';
+        this.autoSlow = this.autoFast = 0;
+        this.sendHud();
+      }
+    } else {
+      this.autoFast = this.fps > A.fastFps ? this.autoFast + seconds : 0;
+      if (this.autoFast >= A.fastFor) {
+        r.rotation = 'rotsprite';
+        this.autoSlow = this.autoFast = 0;
+        this.sendHud();
+      }
+    }
+  }
+
   /** Average drawing and rules time over the last half second (for the frame-times readout). */
   private frameTimes = { draw: 0, rules: 0 };
   private lastLoop = { updateMs: 0, steps: 0, renderMs: 0, frames: 0 };
@@ -1279,6 +1328,7 @@ export class Game {
     this.fpsFrames++;
     const now = performance.now();
     if (now - this.fpsStart >= 500) {
+      const elapsedFps = (now - this.fpsStart) / 1000;
       this.fps = Math.round((this.fpsFrames * 1000) / (now - this.fpsStart));
       this.fpsFrames = 0;
       this.fpsStart = now;
@@ -1288,6 +1338,7 @@ export class Game {
       const steps = loopStats.steps - l.steps;
       this.frameTimes = { draw: frames > 0 ? (loopStats.renderMs - l.renderMs) / frames : 0, rules: steps > 0 ? (loopStats.updateMs - l.updateMs) / steps : 0 };
       this.lastLoop = { ...loopStats };
+      this.updateAutoRotation(elapsedFps);
     }
 
     // Update the HUD about 10 times a second (React doesn't need every frame).
@@ -1369,6 +1420,7 @@ export class Game {
       glow: this.glowOn,
       renderResolution: this.renderResolution,
       crtResolution: this.crtResolution,
+      rotationAuto: this.rotationAuto,
       resumeOffer: this.resumeOffer && {
         wave: this.resumeOffer.wave,
         fleetValue: this.resumeOffer.fleetValue,
