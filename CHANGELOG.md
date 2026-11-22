@@ -5,6 +5,7 @@ added here since the last version are posted to the Discord build-log channel.
 Keep each change on one line starting with `- `.
 
 ## 2026-11-22
+- The Leviathan's health bar now always starts full: its health is split into equal layers when it appears (×N is still about N times your fleet's health then).
 - The Leviathan's health bar layers now alternate light and dark colours, so you can see each layer going down more easily.
 - Ship rotation has a new Auto choice (the default on phones): RotSprite while the game runs smoothly, switching to Grid if it stays below 40 fps and back once it's smooth again.
 - Faster on phones: phones now start with the screen effect and glow off, a lighter render resolution (Medium) and RotSprite ship rotation. You can change each in Settings → General → Performance.

@@ -1,6 +1,6 @@
-// A boss's health bar (top middle), in layers stacked on top of each other: one layer is your
-// fleet's total health, and "×N" beside the bar says how many layers are left (N times your
-// fleet's health). The top layer empties, showing the next one (a slightly different shade)
+// A boss's health bar (top middle), in layers stacked on top of each other: its health split into
+// as many equal layers as your fleet's total health fitted in it when it appeared (Game.ts), so the
+// first starts full; "×N" beside the bar says how many layers are left (about N times your fleet). The top layer empties, showing the next one (a slightly different shade)
 // underneath; the last layer empties over the plain dark track. Placeholder look (CSS), so art can
 // replace it.
 

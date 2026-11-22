@@ -60,6 +60,7 @@ import {
   type GameState,
   type HistoryPoint,
   type RunStats,
+  type Ship,
   type SoundEvent,
 } from './world';
 
@@ -175,7 +176,7 @@ export interface HudInfo {
   /** Fleet HQ's reinforcements are coming (CONFIG.reinforcements). */
   reinforcementAlert: boolean;
   /** A Leviathan (boss) is alive: its health (0–1). null = none. */
-  /** A boss's health (the Leviathan), and one layer of its bar = your fleet's total health (the bar shows layers: "×7" = 7 times your fleet's health left). Null = no boss. */
+  /** A boss's health (the Leviathan) and one layer of its bar: its health split into as many equal layers as your fleet's health fitted in it when it appeared ("×7" = about 7 times your fleet). Null = no boss. */
   boss: { hp: number; maxHp: number; layerHp: number } | null;
   stats: RunStats;
   /** Fleet value at each wave start, for the end-of-run graph. */
@@ -316,6 +317,8 @@ export class Game {
   private bossSlowmo = 0;
   /** The run log, filled in when a run ends (null until then). */
   private runs: RunRecord[] | null = null;
+  /** Each boss's number of health bar layers, fixed when it first appears (sendHud). */
+  private bossLayers = new WeakMap<Ship, number>();
   /** The run before the one that just ended: its fleet value graph (see swapLastGraph). */
   private previousGraph: HistoryPoint[] | null = null;
   /** An interrupted run found when the game opened: the game waits until you resume it or start anew. */
@@ -1395,9 +1398,16 @@ export class Game {
       reinforcementAlert: st.time - st.reinforcementAlertTime < CONFIG.reinforcements.alertSeconds,
       boss: ((b) => {
         if (!b) return null;
-        // One layer of its bar: your whole fleet's health (max), so the "×N" reads as "N times your fleet".
-        const fleetHp = st.playerFleet.members.reduce((sum, s) => sum + (s.dead ? 0 : s.stats.maxHp), 0);
-        return { hp: Math.max(0, b.hp), maxHp: b.stats.maxHp, layerHp: fleetHp > 0 ? fleetHp : b.stats.maxHp };
+        // Its bar's layers: when it first appears, how many times your fleet's whole health (max) fits in its
+        // health, rounded; then its health split into that many equal layers for the whole fight (so the first
+        // layer starts full and "×N" reads as about "N times your fleet").
+        let layers = this.bossLayers.get(b);
+        if (layers === undefined) {
+          const fleetHp = st.playerFleet.members.reduce((sum, s) => sum + (s.dead ? 0 : s.stats.maxHp), 0);
+          layers = fleetHp > 0 ? Math.max(1, Math.round(b.stats.maxHp / fleetHp)) : 1;
+          this.bossLayers.set(b, layers);
+        }
+        return { hp: Math.max(0, b.hp), maxHp: b.stats.maxHp, layerHp: b.stats.maxHp / layers };
       })(st.ships.find((b) => b.leviathan && !b.dead)),
       stats: { ...st.stats },
       history: st.history,
