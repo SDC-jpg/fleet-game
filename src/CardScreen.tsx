@@ -37,7 +37,10 @@ export function CardScreen({ hud, game }: { hud: HudInfo; game: Game | null }) {
   const [drag, setDrag] = useState<Drag | null>(null);
   const lastTap = useRef({ index: -1, at: 0 });
   const cards = hud.cards;
-  const held = hud.held;
+  // (Defaults: a page hot-updated during development can briefly get these from an older game.)
+  const held = hud.held ?? [];
+  const capacity = hud.capacity ?? 10;
+  const canTake = hud.canTake ?? [];
 
   // A new set of cards: nothing chosen.
   const offerKey = cards?.map((c) => c.title + c.text).join('|');
@@ -79,7 +82,7 @@ export function CardScreen({ hud, game }: { hud: HudInfo; game: Game | null }) {
         else used = false;
       } else if (chosen !== null) {
         if (e.code === 'Enter') take(chosen);
-        else if (slot >= 0 && slot < Math.max(held.length, hud.capacity)) take(chosen, slot);
+        else if (slot >= 0 && slot < Math.max(held.length, capacity)) take(chosen, slot);
         else if (e.code === 'KeyD') game?.skipCards();
         else used = false;
       } else if (slot >= 0 && slot < cards.length) {
@@ -137,7 +140,7 @@ export function CardScreen({ hud, game }: { hud: HudInfo; game: Game | null }) {
     e.preventDefault();
     setDrag({ from, index, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, started: false, touch: e.pointerType !== 'mouse' });
   };
-  const places = Math.max(hud.capacity, held.length);
+  const places = Math.max(capacity, held.length);
   const dragged = drag?.started ? (drag.from === 'offer' ? cards[drag.index] : held[drag.index]) : null;
   // Which keys are live now: the offered cards' (1–3), or your cards' (1–9/0).
   const slotKeysLive = chosen !== null || discarding;
@@ -153,7 +156,7 @@ export function CardScreen({ hud, game }: { hud: HudInfo; game: Game | null }) {
       {/* Your cards, with empty places, and the discard pile. */}
       <div className="held-row">
         <div className="held-label">
-          Your cards {held.length}/{hud.capacity}
+          Your cards {held.length}/{capacity}
         </div>
         <div className="held-cards">
           {Array.from({ length: places }, (_, i) => {
@@ -200,7 +203,7 @@ export function CardScreen({ hud, game }: { hud: HudInfo; game: Game | null }) {
         {cards.map((c, i) => (
           <div key={i} className="card-slot">
             <div
-              className={'offer-wrap' + (chosen === i ? ' chosen' : '') + (hud.canTake[i] ? '' : ' full') + (drag?.started && drag.from === 'offer' && drag.index === i ? ' drag-origin' : '')}
+              className={'offer-wrap' + (chosen === i ? ' chosen' : '') + (canTake[i] ? '' : ' full') + (drag?.started && drag.from === 'offer' && drag.index === i ? ' drag-origin' : '')}
               onPointerDown={press('offer', i)}
             >
               <CardView card={c} game={game} number={i + 1} className={slotKeysLive ? 'keys-off' : ''} />
