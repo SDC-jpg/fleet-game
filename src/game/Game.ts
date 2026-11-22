@@ -1,5 +1,6 @@
 // Connects everything: input -> game rules -> drawing, plus info for the on-screen HUD.
 
+import { glitchRandom } from './sensorGlitch';
 import { emitDamageParticles, emitPieceParticles } from './shipDamage';
 import { ASSET_ROOT, spriteDuration, type Assets } from '../engine/assets';
 import { CrtFilter } from '../engine/crt';
@@ -354,11 +355,17 @@ export class Game {
     const col = R.colors;
     for (const wr of st.wrecks) dot(wr.x, wr.y, col.wreck, 2);
     for (const l of st.loot) dot(l.x, l.y, l.item ? RARITIES[l.item.rarity].color : col.mergeModule, 2);
-    for (const s of st.ships) if (s.team === 'enemy' && !s.elite) dot(s.x, s.y, col.enemy, 2);
+    for (const s of st.ships) if (s.team === 'enemy' && !s.elite && !s.leviathan) dot(s.x, s.y, col.enemy, 2);
     for (const s of st.ships) if (s.team === 'enemy' && s.elite) dot(s.x, s.y, col.elite, 4);
+    // The Leviathan (its head): unless the sensor glitch lost it for a moment; and its false readings, just like it.
+    const sensor = st.sensor;
+    for (const s of st.ships) if (s.leviathan && !s.dead && !(sensor && sensor.hideRadar > 0)) dot(s.x, s.y, col.leviathan, 5);
+    for (const d of sensor?.decoys ?? []) dot(d.x, d.y, col.leviathan, 5);
     const flagship = controlledShip(st);
     for (const s of st.ships) if (s.team === 'player' && s !== flagship) dot(s.x, s.y, col.fleet, 2);
     if (flagship) dot(flagship.x, flagship.y, col.flagship, 3);
+    // A sensor glitch on the whole radar: bands of rows jump sideways, colours split.
+    if (sensor && sensor.radarGlitch > 0) glitchCanvas(c, sensor.radarSeed);
   }
   private onResize = () => {
     this.renderer.resize();
@@ -1334,4 +1341,58 @@ function equipmentInfo(state: GameState, openMerge: number, openLog: number, aut
     openMerge,
     openLog,
   };
+}
+
+/**
+ * The sensor glitch on a whole canvas (the radar): bands of rows jump sideways, and red and cyan
+ * copies split off to each side. `seed` keeps it the same for the glitch's tenth of a second.
+ */
+function glitchCanvas(c: HTMLCanvasElement, seed: number) {
+  const G = CONFIG.leviathan.sensorGlitch;
+  const dpr = window.devicePixelRatio || 1;
+  const w = c.width;
+  const h = c.height;
+  if (!w || !h) return;
+  const copy = document.createElement('canvas');
+  copy.width = w;
+  copy.height = h;
+  const cc = copy.getContext('2d')!;
+  cc.drawImage(c, 0, 0);
+  const ctx = c.getContext('2d')!;
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.clearRect(0, 0, w, h);
+  const rand = glitchRandom(seed);
+  // Rows in bands of a few pixels, some shifted.
+  const shiftPx = G.glitchShift * 2 * dpr;
+  for (let y = 0; y < h; ) {
+    const band = Math.max(1, Math.round((2 + rand() * 10) * dpr));
+    const dx = rand() < 0.4 ? Math.round((rand() * 2 - 1) * shiftPx) : 0;
+    ctx.drawImage(copy, 0, y, w, band, dx, y, w, band);
+    y += band;
+  }
+  // Colour fringes over it.
+  const fringe = Math.max(1, Math.round(G.glitchFringe * 2 * dpr));
+  const shifted = document.createElement('canvas');
+  shifted.width = w;
+  shifted.height = h;
+  const sc = shifted.getContext('2d')!;
+  sc.drawImage(c, 0, 0);
+  for (const [color, dx] of [
+    ['#ff3040', -fringe],
+    ['#30e0ff', fringe],
+  ] as const) {
+    const t = document.createElement('canvas');
+    t.width = w;
+    t.height = h;
+    const tc = t.getContext('2d')!;
+    tc.drawImage(shifted, 0, 0);
+    tc.globalCompositeOperation = 'source-in';
+    tc.fillStyle = color;
+    tc.fillRect(0, 0, w, h);
+    ctx.globalAlpha = 0.55;
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.drawImage(t, dx, 0);
+  }
+  ctx.globalAlpha = 1;
+  ctx.globalCompositeOperation = 'source-over';
 }

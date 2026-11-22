@@ -541,6 +541,31 @@ export const CONFIG = {
     catchUpOver: 400,
     catchUpSpeed: 450,
     /**
+     * Sensor glitch (experimental, the user's 2026-11-22 notes): while a Leviathan is alive, your
+     * sensors show false Leviathan readings (edge arrows and radar dots identical to the real one),
+     * sometimes lose the real one (its arrow or its radar dot, never both at once), and glitch:
+     * rows of pixels jump sideways with colour fringes for a moment, on single arrows or the whole radar.
+     */
+    sensorGlitch: {
+      /** false = none of it. */
+      enabled: true,
+      /** Seconds between false readings (at random between). */
+      decoyEvery: [1.5, 4] as [number, number],
+      /** Seconds each false reading lasts (at random between). */
+      decoyLife: [0.5, 3] as [number, number],
+      /** Where a false reading appears: this many screens (the view's longer side) from your flagship, at random between (beyond 0.5 = off-screen, so it shows as an arrow). */
+      decoyScreens: [0.7, 2.2] as [number, number],
+      /** Seconds between losing the real reading (its arrow or radar dot), and how long it's gone (at random between). */
+      dropoutEvery: [4, 9] as [number, number],
+      dropoutLife: [0.5, 3] as [number, number],
+      /** Glitches: each indicator (every arrow, and the radar) glitches on average this often (seconds), for glitchTime seconds. */
+      glitchEvery: 1.6,
+      glitchTime: 0.1,
+      /** Rows of pixels jump this far sideways (art pixels on arrows, screen pixels on the radar), and colours split this far apart. */
+      glitchShift: 3,
+      glitchFringe: 1,
+    },
+    /**
      * Rift jump (the user, 2026-11-22): left more than `screens` screens behind (the view's longer
      * side, from your flagship to its nearest piece), it dives into a rift opening just ahead of its
      * head and comes out of another inside your view, `insetMin`–`insetMax` screen pixels in from the
@@ -1804,6 +1829,7 @@ export const CONFIG = {
       fleet: "#41a6d9",
       enemy: "#e0484a",
       elite: "#ff9a3a",
+      leviathan: "#b46cff",
       wreck: "#9aa3bd",
       mergeModule: "#f4f8ff",
     },

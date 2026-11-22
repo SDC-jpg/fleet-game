@@ -5,6 +5,7 @@ added here since the last version are posted to the Discord build-log channel.
 Keep each change on one line starting with `- `.
 
 ## 2026-11-22
+- Experimental: the Leviathan scrambles your sensors. While it's alive, false Leviathan readings appear on your edge arrows and radar, the real one drops out now and then, and the readouts glitch. The Leviathan also has its own purple dot on the radar now.
 - The Leviathan can't be outrun: if you get more than two screens away, it dives into a rift and bursts out of another one right in your view (at most every 10 seconds).
 - The end-of-run graph now also shows your previous run's fleet value as a faint line, so you can see at a glance how this run compares.
 - The Leviathan's health bar now comes in layers: each layer is your whole fleet's health, and "×7" beside the bar means it has 7 times your fleet's health left. As a layer empties, the next one shows underneath in a different shade, so you can see your damage add up.

@@ -1,6 +1,7 @@
 // The game rules: ships, fleets, tiers and merging, shooting, wrecks, enemy waves.
 // No drawing happens here, only updating numbers.
 
+import { updateSensorGlitch, type SensorGlitch } from './sensorGlitch';
 import { approach, clamp, distSq, randRange, turnToward, wrapAngle } from '../engine/math';
 import { rarityWeights } from './rarity';
 import { CONFIG, SHIP_TYPES, type EnemyVariant, type FormationMode, type Rarity, type ShipType, type ShipTypeId, type SkillId, type SkillStat } from './config';
@@ -530,6 +531,8 @@ export interface GameState {
   beamReach: number;
   /** What the camera shows (game pixels, top left and size) and screen pixels per game pixel, as of the last frame drawn (set by Game.ts; w 0 = unknown, e.g. bot runs). */
   view: { x: number; y: number; w: number; h: number; scale: number };
+  /** The Leviathan's sensor glitch (sensorGlitch.ts) while one is alive, else null. */
+  sensor: SensorGlitch | null;
   mines: Mine[];
   /** Things the newer skills left in the world for a moment (crescents, ion balls, lances...). */
   skillObjs: SkillObj[];
@@ -705,6 +708,7 @@ export function createGame(effectDuration: (sprite: string, tier: number) => num
     energyBeams: [],
     beamReach: 4000,
     view: { x: 0, y: 0, w: 0, h: 0, scale: 1 },
+    sensor: null,
     mines: [],
     skillObjs: [],
     orbs: [],
@@ -1084,6 +1088,7 @@ export function updateGame(state: GameState, controls: Controls, dt: number, spa
   promoteFlagship(state);
   if (state.gameOver) return;
   updateWaves(state, dt, spawnDistance);
+  updateSensorGlitch(state, dt);
   if (state.bossIntro) updateBossIntro(state, dt, spawnDistance);
   maybeSendReinforcements(state, spawnDistance);
   // A level-up shows its cards after a short delay, so the kill that caused it can play out first.

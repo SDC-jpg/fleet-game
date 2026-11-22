@@ -1,5 +1,6 @@
 // Draws the game state. Every picture comes from the asset manifest by name.
 
+import { glitchRandom } from './sensorGlitch';
 import type { Assets, Frame, Sprite } from '../engine/assets';
 import { seedOf, type PixelRenderer } from '../engine/renderer';
 import { clamp } from '../engine/math';
@@ -427,12 +428,21 @@ export function renderGame(state: GameState, r: PixelRenderer, assets: Assets, e
   const E = CONFIG.edgeMarkers;
   // Elites and the Leviathan: bigger arrows, a little further in (the Leviathan's purple).
   const bigInset = E.arrowInset + E.bigArrowExtraInset;
+  const sensor = state.sensor;
   for (const s of state.ships) {
     if (s.team !== 'enemy' || s.parasite) continue;
-    if (s.leviathan) drawEdgeArrow(r, leviathanArrow, s.x, s.y, state.time, 1, bigInset, true, E.bigArrowScale);
+    // The Leviathan's arrow: unless the sensor glitch lost it for a moment; glitching now and then.
+    if (s.leviathan) {
+      if (sensor && sensor.hideArrow > 0) continue;
+      const art = sensor && sensor.arrowGlitch > 0 ? glitchedSprite(leviathanArrow, sensor.arrowSeed) : leviathanArrow;
+      drawEdgeArrow(r, art, s.x, s.y, state.time, 1, bigInset, true, E.bigArrowScale);
+    }
     else if (s.elite) drawEdgeArrow(r, eliteArrow, s.x, s.y, state.time, 1, bigInset, true, E.bigArrowScale);
     else drawEdgeArrow(r, enemyArrow, s.x, s.y, state.time);
   }
+  // The sensor glitch's false readings: arrows just like the Leviathan's.
+  for (const d of sensor?.decoys ?? [])
+    drawEdgeArrow(r, d.glitch > 0 ? glitchedSprite(leviathanArrow, d.glitchSeed) : leviathanArrow, d.x, d.y, state.time, 1, bigInset, true, E.bigArrowScale);
   // Loot: a dot in its rarity's colour, on a ring further in than the arrows (a clear gap past the
   // biggest arrow), so they never overlap. A quality-of-life drop's dot pulses gently, so it's noticed.
   const k = Math.max(1, r.worldScale);
@@ -1003,4 +1013,65 @@ function meterTime(sprite: Sprite, fraction: number) {
   if (sprite.fps <= 0) return 0;
   const last = sprite.frames.length - 1;
   return (Math.round(fraction * last) + 0.5) / sprite.fps;
+}
+
+/** Glitched copies of sprites (sensor glitch), by sprite and glitch: made once, dropped when there are many. */
+const glitchCache = new Map<string, Sprite>();
+const glitchIds = new WeakMap<Sprite, number>();
+let nextGlitchId = 1;
+
+/**
+ * A sensor glitch look of a sprite's first frame (CONFIG.leviathan.sensorGlitch): bands of rows
+ * jump sideways, and red and cyan copies split off to each side (colour fringes). The same `seed`
+ * gives the same picture, so a glitch holds still for its tenth of a second.
+ */
+export function glitchedSprite(sprite: Sprite, seed: number): Sprite {
+  const G = CONFIG.leviathan.sensorGlitch;
+  let id = glitchIds.get(sprite);
+  if (!id) glitchIds.set(sprite, (id = nextGlitchId++));
+  const key = `${id}|${seed}`;
+  const cached = glitchCache.get(key);
+  if (cached) return cached;
+  const f = sprite.frames[0];
+  const pad = G.glitchShift + G.glitchFringe;
+  const w = f.w + pad * 2;
+  const h = f.h;
+  const rand = glitchRandom(seed);
+  // The rows, shifted in bands.
+  const rows = document.createElement('canvas');
+  rows.width = w;
+  rows.height = h;
+  const rc = rows.getContext('2d')!;
+  let shift = 0;
+  for (let y = 0; y < h; y++) {
+    if (y === 0 || rand() < 0.3) shift = rand() < 0.5 ? 0 : Math.round((rand() * 2 - 1) * G.glitchShift);
+    rc.drawImage(f.image, f.sx, f.sy + y, f.w, 1, pad + shift, y, f.w, 1);
+  }
+  // Colour fringes: a red copy to one side and a cyan copy to the other, under the picture.
+  const tinted = (color: string) => {
+    const c = document.createElement('canvas');
+    c.width = w;
+    c.height = h;
+    const cc = c.getContext('2d')!;
+    cc.drawImage(rows, 0, 0);
+    cc.globalCompositeOperation = 'source-in';
+    cc.fillStyle = color;
+    cc.fillRect(0, 0, w, h);
+    return c;
+  };
+  const out = document.createElement('canvas');
+  out.width = w;
+  out.height = h;
+  const oc = out.getContext('2d')!;
+  oc.globalAlpha = 0.8;
+  oc.drawImage(tinted('#ff3040'), -G.glitchFringe, 0);
+  oc.globalCompositeOperation = 'lighter';
+  oc.drawImage(tinted('#30e0ff'), G.glitchFringe, 0);
+  oc.globalCompositeOperation = 'source-over';
+  oc.globalAlpha = 1;
+  oc.drawImage(rows, 0, 0);
+  const glitched: Sprite = { ...sprite, frames: [{ image: out, sx: 0, sy: 0, w, h }], anchorX: sprite.anchorX + pad, anchorY: sprite.anchorY, glow: undefined };
+  if (glitchCache.size > 64) glitchCache.clear();
+  glitchCache.set(key, glitched);
+  return glitched;
 }
