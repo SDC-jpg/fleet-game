@@ -74,7 +74,7 @@ function playRun(runIndex: number) {
     if (state.cards) {
       const i = pilot.pickCard(state, state.cards);
       const c = state.cards[i];
-      picks.push(c.kind === 'skill' ? `skill:${c.skill}` : c.kind === 'rank' ? `rank:${c.skill}` : c.kind);
+      picks.push(c.kind === 'skill' ? `skill:${c.skill}` : c.kind === 'rank' ? `rank:${c.skill}` : c.kind === 'group' ? `group:${c.group}` : c.kind);
       pickCard(state, i, true);
       continue;
     }

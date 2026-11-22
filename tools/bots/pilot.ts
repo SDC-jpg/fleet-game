@@ -175,6 +175,10 @@ export class Pilot {
         const s = side(c.skill);
         return (s === 'left' ? 50 : s === 'right' ? 35 : 25) + 5 * ['common', 'uncommon', 'superior', 'rare', 'epic', 'legendary', 'mythic'].indexOf(c.rarity);
       }
+      // Shared upgrades (2026-11-22): weapon groups (tags, Multiplier) like a weapon's rank-up, defence groups like a defence's.
+      if (c.kind === 'group') {
+        return (c.group.startsWith('defence:') ? 35 : 50) + 5 * ['common', 'uncommon', 'superior', 'rare', 'epic', 'legendary', 'mythic'].indexOf(c.rarity);
+      }
       if (c.kind === 'repair') return hurt ? 70 : 5;
       return 30; // damage, fire rate
     };
