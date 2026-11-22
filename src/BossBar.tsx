@@ -7,7 +7,8 @@
 import type { HudInfo } from './game/Game';
 
 /**
- * Layer colours, from the last layer up (cycling for bosses with more layers than colours).
+ * Layer colours, from the first (top) layer down, so a fight always starts on the bright violet
+ * (the user, 2026-11-22); cycling for bosses with more layers than colours.
  * Neighbours alternate light and dark (and shift hue), so the edge of the layer emptying always
  * stands out against the one underneath (the user, 2026-11-22). An even count keeps the alternation when it cycles.
  */
@@ -19,12 +20,15 @@ export function BossBar({ boss }: { boss: NonNullable<HudInfo['boss']> }) {
   // Layers left (the one emptying counts), and how full the top one is.
   const layers = Math.max(1, Math.ceil(boss.hp / layerHp - 1e-9));
   const top = Math.max(0, Math.min(1, (boss.hp - (layers - 1) * layerHp) / layerHp));
+  // Counted from the first layer: the one emptying now, and the next one under it.
+  const total = Math.max(1, Math.round(boss.maxHp / layerHp));
+  const now = total - layers;
   return (
     <div className="boss-bar">
       <span className="boss-name">Leviathan</span>
       <span className="boss-row">
-        <span className="boss-health" style={layers > 1 ? { background: layerColor(layers - 2) } : undefined}>
-          <span style={{ width: `${top * 100}%`, background: layerColor(layers - 1) }} />
+        <span className="boss-health" style={layers > 1 ? { background: layerColor(now + 1) } : undefined}>
+          <span style={{ width: `${top * 100}%`, background: layerColor(now) }} />
         </span>
         <span className="boss-layers" title="Layers left: each is your whole fleet's health">
           {layers > 1 ? `×${layers}` : ''}
