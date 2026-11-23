@@ -103,6 +103,8 @@ export function startRescue(state: GameState, spawnDistance: number) {
   });
   fleet.leader = ships[0];
   fleet.fixedSlots = new Map(ships.slice(1).map((s, i) => [s.id, { x: def.ships[i + 1].x - def.ships[0].x, y: def.ships[i + 1].y - def.ships[0].y }]));
+  // (Kept with the other fleets that fly themselves, so its ships get their orders every step.)
+  state.enemyFleets.push(fleet);
   // Its attackers, around it.
   spawnEnemyFleetNear(state, x, y, R.attackersDistance, Math.max(1, waveFleetValue(state.wave) * R.attackersValue));
   const maxHp = ships.reduce((sum, s) => sum + s.stats.maxHp, 0);

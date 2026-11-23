@@ -1396,6 +1396,18 @@ function updateEnemyLeader(state: GameState, ship: Ship, dt: number) {
   const t = typeOf(ship);
   const speed = t.maxSpeed * CONFIG.enemySpeedMultiplier;
   const target = findNearestEnemy(state, ship, Infinity);
+  // An ally you called: with nothing to fight nearby, it keeps close to your flagship.
+  const me = ship.allyOf ? controlledShip(state) : null;
+  if (me && (!target || Math.hypot(target.x - ship.x, target.y - ship.y) > CONFIG.allies.engageRange)) {
+    const dx = me.x - ship.x;
+    const dy = me.y - ship.y;
+    const d = Math.hypot(dx, dy) || 1;
+    const k = d > CONFIG.allies.followDistance ? speed : 0;
+    steer(ship, (dx / d) * k + me.vx * 0.8, (dy / d) * k + me.vy * 0.8, t.accel, dt);
+    ship.thrust = Math.hypot(ship.vx, ship.vy) > MOVING_SPEED ? 'move' : 'idle';
+    aimAndShoot(state, ship, dt, Math.atan2(ship.vy, ship.vx));
+    return;
+  }
   if (!target) {
     steer(ship, 0, 0, t.accel, dt);
     return;

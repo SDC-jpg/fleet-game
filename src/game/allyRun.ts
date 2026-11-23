@@ -79,6 +79,8 @@ export function callAlly(state: GameState, i: number) {
   });
   fleet.leader = ships[0];
   fleet.fixedSlots = new Map(ships.slice(1).map((s, k) => [s.id, { x: def.ships[k + 1].x - def.ships[0].x, y: def.ships[k + 1].y - def.ships[0].y }]));
+  // (Kept with the other fleets that fly themselves, so its ships get their orders every step.)
+  state.enemyFleets.push(fleet);
   addSound(state, 'sfx.reinforcements', me, 1, 1, true);
   if (role === 'repair') {
     for (const s of state.playerFleet.members) {

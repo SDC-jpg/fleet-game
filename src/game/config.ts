@@ -1947,8 +1947,8 @@ export const CONFIG = {
     attackersDistance: 260,
     /** Rescue ships' health: an enemy of their tier this wave × this (they have to last until you get there and clear the attackers). */
     health: 3,
-    /** Their guns' damage, × an ordinary ship's (they shoot back, weakly). */
-    gunDamage: 0.3,
+    /** Their guns' damage, × an ordinary ship's (they shoot back, a token amount: they're big and their attackers are for you to clear; 0.3 cleared them alone). */
+    gunDamage: 0.03,
     /** How far from its spot the rescue drifts while it holds there (game pixels). */
     holdRadius: 60,
     /** Seen within this distance of your flagship when there's no camera view (bot runs). */
@@ -1991,6 +1991,10 @@ export const CONFIG = {
     arriveDistance: 180,
     /** Repair and supply allies stay this many seconds (unharmed) before warping out. */
     supportStay: 3,
+    /** A fighting ally goes after enemies within this distance of it (game pixels); otherwise it keeps close to your flagship... */
+    engageRange: 900,
+    /** ...within about this distance. */
+    followDistance: 160,
   },
 
   /**
