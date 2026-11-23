@@ -24,6 +24,20 @@ const { applyCard, pickCard, skipCards, takeCard } = await import('../../src/gam
 const { gearscore, equip, unequip, mergeItems, pickMergeSet, slotOf } = await import('../../src/game/equipment');
 const { loadEquipment, saveEquipment } = await import('../../src/game/save');
 const { Pilot } = await import('./pilot');
+// Distress beacons need the rescues (public/assets/rescues.json).
+const { setRescueDefs } = await import('../../src/game/rescueRun');
+const { cleanRescues } = await import('../../src/game/rescues');
+{
+  const { readFileSync } = await import('node:fs');
+  const { join } = await import('node:path');
+  // (The bundled worker runs from tools/bots/.build: read from the project folder.)
+  const file = join(process.cwd(), 'public/assets/rescues.json');
+  try {
+    setRescueDefs(cleanRescues(JSON.parse(readFileSync(file, 'utf8'))));
+  } catch {
+    // (No rescues file: no beacons.)
+  }
+}
 import type { SkillId } from '../../src/game/config';
 import type { GameState } from '../../src/game/world';
 
@@ -70,6 +84,9 @@ function playRun(runIndex: number) {
   const started = Date.now();
   // A Leviathan fight (forced at job.leviathanAt, or by its own spawn rule): when it came, how it ended.
   let boss: { wave: number; start: number; end: number | null; killed: boolean; value: number; tier: number; hpLeft: number } | null = null;
+  // Distress beacons this run: when, whether the bot got there (seen), how it ended, how long it took, health left.
+  const rescues: { wave: number; start: number; seenAt: number | null; end: number | null; outcome: string; hpLeft: number; value: number }[] = [];
+  let watching: unknown = null;
   while (!state.gameOver && state.time < job.cap) {
     if (state.cards) {
       const i = pilot.pickCard(state, state.cards);
@@ -98,6 +115,20 @@ function playRun(runIndex: number) {
     }
     // With a forced fight, the run ends once it's decided.
     if (job.leviathanAt && boss?.end != null && state.time > boss.end + 2) break;
+    const r = state.rescue;
+    if (r && r !== watching) {
+      watching = r;
+      rescues.push({ wave: state.wave, start: state.time, seenAt: null, end: null, outcome: 'unfinished', hpLeft: 1, value: W.fleetValue(state.playerFleet) });
+    }
+    const cur = rescues[rescues.length - 1];
+    if (r && cur && cur.end === null) {
+      if (r.phase !== 'beacon' && cur.seenAt === null) cur.seenAt = state.time;
+      cur.hpLeft = r.maxHp > 0 ? r.hp / r.maxHp : 0;
+      if (r.phase === 'success' || r.phase === 'lost') {
+        cur.end = state.time;
+        cur.outcome = r.phase;
+      }
+    }
     if (state.wave !== lastWave) {
       lastWave = state.wave;
       waves.push({ wave: state.wave, time: Math.round(state.time), value: W.fleetValue(state.playerFleet), level: state.level, tier: state.maxTier });
@@ -138,6 +169,7 @@ function playRun(runIndex: number) {
     waves,
     realSeconds: Math.round((Date.now() - started) / 100) / 10,
     boss: boss && { ...boss, end: boss.end ?? state.time, lost: !boss.killed },
+    rescues,
   };
   if (job.kind === 'career') tidyEquipment(state);
   return record;
