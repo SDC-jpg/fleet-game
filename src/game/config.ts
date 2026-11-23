@@ -1928,6 +1928,54 @@ export const CONFIG = {
 
   /** A short white flash over any ship that takes damage (its hull's silhouette; not the Leviathan, which has its own purple flash). */
   /**
+   * Distress beacons and rescues (docs/RESCUES.md, the user's design 2026-11-22): now and then a
+   * wave also brings a beacon: a rescue's ship or fleet (made in ShipArt → Rescues) fighting off
+   * attackers just off-screen ahead of you. Keep it from taking damage for a moment and its warp
+   * drive charges; once charged it escapes: it joins your ally pool and drops an item.
+   */
+  rescue: {
+    /** false = no beacons. */
+    enabled: true,
+    /** Beacons from this wave on... */
+    fromWave: 8,
+    /** ...with this chance each wave (not on elite, swarm or Leviathan waves; one at a time; never two waves in a row). */
+    chance: 0.15,
+    /** How far ahead of you the rescue appears: this share of the spawn distance (1 = just off-screen). */
+    distance: 1.05,
+    /** Its attackers: this share of the wave's enemy fleet value (at least one tier-1 ship), starting this far from it (game pixels). */
+    attackersValue: 0.6,
+    attackersDistance: 260,
+    /** Rescue ships' health: an enemy of their tier this wave × this (they have to last until you get there and clear the attackers). */
+    health: 3,
+    /** Their guns' damage, × an ordinary ship's (they shoot back, weakly). */
+    gunDamage: 0.3,
+    /** How far from its spot the rescue drifts while it holds there (game pixels). */
+    holdRadius: 60,
+    /** Seen within this distance of your flagship when there's no camera view (bot runs). */
+    seenDistance: 600,
+    /** Out of combat: this many seconds without damage, then its warp drive charges... */
+    calmTime: 2,
+    /** ...over this many seconds... */
+    warpTime: 8,
+    /** ...and each hit while charging adds this many seconds back. */
+    hitDelay: 0.5,
+    /** Seconds the card stays after a rescue succeeds or is lost. */
+    endTime: 5,
+    /** The commander's "help" lines: every this many seconds (at random between). */
+    helpEvery: [6, 12] as [number, number],
+    /** Critical lines below this share of its health (the first time at once, then with the help lines). */
+    criticalBelow: 0.25,
+    /** Seconds a speech bubble stays. */
+    speechTime: 3.2,
+    /** Seconds after the card appears before the intro line. */
+    introDelay: 0.8,
+    /** The card glitches when the rescue is hit, at most once per this many seconds. */
+    glitchEvery: 1.5,
+    /** Seconds a glitch lasts. */
+    glitchTime: 0.12,
+  },
+
+  /**
    * Ship rotation "Auto" (Settings → Performance; phones' default, the user's request 2026-11-22):
    * RotSprite while the game runs smoothly, Grid while it doesn't. Only counts time actually
    * playing (paused, cards and menus run at 30 fps on purpose).
@@ -1948,6 +1996,8 @@ export const CONFIG = {
     time: 0.1,
     /** How strong it is at its start (0–1). */
     strength: 0.85,
+    /** Seconds after a flash before the next can start: under steady fire a ship blinks instead of staying white. */
+    gap: 0.2,
   },
 
   /** Markers at the screen edge for things you can't see (arrows for ships and wrecks, dots for loot). */

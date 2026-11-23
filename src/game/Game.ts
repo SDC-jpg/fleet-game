@@ -1,5 +1,7 @@
 // Connects everything: input -> game rules -> drawing, plus info for the on-screen HUD.
 
+import { setRescueDefs, startRescue } from './rescueRun';
+import { loadRescues } from './rescues';
 import { glitchRandom } from './sensorGlitch';
 import { emitDamageParticles, emitPieceParticles } from './shipDamage';
 import { ASSET_ROOT, spriteDuration, type Assets } from '../engine/assets';
@@ -424,6 +426,8 @@ export class Game {
     this.assets = assets;
     this.layouts = layouts;
     setGunLayouts(layouts);
+    // The rescues distress beacons can lead to (ShipArt → Rescues).
+    loadRescues().then(setRescueDefs);
     // Dev copy only: a handle for performance tests (tools/perf.mjs) to switch settings and read timings.
     if (import.meta.env.DEV) (window as unknown as { __fleet: unknown }).__fleet = { game: this, CONFIG, screenEffect, loopStats };
     setHitLayouts(layouts);
@@ -995,7 +999,9 @@ export class Game {
     if (TEST_KEYS_ENABLED) this.handleLeviathanKeys();
     if (i.wasPressed('KeyR')) {
       const flagship = controlledShip(s);
-      if (flagship) sendReinforcements(s, flagship, this.spawnDistance());
+      // Shift+R: a distress beacon's rescue now (rescueRun.ts); R: reinforcements.
+      if (i.isDown('ShiftLeft', 'ShiftRight')) startRescue(s, this.spawnDistance());
+      else if (flagship) sendReinforcements(s, flagship, this.spawnDistance());
     }
     if (i.wasPressed('KeyO')) {
       s.elitesEnabled = !s.elitesEnabled;

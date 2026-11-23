@@ -3,6 +3,7 @@
 // Saves from SAVES_KEPT_FROM onward are kept; older ones are ignored, so a
 // version that changes gameplay can start everyone fresh.
 
+import { clearAllyPool } from './allies';
 import { CONFIG } from './config';
 import { MAX_MERGE_LEVEL, defaultMergeAllow, gearscore, unlockSlots, updateBonuses, type Item, type MergeOrder } from './equipment';
 import { RARITY_ORDER, type Rarity } from './rarity';
@@ -96,6 +97,7 @@ export function saveEquipment(state: GameState) {
  * The run log and settings stay.
  */
 export function clearEquipment(state: GameState) {
+  clearAllyPool();
   try {
     localStorage.removeItem(KEY);
   } catch {

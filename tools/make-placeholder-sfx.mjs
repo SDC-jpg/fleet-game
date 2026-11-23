@@ -527,6 +527,18 @@ function reinforcements() {
   });
 }
 
+/** Rescue successful: a bright rising arpeggio with a shimmering last note. */
+function rescueSuccess() {
+  const a = oscillator('triangle'), b = oscillator('sine');
+  const notes = [523, 659, 784, 1047, 1319];
+  return render(1.3, (t) => {
+    const n = Math.min(notes.length - 1, Math.floor(t / 0.1));
+    const local = t - n * 0.1;
+    const fade = n === notes.length - 1 ? Math.exp(-local * 2.2) * (1 + 0.15 * Math.sin(local * 40)) : 1;
+    return (a(notes[n]) * 0.4 + b(notes[n] * 2) * 0.12) * fade * Math.min(1, local / 0.006);
+  });
+}
+
 /** Gatling bolt: a tiny, quick zap (plays for every bolt, so it's short and quiet). */
 function gatling() {
   const a = oscillator('square');
@@ -702,6 +714,7 @@ const FILES = {
   'alert.wav': alert,
   'swarm.wav': swarm,
   'reinforcements.wav': reinforcements,
+  'rescue-success.wav': rescueSuccess,
   'gatling.wav': gatling,
   'crescent.wav': crescent,
   'arc.wav': arc,
