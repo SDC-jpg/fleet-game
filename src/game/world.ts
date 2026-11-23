@@ -1396,17 +1396,28 @@ function updateEnemyLeader(state: GameState, ship: Ship, dt: number) {
   const t = typeOf(ship);
   const speed = t.maxSpeed * CONFIG.enemySpeedMultiplier;
   const target = findNearestEnemy(state, ship, Infinity);
-  // An ally you called: with nothing to fight nearby, it keeps close to your flagship.
+  // An ally you called sticks with your fleet: it only fights enemies near your flagship; otherwise
+  // it follows, faster than you when it falls behind (boost and dash too), warping back if left far behind.
   const me = ship.allyOf ? controlledShip(state) : null;
-  if (me && (!target || Math.hypot(target.x - ship.x, target.y - ship.y) > CONFIG.allies.engageRange)) {
+  if (me) {
+    const A = CONFIG.allies;
     const dx = me.x - ship.x;
     const dy = me.y - ship.y;
     const d = Math.hypot(dx, dy) || 1;
-    const k = d > CONFIG.allies.followDistance ? speed : 0;
-    steer(ship, (dx / d) * k + me.vx * 0.8, (dy / d) * k + me.vy * 0.8, t.accel, dt);
-    ship.thrust = Math.hypot(ship.vx, ship.vy) > MOVING_SPEED ? 'move' : 'idle';
-    aimAndShoot(state, ship, dt, Math.atan2(ship.vy, ship.vx));
-    return;
+    if (d > A.warpBackDistance) return warpAllyBack(state, ship, me);
+    const nearYou = target && Math.hypot(target.x - me.x, target.y - me.y) <= A.engageRange;
+    if (!nearYou || d > A.leash) {
+      // Catching up: your speed and then some, the further behind the faster.
+      const yourSpeed = Math.hypot(me.vx, me.vy);
+      const want = d > A.followDistance ? Math.max(speed, yourSpeed * 1.15 + (d - A.followDistance) * 1.5) : 0;
+      const vx = (dx / d) * want + me.vx * (d > A.followDistance ? 0 : 0.9);
+      const vy = (dy / d) * want + me.vy * (d > A.followDistance ? 0 : 0.9);
+      steer(ship, vx, vy, t.accel * A.catchUpAccel, dt);
+      const v = Math.hypot(ship.vx, ship.vy);
+      ship.thrust = v > t.maxSpeed * 1.2 ? 'boost' : v > MOVING_SPEED ? 'move' : 'idle';
+      aimAndShoot(state, ship, dt, Math.atan2(ship.vy, ship.vx));
+      return;
+    }
   }
   if (!target) {
     steer(ship, 0, 0, t.accel, dt);
@@ -2711,6 +2722,24 @@ function spawnEnemyFleet(state: GameState, near: Ship, distance: number, value: 
     s.y = y + slots[i].y;
   });
   state.enemyFleets.push(fleet);
+}
+
+/** An ally left far behind (a dash, a long boost): its whole fleet warps back beside your flagship. */
+function warpAllyBack(state: GameState, ship: Ship, me: Ship) {
+  const fleet = ship.fleet;
+  const side = Math.random() < 0.5 ? 1 : -1;
+  const a = me.angle + Math.PI + side * 0.8;
+  const ox = me.x + Math.cos(a) * CONFIG.allies.arriveDistance - ship.x;
+  const oy = me.y + Math.sin(a) * CONFIG.allies.arriveDistance - ship.y;
+  for (const s of fleet.members) {
+    addEffect(state, 'vfx.warp-out', s.x, s.y, s.angle, s.tier);
+    s.x += ox;
+    s.y += oy;
+    s.vx = me.vx;
+    s.vy = me.vy;
+    addEffect(state, 'vfx.warp-in', s.x, s.y, s.angle, s.tier);
+  }
+  fleet.trail = [];
 }
 
 /** A ship for a rescue (rescueRun.ts): a fighter of this tier in `fleet`, facing `facing`. */

@@ -1991,10 +1991,16 @@ export const CONFIG = {
     arriveDistance: 180,
     /** Repair and supply allies stay this many seconds (unharmed) before warping out. */
     supportStay: 3,
-    /** A fighting ally goes after enemies within this distance of it (game pixels); otherwise it keeps close to your flagship... */
-    engageRange: 900,
+    /** A fighting ally goes after enemies within this distance of your flagship (game pixels); otherwise it keeps close to your flagship... */
+    engageRange: 700,
     /** ...within about this distance. */
     followDistance: 160,
+    /** While fighting it never strays further than this from your flagship (it comes back first). */
+    leash: 600,
+    /** Catching up, it speeds up this many times faster than it normally would (it keeps up with boosts and dashes). */
+    catchUpAccel: 4,
+    /** Left further behind than this (a dash), its fleet warps back beside you. */
+    warpBackDistance: 1300,
   },
 
   /**
