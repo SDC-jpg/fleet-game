@@ -76,6 +76,8 @@ export interface Ship {
   thrust: Thrust;
   /** Seconds left frozen (Freeze skill): it can't move, turn or shoot meanwhile. */
   frozen: number;
+  /** Its own design (a manifest ship sprite with its layout), instead of its type's art: a rescue's ships (docs/RESCUES.md). */
+  design?: string;
   /** Seconds left of its white hit flash (CONFIG.hitFlash; 0 = none). Just for looks. */
   hitFlash?: number;
   /** Seconds left scrambled (Scramble skill): it turns and flies at random, shooting wherever it faces. */

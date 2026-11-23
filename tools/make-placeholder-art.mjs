@@ -783,6 +783,36 @@ function leviathanArrow() {
   return img;
 }
 
+// ---------- Rescues (docs/RESCUES.md) ----------
+// A rescue commander's portrait placeholder: 51×51, a plain head and shoulders.
+function rescuePortrait() {
+  const img = new Img(51, 51);
+  rect(img, 0, 0, 51, 51, hex('#0c1a14'));
+  fillPolygon(img, [[6, 51], [10, 40], [18, 35], [33, 35], [41, 40], [45, 51]], () => hex('#2f6a4e'));
+  disc(img, 25.5, 22, 10.5, hex('#c9b28f'));
+  fillPolygon(img, [[13, 18], [17, 9], [25.5, 6], [34, 9], [38, 18], [33, 14], [18, 14]], () => hex('#3d3a33'));
+  rect(img, 20, 22, 3, 2, hex('#1a1a1a'));
+  rect(img, 28, 22, 3, 2, hex('#1a1a1a'));
+  rect(img, 22, 28, 7, 1, hex('#6b4f3a'));
+  return img;
+}
+// A rescue ship placeholder: a boxy civilian freighter (tan hull, teal cabin), facing right.
+function rescueFreighter() {
+  const img = new Img(72, 48);
+  rect(img, 10, 14, 44, 20, hex('#b79a6a'));
+  rect(img, 14, 10, 12, 4, hex('#9c8257'));
+  rect(img, 14, 34, 12, 4, hex('#9c8257'));
+  rect(img, 30, 10, 12, 4, hex('#9c8257'));
+  rect(img, 30, 34, 12, 4, hex('#9c8257'));
+  fillPolygon(img, [[54, 16], [66, 20], [66, 28], [54, 32]], () => hex('#c9ad7b'));
+  rect(img, 56, 20, 6, 8, hex('#3fb6a8'));
+  rect(img, 4, 18, 6, 4, hex('#6b6f7a'));
+  rect(img, 4, 26, 6, 4, hex('#6b6f7a'));
+  for (const x of [16, 26, 36, 46]) rect(img, x, 18, 1, 12, hex('#8a744d'));
+  outline(img, hex('#1d1a14'));
+  return img;
+}
+
 // ---------- Backgrounds (tile seamlessly) ----------
 // The two star layers use different, large tile sizes (512 and 768) so their
 // repeats rarely line up and the eye can't spot a grid.
@@ -1792,6 +1822,8 @@ const FILES = {
   'ui/elite-marker.png': () => eliteMarker(56),
   'ui/arrow-elite.png': eliteArrow,
   'ui/arrow-leviathan.png': leviathanArrow,
+  'rescues/portrait-default.png': rescuePortrait,
+  'ships/rescue-freighter.png': rescueFreighter,
   'ships/pdc-cannon.png': pdcCannon,
   ...Object.fromEntries([1, 2, 3, 4].map((n) => [`parts/gun-turret-${n}.png`, () => gunTurret(n)])),
   'projectiles/pdc-shot.png': pdcShot,

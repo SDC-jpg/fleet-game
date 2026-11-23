@@ -41,6 +41,8 @@ import { fitShip, shipArtFingerprint } from './hitArt';
 import { screenEffect } from '../game/screenEffect';
 import { leviathanLayout } from '../game/leviathan';
 import { LeviathanPanel, bossPieceKind, bossPieceSprite, type BossPiece } from './LeviathanPanel';
+import { RescuePanel } from './RescuePanel';
+import { DEFAULT_RESCUE_SHIP_IMAGE, isRescueDesign, loadRescues, rescueDesign, type Rescue, type RescuesFile } from '../game/rescues';
 import type { BossHead } from './bossPreview';
 import type { Glow } from '../engine/glow';
 import { VolumePanel } from './VolumePanel';
@@ -81,9 +83,10 @@ const EMITTER = 'emitter';
 
 const clone = <T,>(x: T): T => JSON.parse(JSON.stringify(x));
 /** Manifest entries changed in ShipArt but not saved yet, by sprite name. */
-type Patch = Record<string, ManifestEntry>;
-/** One undo step: the layouts and the unsaved manifest changes as they were. */
-type Snapshot = { data: ArtLayoutsFile; patch: Patch };
+/** Changed manifest entries (null = remove the entry: a deleted rescue ship's design). */
+type Patch = Record<string, ManifestEntry | null>;
+/** One undo step: the layouts and the unsaved manifest changes as they were (and the rescues, if a step changed them). */
+type Snapshot = { data: ArtLayoutsFile; patch: Patch; rescues?: RescuesFile };
 /** Boss effects listed under Effects too (the Leviathan's beam attack), so they can get a glow and flipbook settings. */
 const BOSS_EFFECTS = [
   'boss.leviathan.charge-ball',
@@ -181,6 +184,12 @@ export function ShipArt() {
   const [selectedHit, setSelectedHit] = useState<number | null>(null);
   const [hover, setHover] = useState<{ x: number; y: number } | null>(null);
   const [history, setHistory] = useState<Snapshot[]>([]);
+  /** The rescues (rescues.json, ShipArt → Rescues), whether they changed since saved, and the rescue whose settings show. */
+  const [rescues, setRescues] = useState<RescuesFile | null>(null);
+  const rescuesRef = useRef(rescues);
+  rescuesRef.current = rescues;
+  const rescuesDirty = useRef(false);
+  const [rescueView, setRescueView] = useState<string | null>(null);
   /** Manifest entries changed here (effect speed, loop...), saved to manifest.json with Save. */
   const [patch, setPatch] = useState<Patch>({});
   const patchRef = useRef(patch);
@@ -245,6 +254,7 @@ export function ShipArt() {
       const [a] = await Promise.all([Assets.load(), screenEffect.loadLive()]);
       const d = await loadArtLayouts(a);
       const f = await loadArtFiles(a, d);
+      setRescues(await loadRescues());
       // The remembered view may name art or a mount that is gone since.
       setSubject((sub) => {
         if (a.has(sub)) return sub;
@@ -348,6 +358,110 @@ export function ShipArt() {
     setPatch(next);
     setDirty(true);
   };
+  /**
+   * Change the rescues and, if given, the layouts and manifest entries together (one undo step):
+   * rescue ships' designs are a manifest entry (its image) and a layout each.
+   */
+  const changeRescues = (fn: (r: RescuesFile) => void, also?: { data?: (d: ArtLayoutsFile) => void; patch?: Patch }) => {
+    const current = rescuesRef.current;
+    const d = dataRef.current;
+    if (!current || !d || !assets || READ_ONLY) return;
+    setHistory((h) => [...h.slice(-99), { data: d, patch: patchRef.current, rescues: current }]);
+    const next = clone(current);
+    fn(next);
+    setRescues(next);
+    rescuesDirty.current = true;
+    if (also?.data) {
+      const nd = clone(d);
+      also.data(nd);
+      setData(nd);
+    }
+    if (also?.patch) {
+      const np = { ...patchRef.current, ...also.patch };
+      for (const [name, entry] of Object.entries(also.patch)) if (entry) assets.setEntry(name, entry).then(() => setArtVersion((v) => v + 1));
+      setPatch(np);
+    }
+    setDirty(true);
+  };
+  /** The next free design name for a rescue's ship. */
+  const nextDesign = (r: RescuesFile, rescueId: string) => {
+    let n = 1;
+    while (assets?.has(rescueDesign(rescueId, n)) || patchRef.current[rescueDesign(rescueId, n)] || r.rescues.some((x) => x.ships.some((sh) => sh.design === rescueDesign(rescueId, n)))) n++;
+    return rescueDesign(rescueId, n);
+  };
+  /** A new ship design for a rescue: its manifest entry and layout, from the default freighter or a copy of `source`. */
+  const makeDesign = (source: string | null) => {
+    const entry: ManifestEntry = source ? { ...(patchRef.current[source] ?? assets!.entryOf(source) ?? { file: DEFAULT_RESCUE_SHIP_IMAGE }) } : { file: DEFAULT_RESCUE_SHIP_IMAGE };
+    const layout = source && dataRef.current?.ships[source] ? clone(dataRef.current.ships[source]) : emptyLayout();
+    return { entry, layout };
+  };
+  const addRescueShip = (rescueId: string, source: string | null, tier?: number, offset?: { x: number; y: number }) => {
+    const r = rescuesRef.current;
+    if (!r) return;
+    const name = nextDesign(r, rescueId);
+    const { entry, layout: l } = makeDesign(source);
+    changeRescues(
+      (f) => {
+        const res = f.rescues.find((x) => x.id === rescueId);
+        if (!res) return;
+        const last = res.ships[res.ships.length - 1];
+        res.ships.push({ design: name, tier: tier ?? last?.tier ?? 3, x: offset?.x ?? (last ? last.x - 40 : 0), y: offset?.y ?? (last ? last.y + 30 : 0) });
+      },
+      { data: (d) => (d.ships[name] = l), patch: { [name]: entry } },
+    );
+    pickSubject(name);
+    setRescueView(rescueId);
+  };
+  const removeRescueShip = (rescueId: string, index: number) => {
+    const res = rescuesRef.current?.rescues.find((x) => x.id === rescueId);
+    const ship = res?.ships[index];
+    if (!ship) return;
+    changeRescues((f) => f.rescues.find((x) => x.id === rescueId)!.ships.splice(index, 1), { data: (d) => delete d.ships[ship.design], patch: { [ship.design]: null } });
+  };
+  /** A new rescue (asks for its ship/fleet name; its id is made from it), with one default freighter. */
+  const newRescue = (copyOf?: Rescue) => {
+    const r = rescuesRef.current;
+    if (!r) return;
+    const name = copyOf ? `${copyOf.name} copy` : window.prompt('Name of the ship or fleet to rescue:')?.trim();
+    if (!name) return;
+    const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 20) || 'rescue';
+    let id = slug;
+    for (let n = 2; r.rescues.some((x) => x.id === id); n++) id = `${slug}-${n}`;
+    // Its ships: copies of the original's, or one default freighter.
+    const ships = (copyOf?.ships ?? [{ design: '', tier: 3, x: 0, y: 0 }]).map((sh, i) => ({ ...sh, design: rescueDesign(id, i + 1), source: copyOf ? sh.design : null }));
+    const made = ships.map((sh) => ({ name: sh.design, ...makeDesign(sh.source) }));
+    changeRescues(
+      (f) =>
+        f.rescues.push(
+          copyOf
+            ? { ...clone(copyOf), id, name, ships: ships.map(({ design, tier, x, y }) => ({ design, tier, x, y })) }
+            : {
+                id,
+                commander: 'Captain',
+                portrait: 'rescues/portrait-default.png',
+                name,
+                category: f.categories[0] ?? 'Merchant freighter',
+                lines: { intro: [], help: [], critical: [], thanks: [] },
+                useDefaultLines: true,
+                ships: ships.map(({ design, tier, x, y }) => ({ design, tier, x, y })),
+              },
+        ),
+      { data: (d) => made.forEach((m) => (d.ships[m.name] = m.layout)), patch: Object.fromEntries(made.map((m) => [m.name, m.entry])) },
+    );
+    pickSubject(ships[0].design);
+    setRescueView(id);
+    setOpen((o) => ({ ...o, rescues: true }));
+  };
+  const deleteRescue = (rescueId: string) => {
+    const res = rescuesRef.current?.rescues.find((x) => x.id === rescueId);
+    if (!res) return;
+    changeRescues((f) => (f.rescues = f.rescues.filter((x) => x.id !== rescueId)), {
+      data: (d) => res.ships.forEach((sh) => delete d.ships[sh.design]),
+      patch: Object.fromEntries(res.ships.map((sh) => [sh.design, null])),
+    });
+    pickSubject('ship.fighter');
+  };
+
   /** When the volume sliders last changed (quick changes = one undo step). */
   const lastVolumeEdit = useRef(0);
   /** When the glow was last changed: changes in quick succession (a slider drag) make one undo step. */
@@ -420,6 +534,10 @@ export function ShipArt() {
       }
       setData(back.data);
       setPatch(back.patch);
+      if (back.rescues) {
+        setRescues(back.rescues);
+        rescuesDirty.current = true;
+      }
       setDirty(true);
       return h.slice(0, -1);
     });
@@ -439,6 +557,12 @@ export function ShipArt() {
         if (!m.ok) throw new Error(await m.text());
         Object.assign(baselineRef.current, changed);
         setPatch({});
+      }
+      // Rescues go into rescues.json.
+      if (rescuesDirty.current && rescuesRef.current) {
+        const r = await fetch('/__shipart/rescues', { method: 'POST', body: JSON.stringify(rescuesRef.current) });
+        if (!r.ok) throw new Error(await r.text());
+        rescuesDirty.current = false;
       }
       setDirty(false);
       setStatus(`Saved ${new Date().toLocaleTimeString()}`);
@@ -854,6 +978,7 @@ export function ShipArt() {
   };
   const point = selectedPoint ? (layout.points?.[selectedPoint] ?? { x: 0, y: 0 }) : null;
   const pickSubject = (s: string) => {
+    setRescueView(null);
     setSubject(s);
     setEffectBase(null);
     setBoss(null);
@@ -863,6 +988,8 @@ export function ShipArt() {
   const shownBoss = effect || soundBase ? null : boss;
   /** Something other than the subject is shown (an effect, a boss or a sound). */
   const other = !!effect || !!shownBoss || !!soundBase;
+  /** The rescue whose settings show (in the purple panel's place), if any. */
+  const shownRescue = rescueView ? rescues?.rescues.find((r) => r.id === rescueView) : undefined;
   const stateLabel = (s: string) => kind.states.find((k) => k.id === s)?.label ?? label(s);
 
   /** One list of sprites in the rollout menu. */
@@ -1080,10 +1207,10 @@ export function ShipArt() {
         {open.ships && (
           <div className="sa-rollout-body">
             {/* Player ships, enemy ships and each enemy variant have their own art (none are recoloured). */}
-            {[...new Set(spritesOf(SHIP_KIND).map(shipGroup))].sort((a, b) => (a === 'Player' ? -1 : b === 'Player' ? 1 : a.localeCompare(b))).map((g) => (
+            {[...new Set(spritesOf(SHIP_KIND).filter((sp) => !isRescueDesign(sp)).map(shipGroup))].sort((a, b) => (a === 'Player' ? -1 : b === 'Player' ? 1 : a.localeCompare(b))).map((g) => (
               <div key={g}>
                 <div className="sa-rollout-group">{g}</div>
-                {subjectList(spritesOf(SHIP_KIND).filter((s) => shipGroup(s) === g))}
+                {subjectList(spritesOf(SHIP_KIND).filter((s) => shipGroup(s) === g && !isRescueDesign(s)))}
               </div>
             ))}
           </div>
@@ -1143,6 +1270,40 @@ export function ShipArt() {
                 Leviathan
               </button>
             )}
+          </div>
+        )}
+
+        <button className="sa-rollout" onClick={() => setOpen({ ...open, rescues: !open.rescues })}>
+          {open.rescues ? '▾' : '▸'} Rescues
+        </button>
+        {open.rescues && rescues && (
+          <div className="sa-rollout-body">
+            {!READ_ONLY && (
+              <button className="sa-ship" onClick={() => newRescue()}>
+                + New rescue
+              </button>
+            )}
+            {rescues.rescues
+              .filter((r) => matchesFilter(`${r.name} ${r.commander} ${r.id}`))
+              .map((r) => (
+                <div key={r.id} className="sa-rescue-group">
+                  <button
+                    className={'sa-ship' + (!other && rescueView === r.id ? ' on' : '')}
+                    onClick={() => {
+                      pickSubject(r.ships[0]?.design ?? subject);
+                      setRescueView(r.id);
+                    }}
+                    title={`${r.commander} · ${r.category}`}
+                  >
+                    {r.name}
+                  </button>
+                  {r.ships.map((sh, i) => (
+                    <button key={sh.design} className={'sa-ship sa-rescue-sub' + (!other && subject === sh.design && rescueView !== r.id ? ' on' : '')} onClick={() => pickSubject(sh.design)}>
+                      ship #{i + 1} · T{sh.tier}
+                    </button>
+                  ))}
+                </div>
+              ))}
           </div>
         )}
 
@@ -1268,7 +1429,29 @@ export function ShipArt() {
       {soundBase && lab && (
         <SoundPanel lab={lab} base={soundBase} tier={soundTier} onTier={pickSoundTier} onPlay={() => setSoundPlay((p) => p + 1)} canWrite={!READ_ONLY} />
       )}
-      {assets && data && !other && (
+      {assets && data && !other && shownRescue && rescues && (
+        <RescuePanel
+          key={shownRescue.id}
+          file={rescues}
+          rescue={shownRescue}
+          portraits={files.filter((f) => f.startsWith('rescues/'))}
+          shipDesigns={spritesOf(SHIP_KIND)}
+          subject={subject}
+          readOnly={READ_ONLY}
+          onChange={(fn) => changeRescues((f) => fn(f.rescues.find((x) => x.id === shownRescue.id)!))}
+          onChangeFile={(fn) => changeRescues(fn)}
+          onEditShip={(design) => pickSubject(design)}
+          onAddShip={(source) => addRescueShip(shownRescue.id, source)}
+          onDuplicateShip={(i) => {
+            const sh = shownRescue.ships[i];
+            addRescueShip(shownRescue.id, sh.design, sh.tier, { x: sh.x, y: sh.y + 30 });
+          }}
+          onRemoveShip={(i) => removeRescueShip(shownRescue.id, i)}
+          onDuplicate={() => newRescue(shownRescue)}
+          onDelete={() => deleteRescue(shownRescue.id)}
+        />
+      )}
+      {assets && data && !other && !shownRescue && (
         <VfxPanel
           assets={assets}
           data={data}

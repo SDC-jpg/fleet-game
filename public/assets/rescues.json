@@ -1,0 +1,59 @@
+{
+  "_readme": "Rescues for distress beacons (docs/RESCUES.md). Edited in ShipArt → Rescues and saved there. Each ship's design is a manifest sprite \"ship.rescue-<rescue>-<n>\" with its layout in art.json.",
+  "categories": [
+    "Merchant freighter",
+    "Mercenary fleet",
+    "Diplomatic ship"
+  ],
+  "defaultLines": {
+    "intro": [
+      "This is a distress call! Anyone out there?",
+      "Mayday, mayday! We're under attack!"
+    ],
+    "help": [
+      "Help!",
+      "We need help over here!",
+      "They're all over us!"
+    ],
+    "critical": [
+      "Hull breach! We can't take much more!",
+      "We're going down!"
+    ],
+    "thanks": [
+      "Thank you! We owe you one.",
+      "We made it! Thanks, Commander."
+    ]
+  },
+  "rescues": [
+    {
+      "id": "keel",
+      "commander": "Admiral Keel",
+      "portrait": "rescues/portrait-default.png",
+      "name": "The Lady of the Stars",
+      "category": "Merchant freighter",
+      "lines": {
+        "intro": [
+          "This is Admiral Keel of the Lady of the Stars. Pirates on our tail!"
+        ],
+        "help": [
+          "Keep them off my cargo!"
+        ],
+        "critical": [
+          "Shields gone! Lady, hold together!"
+        ],
+        "thanks": [
+          "The Lady and her crew thank you. Call on us anytime."
+        ]
+      },
+      "useDefaultLines": true,
+      "ships": [
+        {
+          "design": "ship.rescue-keel-1",
+          "tier": 3,
+          "x": 0,
+          "y": 0
+        }
+      ]
+    }
+  ]
+}

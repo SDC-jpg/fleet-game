@@ -10,6 +10,7 @@
 //   POST /__shipart/folder-frames?name=vfx.x&path=…  every PNG in a folder of the project (a
 //                          Windows path, or one from the project or the art folder) as frames:
 //                          used where they are if inside public/assets, else copied like a zip
+//   POST /__shipart/rescues  writes public/assets/rescues.json (ShipArt → Rescues)
 //   POST /__shipart/screen-effect  writes the screen effect preset designated as the live
 //                          default to public/assets/screen-effect.json (game/screenEffect.ts)
 //   POST /__shipart/sound?name=sfx.x&ext=wav  writes a replacement sound into public/assets/sfx/
@@ -79,18 +80,28 @@ function patchManifest(assetsDir: string, sprites: Record<string, Record<string,
 }
 
 /** The same for entries of any section ("sprites", "sounds"): each entry's line is found within its section. */
-function patchManifestSection(assetsDir: string, section: string, entries: Record<string, Record<string, unknown>>) {
+function patchManifestSection(assetsDir: string, section: string, entries: Record<string, Record<string, unknown> | null>) {
   const path = join(assetsDir, 'manifest.json');
   let text = readFileSync(path, 'utf8');
   // Entries are looked for after the section's own heading.
   const from = text.indexOf(`"${section}":`);
   if (from < 0) throw new Error(`no "${section}" section in manifest.json`);
-  for (const [name, entry] of Object.entries(entries)) {
+  for (const [name, entry] of Object.entries(entries) as [string, Record<string, unknown> | null][]) {
     const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     const line = new RegExp(`^(\\s*"${escaped}":\\s*)\\{.*\\}(,?)\\s*$`, 'm');
     const rest = text.slice(from);
-    if (!line.test(rest)) throw new Error(`no entry named ${name} in manifest.json`);
-    text = text.slice(0, from) + rest.replace(line, (_m, start: string, comma: string) => `${start}${entryLine(entry)}${comma}`);
+    const found = line.test(rest);
+    if (entry === null) {
+      // Removed (a deleted rescue ship): drop its line, keeping the commas right.
+      if (!found) continue;
+      text = text.slice(0, from) + rest.replace(new RegExp(`^\\s*"${escaped}":\\s*\\{.*\\},?\\s*\\n`, 'm'), '');
+      text = text.replace(/,(\s*\n\s*\})/g, '$1');
+    } else if (found) text = text.slice(0, from) + rest.replace(line, (_m, start: string, comma: string) => `${start}${entryLine(entry)}${comma}`);
+    else {
+      // New (a new rescue ship's design): added at the start of the section.
+      const open = text.indexOf('{', from) + 1;
+      text = `${text.slice(0, open)}\n    "${name}": ${entryLine(entry)},${text.slice(open)}`;
+    }
   }
   JSON.parse(text); // never write a broken file
   writeFileSync(path, text);
@@ -274,6 +285,29 @@ export function shipArtPlugin(): Plugin {
           } catch (e) {
             res.statusCode = 400;
             res.end(JSON.stringify({ error: (e as Error).message }));
+          }
+        });
+      });
+      server.middlewares.use('/__shipart/rescues', (req, res) => {
+        if (req.method !== 'POST') {
+          res.statusCode = 405;
+          res.end('POST only');
+          return;
+        }
+        let body = '';
+        req.on('data', (chunk) => {
+          body += chunk;
+          if (body.length > 2_000_000) req.destroy();
+        });
+        req.on('end', () => {
+          try {
+            const data = JSON.parse(body);
+            if (!Array.isArray(data?.rescues)) throw new Error('no rescues');
+            writeFileSync(join(assetsDir, 'rescues.json'), JSON.stringify(data, null, 2) + '\n');
+            res.end('saved');
+          } catch (e) {
+            res.statusCode = 400;
+            res.end(`Not saved: ${(e as Error).message}`);
           }
         });
       });

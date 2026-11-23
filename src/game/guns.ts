@@ -33,7 +33,9 @@ export interface GunSpec {
  * A ship's art name before its tier: enemy ships (and each enemy variant) have their
  * own art. A hijacked ship keeps the art (and guns) of the side it came from.
  */
-export function shipArtBase(s: Pick<Ship, 'type' | 'team' | 'hijackedFrom' | 'variant'>) {
+export function shipArtBase(s: Pick<Ship, 'type' | 'team' | 'hijackedFrom' | 'variant'> & { design?: string }) {
+  // A ship with its own design (a rescue's ship, docs/RESCUES.md) uses it whatever its side.
+  if (s.design) return s.design;
   const sprites = SHIP_TYPES[s.type].sprites;
   if ((s.hijackedFrom ?? s.team) !== 'enemy') return sprites.ship;
   return s.variant ? sprites.enemyVariants[s.variant] : sprites.enemyShip;
@@ -47,7 +49,8 @@ export function artWeapon(artBase: string): WeaponType {
 }
 
 /** "ship.fighter" at tier 3 → "ship.fighter.t3" (tier 1 has no suffix). */
-export const tierName = (base: string, tier: number) => (tier === 1 ? base : `${base}.t${tier}`);
+/** A design's art name at a tier ("ship.fighter.t3"); a rescue ship's own design has no tier versions. */
+export const tierName = (base: string, tier: number) => (tier === 1 || base.startsWith('ship.rescue-') ? base : `${base}.t${tier}`);
 
 /** The standard guns for a tier (used when a ship has no guns placed): 1 at tier 1, 2 side by side above. */
 export function defaultGuns(type: ShipTypeId, tier: number, weapon: WeaponType = 'ballistic'): Gun[] {
@@ -117,7 +120,7 @@ export function gunLayout(type: ShipTypeId, artBase: string, tier: number): Gun[
 }
 
 /** A ship's guns (worked out once per design and tier). */
-export function gunsOf(s: Pick<Ship, 'type' | 'team' | 'hijackedFrom' | 'tier' | 'variant'>): GunSpec[] {
+export function gunsOf(s: Pick<Ship, 'type' | 'team' | 'hijackedFrom' | 'tier' | 'variant'> & { design?: string }): GunSpec[] {
   const base = shipArtBase(s);
   const key = `${s.type}|${base}|${s.tier}`;
   let specs = cache.get(key);

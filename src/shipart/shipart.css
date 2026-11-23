@@ -564,3 +564,70 @@
   flex: 1;
   min-width: 0;
 }
+
+/* ---------- Rescues (RescuePanel.tsx, docs/RESCUES.md) ---------- */
+.sa-rescue-group {
+  display: flex;
+  flex-direction: column;
+}
+.shipart button.sa-rescue-sub {
+  padding-left: 18px;
+  opacity: 0.85;
+}
+.sa-rescue .sa-field {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.sa-rescue .sa-field > span {
+  flex: none;
+  width: 78px;
+  opacity: 0.8;
+}
+.sa-rescue .sa-field input,
+.sa-rescue .sa-field select {
+  flex: 1;
+  min-width: 0;
+  padding: 2px 4px;
+  background: #141a33;
+  border: 1px solid #2c3a66;
+}
+.sa-portrait-row {
+  align-items: flex-end;
+  gap: 10px;
+}
+.sa-portrait {
+  image-rendering: pixelated;
+  border: 1px solid #7fe07f;
+  background: #0b1210;
+}
+.sa-lines-block {
+  margin: 4px 0;
+}
+.sa-lines-label {
+  font-size: 11px;
+  opacity: 0.75;
+  margin-bottom: 2px;
+}
+.shipart textarea.sa-lines {
+  width: 100%;
+  box-sizing: border-box;
+  font: inherit;
+  font-size: 11px;
+  color: inherit;
+  background: #141a33;
+  border: 1px solid #2c3a66;
+  resize: vertical;
+}
+.sa-rescue-ship {
+  margin: 4px 0;
+  padding: 4px 6px;
+  border: 1px solid #2c3a66;
+  background: rgba(20, 24, 44, 0.6);
+}
+.sa-rescue-ship.on {
+  border-color: #9fd3ff;
+}
+.sa-rescue-ship input[type='number'] {
+  width: 46px;
+}
