@@ -161,8 +161,15 @@ export function applyCard(state: GameState, card: Card, force = false, at?: numb
   addSound(state, 'sfx.card', { x: 0, y: 0 }, 1, 1, true);
 }
 
-/** Most cards you can hold (CONFIG.cards.capacity); the test keys may go past it. */
+/**
+ * Held cards (the level-up screen, the user's design 2026-11-22): skills sit in their own reserved
+ * places (CONFIG.cards.maxWeapons / maxDefences / maxPassives); enhancements (upgrades and fleet
+ * bonuses) have CONFIG.cards.capacity places of their own. Repairs works at once and isn't held.
+ */
+export const isEnhancement = (card: Card) => card.kind !== 'skill' && card.kind !== 'repair';
+/** Most enhancement cards you can hold (CONFIG.cards.capacity); the test keys may go past it. */
 export const heldCapacity = () => CONFIG.cards.capacity;
+const enhancementsHeld = (state: GameState) => state.cardsTaken.filter(isEnhancement).length;
 
 /** Take a held card's effect away (it's being destroyed). */
 function unapplyCard(state: GameState, card: Card) {
@@ -187,24 +194,6 @@ function unapplyCard(state: GameState, card: Card) {
   else if (card.kind === 'fireRate') state.cardBonus.fireRate -= C.fireRateBonus;
 }
 
-/**
- * Destroy held card `index` (the discard pile): its effect goes. A skill's card takes its own
- * (unique) upgrade cards with it, since they'd do nothing without it.
- */
-export function discardHeld(state: GameState, index: number) {
-  const held = state.cardsTaken;
-  const card = held[index];
-  if (!card) return;
-  held.splice(index, 1);
-  unapplyCard(state, card);
-  if (card.kind === 'skill')
-    for (let j = held.length - 1; j >= 0; j--) {
-      const c = held[j];
-      if (c.kind === 'rank' && c.skill === card.skill) held.splice(j, 1);
-    }
-  updateBonuses(state);
-}
-
 /** The held cards a card would push out: the skill it replaces on a full side (with its own upgrades). */
 function displacedBy(state: GameState, card: Card): number[] {
   const old = replacedBy(state, card);
@@ -213,36 +202,79 @@ function displacedBy(state: GameState, card: Card): number[] {
 }
 
 /**
- * Can offered card `index` be taken now: into held slot `slot` (it replaces what's there), or
- * anywhere if there's room. Repairs always can (it isn't held).
+ * Can offered card `index` be taken now? Skills always can (they have their own places; a full
+ * weapon or defence place swaps). Enhancements need a free enhancement place, or `slot` (a held
+ * enhancement's index in state.cardsTaken) to swap with.
  */
 export function canTake(state: GameState, index: number, slot?: number) {
   const card = state.cards?.[index];
   if (!card) return false;
-  if (card.kind === 'repair') return true;
-  const freed = new Set(displacedBy(state, card));
-  if (slot !== undefined && state.cardsTaken[slot]) freed.add(slot);
-  return state.cardsTaken.length - freed.size < heldCapacity();
+  if (!isEnhancement(card)) return true;
+  const target = slot !== undefined ? state.cardsTaken[slot] : undefined;
+  return enhancementsHeld(state) - (target && isEnhancement(target) ? 1 : 0) < heldCapacity();
 }
 
 /**
- * Take offered card `index` (one per level-up): into held slot `slot` (the card there goes to the
- * discard pile) or the first free place. A new weapon or defence on a full side sends the one it
- * replaces to the discard pile. Returns false if there's no room (the screen says how to make some).
+ * Move held card `index` to the discard pile (state.discardPile). It isn't destroyed yet: it can
+ * be taken back until a card is taken or skipped (then the whole pile is destroyed).
+ */
+export function stageDiscard(state: GameState, index: number) {
+  const card = state.cardsTaken[index];
+  if (!card) return;
+  state.cardsTaken.splice(index, 1);
+  (state.discardPile ??= []).push(card);
+}
+
+/** Can card `pileIndex` of the discard pile go back to your cards (is its place free)? */
+export function canRestore(state: GameState, pileIndex: number) {
+  const card = state.discardPile?.[pileIndex];
+  if (!card) return false;
+  if (isEnhancement(card)) return enhancementsHeld(state) < heldCapacity();
+  if (card.kind !== 'skill') return false;
+  const side = SKILLS[card.skill].side;
+  const C = CONFIG.cards;
+  const max = side === 'left' ? C.maxWeapons : side === 'right' ? C.maxDefences : C.maxPassives;
+  return state.cardsTaken.filter((c) => c.kind === 'skill' && SKILLS[c.skill].side === side).length < max;
+}
+
+/** Take card `pileIndex` back from the discard pile (if its place is free). */
+export function restoreDiscard(state: GameState, pileIndex: number) {
+  if (!canRestore(state, pileIndex)) return false;
+  const [card] = state.discardPile.splice(pileIndex, 1);
+  state.cardsTaken.push(card);
+  return true;
+}
+
+/** The level-up choice is done: destroy everything in the discard pile (their effects go). */
+function destroyPile(state: GameState) {
+  const pile = state.discardPile ?? [];
+  state.discardPile = [];
+  for (const card of pile) {
+    unapplyCard(state, card);
+    // A skill's own (unique) upgrade cards go with it.
+    if (card.kind === 'skill')
+      for (let j = state.cardsTaken.length - 1; j >= 0; j--) {
+        const c = state.cardsTaken[j];
+        if (c.kind === 'rank' && c.skill === card.skill) state.cardsTaken.splice(j, 1);
+      }
+  }
+  if (pile.length) updateBonuses(state);
+}
+
+/**
+ * Take offered card `index` (one per level-up). An enhancement goes into a free place, or swaps
+ * with held enhancement `slot` (its index in state.cardsTaken; that card goes to the discard
+ * pile). A new weapon or defence on a full side sends the one it replaces to the pile. Then the
+ * pile is destroyed and the next level-up's cards come. False if there's no room.
  */
 export function takeCard(state: GameState, index: number, slot?: number): boolean {
   const card = state.cards?.[index];
   if (!card || !canTake(state, index, slot)) return false;
-  // Which held cards go: the one in the chosen slot, and the skill this replaces (with its upgrades).
-  const target = slot !== undefined ? state.cardsTaken[slot] : undefined;
-  const gone = new Set<Card>(displacedBy(state, card).map((i) => state.cardsTaken[i]));
-  if (target) gone.add(target);
-  // Where it goes: the chosen slot's place (counted after the others leave).
-  const at = target ? state.cardsTaken.filter((c, i) => i < slot! && !gone.has(c)).length : undefined;
-  for (const c of gone) {
-    const i = state.cardsTaken.indexOf(c);
-    if (i >= 0) discardHeld(state, i);
-  }
+  const target = slot !== undefined && isEnhancement(card) ? state.cardsTaken[slot] : undefined;
+  const swap = target && isEnhancement(target) ? target : undefined;
+  const at = swap ? state.cardsTaken.indexOf(swap) : undefined;
+  if (swap) stageDiscard(state, state.cardsTaken.indexOf(swap));
+  for (const c of displacedBy(state, card).map((i) => state.cardsTaken[i])) stageDiscard(state, state.cardsTaken.indexOf(c));
   // A skill replaced that had no card (older runs, test keys): destroy it all the same.
   const old = replacedBy(state, card);
   if (old) unapplyCard(state, { kind: 'skill', skill: old.id });
@@ -251,14 +283,15 @@ export function takeCard(state: GameState, index: number, slot?: number): boolea
   return true;
 }
 
-/** Skip: take nothing this level-up (the same as sending the card you'd pick to the discard pile). */
+/** Skip: take nothing this level-up (the discard pile is destroyed all the same). */
 export function skipCards(state: GameState) {
   if (!state.cards) return;
   nextCards(state);
 }
 
-/** This level-up is done: the next one's cards, if more are waiting. */
+/** This level-up is done: the discard pile is destroyed, and the next level-up's cards come, if any. */
 function nextCards(state: GameState) {
+  destroyPile(state);
   state.confirmCard = null;
   state.pendingLevels--;
   state.cards = state.pendingLevels > 0 ? drawCards(state) : null;

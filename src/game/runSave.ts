@@ -78,7 +78,8 @@ export function saveRun(state: GameState) {
     skills: state.skills.map((sk) => ({ ...sk, mods: { ...sk.mods } })),
     setAside: state.setAside.map((sk) => ({ ...sk, mods: { ...sk.mods } })),
     activeWeapon: state.activeWeapon,
-    cardsTaken: state.cardsTaken.map((c) => ({ ...c })),
+    // (Cards on the discard pile aren't destroyed until the level-up choice is made: still held.)
+    cardsTaken: [...state.cardsTaken, ...(state.discardPile ?? [])].map((c) => ({ ...c })),
     groupCards: { ...state.groupMods.cards },
     groupRanks: { ...state.groupMods.ranks },
     rerolls: state.rerolls,

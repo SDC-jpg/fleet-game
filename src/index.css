@@ -2199,3 +2199,113 @@ body.crt-hud {
   font-size: 12px;
   color: #ffd34a;
 }
+
+/* ---------- Level-up screen v2: skill places, enhancements, the discard pile (2026-11-22) ---------- */
+.held-area {
+  display: flex;
+  align-items: stretch;
+  gap: 14px;
+  margin-bottom: 10px;
+}
+.held-rows {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+.held-rows .held-label {
+  align-self: flex-start;
+}
+/* A skill place's name under it (Weapon, Defence, Passive). */
+.place-label {
+  font-size: 10px;
+  color: #6f7894;
+}
+.skill-place.left .place-label { color: #ffb070; }
+.skill-place.right .place-label { color: #9fd3ff; }
+/* Empty places: a thin grey outline (skill places say which). */
+.held-empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 10px;
+  color: #4a5068;
+}
+/* An enhancement you can swap the chosen card with. */
+.held-card-wrap.swappable .card {
+  outline: 2px dashed #ffd34a;
+  outline-offset: 2px;
+  cursor: pointer;
+}
+/* The pile: as tall as both rows; the cards in it overlap like a pile. */
+.held-area .discard-pile {
+  width: 130px;
+  height: auto;
+  margin-left: 0;
+  justify-content: flex-start;
+}
+.discard-pile .held-key {
+  position: static;
+  margin-top: auto;
+}
+.pile-cards {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  padding: 2px 0 6px 24px;
+}
+.pile-card {
+  margin-left: -24px;
+  margin-bottom: -60px;
+  touch-action: none;
+  cursor: grab;
+}
+.pile-card .card.held-card {
+  width: 64px;
+  height: 88px;
+  opacity: 0.85;
+}
+.pile-card.stuck .card {
+  filter: grayscale(0.6);
+}
+.pile-card:hover {
+  position: relative;
+  z-index: 50 !important;
+}
+@media (max-height: 600px) {
+  .held-area { gap: 8px; margin-bottom: 4px; }
+  .held-area .discard-pile { width: 96px; }
+  .pile-card .card.held-card { width: 44px; height: 60px; }
+  .pile-card { margin-left: -18px; margin-bottom: -40px; }
+}
+/* Phones held sideways: both rows and the offers fit on one screen. */
+@media (max-height: 600px) {
+  .card-screen { background: rgba(4, 6, 14, 0.88); }
+  .card-screen .card-help { font-size: 10px; margin: 0 12px 2px; }
+  .held-rows { gap: 2px; }
+  .held-rows .held-label { font-size: 10px; }
+  .card.held-card, .held-empty { width: 50px; height: 58px; padding: 3px; }
+  .card.held-card .sprite-icon { width: 22px !important; height: 22px !important; }
+  .card.held-card .title { font-size: 8px; line-height: 1.1; }
+  .card.held-card .rarity, .card.held-card .label { display: none; }
+  .place-label, .held-key { font-size: 8px; }
+  .held-cards { gap: 4px; }
+  .held-area .discard-pile { width: 84px; padding: 3px; }
+  .discard-icon { width: 16px; height: 14px; }
+  .discard-text { font-size: 7px; }
+  .discard-text b { font-size: 10px; }
+  .card-screen .cards .card { width: 170px; padding: 5px 8px; gap: 2px; }
+  .card-screen .cards .card .sprite-icon { width: 28px !important; height: 28px !important; }
+  .card-screen .cards .card .text { font-size: 10px; }
+  .card-screen .cards .card .label { font-size: 8px; }
+  .card-screen button.card-banish, .card-screen button.card-reroll, .card-screen button.card-skip { padding: 2px 10px; }
+  .card-tools { margin-top: 3px; }
+  .card-note { margin: 0 0 3px; font-size: 11px; padding: 2px 8px; }
+}
+@media (max-height: 600px) {
+  .card-screen h1 { font-size: 15px; line-height: 1.1; }
+  .card-screen .card-help { font-size: 9px; line-height: 1.25; }
+  .card.held-card, .held-empty { height: 50px; }
+  .card-screen .card-slot { gap: 2px; }
+  .card-screen .cards .card .title { font-size: 13px; }
+}

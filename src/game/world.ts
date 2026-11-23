@@ -489,6 +489,8 @@ export interface GameState {
   setAside: OwnedSkill[];
   /** Every level-up card taken this run, in order (the pause screen's Cards tab). */
   cardsTaken: Card[];
+  /** Level-up screen: held cards moved to the discard pile, still in effect; they can be taken back until a card is taken or skipped, then they're destroyed. */
+  discardPile: Card[];
   /** Rerolls and banishes left this run (level-up screen). */
   rerolls: number;
   banishes: number;
@@ -692,6 +694,7 @@ export function createGame(effectDuration: (sprite: string, tier: number) => num
     skills: [],
     setAside: [],
     cardsTaken: [],
+    discardPile: [],
     rerolls: CONFIG.cards.rerollsPerRun,
     banishes: CONFIG.cards.banishesPerRun,
     banished: [],

@@ -20,7 +20,7 @@ import { beamOrigin, setLeviathanLayout } from './leviathan';
 import { startBossIntro, updateBossIntro } from './leviathanIntro';
 import { CONFIG, ITEM_STATS, RARITIES, SHIP_TYPES, SKILLS, type FormationMode, type ItemStat, type Rarity, type SkillId } from './config';
 import { xpToNextLevel } from './curves';
-import { applyCard, banishCard, canTake, describeCard, describeHeld, discardHeld, gainXp, heldCapacity, ownedCards, rerollCards, skipCards, takeCard, testGiveAllSkills, type CardFamily, type CardInfo } from './progress';
+import { applyCard, banishCard, canRestore, canTake, describeCard, describeHeld, gainXp, heldCapacity, isEnhancement, ownedCards, rerollCards, restoreDiscard, skipCards, stageDiscard, takeCard, testGiveAllSkills, type CardFamily, type CardInfo } from './progress';
 import { clearEquipment, loadEquipment, saveEquipment } from './save';
 import { recordRun, swapLastGraph, type RunRecord } from './runLog';
 import { addRunToLifetime, clearLifetime } from './lifetime';
@@ -147,10 +147,19 @@ export interface HudInfo {
   /** Level-up cards on offer (the game is paused meanwhile), or null. */
   cards: CardInfo[] | null;
   /** Asking before a card replaces one of your skills: which card, the new skill, the one it replaces and its rank. */
-  /** Your held cards (up to `capacity`), as shown above the level-up cards; and whether each offered card fits without choosing a card to replace. */
-  held: CardInfo[];
+  /**
+   * Level-up screen: your held cards (each with its index in the held list): skills in their
+   * reserved places (by side), enhancements in their `capacity` places; the discard pile (and
+   * whether each can go back); whether each offered card fits without choosing one to swap.
+   */
+  heldSkills: (CardInfo & { index: number; side: 'left' | 'right' | 'passive' })[];
+  heldEnhancements: (CardInfo & { index: number })[];
+  pile: (CardInfo & { restorable: boolean })[];
   capacity: number;
+  slotLimits: { left: number; right: number; passive: number };
   canTake: boolean[];
+  /** Whether each offered card is an enhancement (it needs one of the `capacity` places). */
+  offerIsEnhancement: boolean[];
   /** Your equipment (only sent while paused, for the equipment screen). */
   equipment: EquipmentInfo | null;
   /** Your cards this run, grouped (only sent while paused, for the Cards tab). */
@@ -719,11 +728,19 @@ export class Game {
     this.sendHud();
   }
 
-  /** Level-up screen: destroy held card `index` (the discard pile). */
-  discardHeld(index: number) {
-    discardHeld(this.state, index);
+  /** Level-up screen: move held card `index` (in state.cardsTaken) to the discard pile (destroyed once the choice is made). */
+  stageDiscard(index: number) {
+    stageDiscard(this.state, index);
     this.needsDraw = true;
     this.sendHud();
+  }
+
+  /** Level-up screen: take card `pileIndex` back from the discard pile, if its place is free. */
+  restoreDiscard(pileIndex: number) {
+    const ok = restoreDiscard(this.state, pileIndex);
+    this.needsDraw = true;
+    this.sendHud();
+    return ok;
   }
 
   /** Level-up screen: deal new cards (once per run). */
@@ -1380,9 +1397,15 @@ export class Game {
         bonuses: skillBonusLines(st, sk),
       })),
       cards: st.cards ? st.cards.map((c) => describeCard(c, st)) : null,
-      held: st.cards ? st.cardsTaken.map((c) => describeHeld(c, st)) : [],
+      heldSkills: st.cards
+        ? st.cardsTaken.flatMap((c, index) => (c.kind === 'skill' ? [{ ...describeHeld(c, st), index, side: SKILLS[c.skill].side }] : []))
+        : [],
+      heldEnhancements: st.cards ? st.cardsTaken.flatMap((c, index) => (isEnhancement(c) ? [{ ...describeHeld(c, st), index }] : [])) : [],
+      pile: st.cards ? (st.discardPile ?? []).map((c, k) => ({ ...describeHeld(c, st), restorable: canRestore(st, k) })) : [],
       capacity: heldCapacity(),
+      slotLimits: { left: CONFIG.cards.maxWeapons, right: CONFIG.cards.maxDefences, passive: CONFIG.cards.maxPassives },
       canTake: st.cards ? st.cards.map((_, k) => canTake(st, k)) : [],
+      offerIsEnhancement: st.cards ? st.cards.map((c) => isEnhancement(c)) : [],
       equipment: this.paused ? equipmentInfo(st, this.openMerge, this.openLog, this.autoMergeState) : null,
       ownedCards: this.paused ? ownedCards(st) : null,
       rerolls: st.rerolls,
