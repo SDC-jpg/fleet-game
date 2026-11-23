@@ -266,6 +266,8 @@
     "ui.arrow.loot": { "file": "ui/arrow-loot.png" },
     "ui.arrow.elite": { "file": "ui/arrow-elite.png" },
     "ui.arrow.leviathan": { "file": "ui/arrow-leviathan.png" },
+    "ui.arrow.rescue": { "file": "ui/arrow-rescue.png" },
+    "ui.rescue-marker": { "file": "ui/rescue-marker.png", "frameWidth": 56, "frameHeight": 56, "frames": 6, "fps": 6 },
     "ship.rescue-keel-1": { "file": "ships/rescue-freighter.png" },
     "ui.dot.loot.common": { "file": "ui/dot-loot-common.png" },
     "ui.dot.loot.uncommon": { "file": "ui/dot-loot-uncommon.png" },

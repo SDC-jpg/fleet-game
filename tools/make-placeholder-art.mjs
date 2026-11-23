@@ -502,7 +502,7 @@ function wreckMarker(S = 48) {
 }
 
 // Elite marker: an orange ring with eight spikes, slowly pulsing in and out. Drawn under elite enemies.
-function eliteMarker(S = 56) {
+function eliteMarker(S = 56, color = '#ff8a3a', tip = '#ffd08a', line = '#2a1205') {
   const F = 6;
   const sheet = new Img(S * F, S);
   for (let f = 0; f < F; f++) {
@@ -517,9 +517,9 @@ function eliteMarker(S = 56) {
         const a = Math.atan2(dy, dx);
         // Spikes point outward at 8 angles.
         const spike = Math.max(0, 1 - Math.abs(((a / (Math.PI / 4)) % 1 + 1.5) % 1 - 0.5) * 6) * S * 0.08;
-        if (Math.abs(d - R) < th || (d > R && d < R + spike)) frame.set(x, y, hex(d > R + th ? '#ffd08a' : '#ff8a3a'));
+        if (Math.abs(d - R) < th || (d > R && d < R + spike)) frame.set(x, y, hex(d > R + th ? tip : color));
       }
-    outline(frame, hex('#2a1205'));
+    outline(frame, hex(line));
     sheet.blit(frame, f * S, 0);
   }
   return sheet;
@@ -772,6 +772,14 @@ function eliteArrow() {
   const img = new Img(15, 15);
   fillPolygon(img, [[13.5, 7.5], [2, 1.5], [5, 7.5], [2, 13.5]], (x) => hex(x > 9 ? '#ffd08a' : '#ff8a3a'));
   outline(img, hex('#2a1205'));
+  return img;
+}
+
+// Distress beacon edge arrow (docs/RESCUES.md): the elite arrow's shape in green.
+function rescueArrow() {
+  const img = new Img(15, 15);
+  fillPolygon(img, [[13.5, 7.5], [2, 1.5], [5, 7.5], [2, 13.5]], (x) => hex(x > 9 ? '#d4ffe0' : '#3fd07a'));
+  outline(img, hex('#062012'));
   return img;
 }
 
@@ -1823,6 +1831,8 @@ const FILES = {
   'ui/arrow-elite.png': eliteArrow,
   'ui/arrow-leviathan.png': leviathanArrow,
   'rescues/portrait-default.png': rescuePortrait,
+  'ui/rescue-marker.png': () => eliteMarker(56, '#3fd07a', '#d4ffe0', '#062012'),
+  'ui/arrow-rescue.png': rescueArrow,
   'ships/rescue-freighter.png': rescueFreighter,
   'ships/pdc-cannon.png': pdcCannon,
   ...Object.fromEntries([1, 2, 3, 4].map((n) => [`parts/gun-turret-${n}.png`, () => gunTurret(n)])),

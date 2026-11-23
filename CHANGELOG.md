@@ -5,6 +5,7 @@ added here since the last version are posted to the Discord build-log channel.
 Keep each change on one line starting with `- `.
 
 ## 2026-11-22
+- New: distress beacons. From wave 8, a wave sometimes brings a ship in trouble just ahead of you, marked with a blinking green ring and arrow. Clear its attackers and keep it from being hit: its warp drive charges (getting hit while charging sets it back) and it escapes. A rescue card next to the radar shows its commander, its health and its warp, and the commander talks to you. A successful rescue drops an item and joins your allies (for a later update).
 - The Leviathan's health bar now always starts full, in its bright violet: its health is split into equal layers when it appears (×N is still about N times your fleet's health then).
 - The Leviathan's health bar layers now alternate light and dark colours, so you can see each layer going down more easily.
 - Ship rotation has a new Auto choice (the default on phones): RotSprite while the game runs smoothly, switching to Grid if it stays below 40 fps and back once it's smooth again.

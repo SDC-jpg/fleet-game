@@ -1,8 +1,9 @@
 // Connects everything: input -> game rules -> drawing, plus info for the on-screen HUD.
 
+import { drawRescueCard } from './rescueCard';
 import { setRescueDefs, startRescue } from './rescueRun';
 import { loadRescues } from './rescues';
-import { glitchRandom } from './sensorGlitch';
+import { glitchCanvas } from './glitchDraw';
 import { emitDamageParticles, emitPieceParticles } from './shipDamage';
 import { ASSET_ROOT, spriteDuration, type Assets } from '../engine/assets';
 import { CrtFilter } from '../engine/crt';
@@ -182,6 +183,8 @@ export interface HudInfo {
   nextWave: { fleet: boolean; elite: boolean; swarm: boolean };
   /** Long-Range Radar: you have it (the bottom HUD shows its minimap canvas). */
   radar: boolean;
+  /** A rescue's card is up (seen, until it ends): BottomHud shows its canvas. */
+  rescueCard: boolean;
   /** A swarm wave just arrived (shows "Swarm incoming"). */
   swarmAlert: boolean;
   /** Fleet HQ's reinforcements are coming (CONFIG.reinforcements). */
@@ -353,6 +356,12 @@ export class Game {
   /** The bottom HUD hands over (or takes back) the radar's canvas. */
   setRadarCanvas(canvas: HTMLCanvasElement | null) {
     this.radarCanvas = canvas;
+  }
+  /** The rescue card's canvas (BottomHud), drawn every frame while a rescue is on (rescueCard.ts). */
+  private rescueCanvas: HTMLCanvasElement | null = null;
+  setRescueCanvas(canvas: HTMLCanvasElement | null) {
+    this.rescueCanvas = canvas;
+    this.needsDraw = true;
   }
 
   /**
@@ -1349,6 +1358,8 @@ export class Game {
     });
 
     this.drawRadar();
+    // A distress beacon's rescue card (beside the radar's place), once the rescue has been seen.
+    if (this.rescueCanvas && this.state.rescue && this.state.rescue.phase !== 'beacon') drawRescueCard(this.rescueCanvas, this.assets, this.state.rescue, performance.now() / 1000);
 
     // Count frames drawn; work out frames per second every half second (real clock time).
     this.fpsFrames++;
@@ -1423,6 +1434,7 @@ export class Game {
       waveProgress: st.waveLength > 0 ? 1 - st.waveTimer / st.waveLength : 0,
       nextWave: (({ fleet, elite, swarm }) => ({ fleet, elite, swarm }))(wavePlan(st, st.wave + 1)),
       radar: !!ownedSkill(st, 'radar'),
+      rescueCard: !!st.rescue && st.rescue.phase !== 'beacon',
       swarmAlert: st.time - st.swarmAlertTime < CONFIG.swarm.alertSeconds,
       reinforcementAlert: st.time - st.reinforcementAlertTime < CONFIG.reinforcements.alertSeconds,
       boss: ((b) => {
@@ -1526,56 +1538,3 @@ function equipmentInfo(state: GameState, openMerge: number, openLog: number, aut
   };
 }
 
-/**
- * The sensor glitch on a whole canvas (the radar): bands of rows jump sideways, and red and cyan
- * copies split off to each side. `seed` keeps it the same for the glitch's tenth of a second.
- */
-function glitchCanvas(c: HTMLCanvasElement, seed: number) {
-  const G = CONFIG.leviathan.sensorGlitch;
-  const dpr = window.devicePixelRatio || 1;
-  const w = c.width;
-  const h = c.height;
-  if (!w || !h) return;
-  const copy = document.createElement('canvas');
-  copy.width = w;
-  copy.height = h;
-  const cc = copy.getContext('2d')!;
-  cc.drawImage(c, 0, 0);
-  const ctx = c.getContext('2d')!;
-  ctx.setTransform(1, 0, 0, 1, 0, 0);
-  ctx.clearRect(0, 0, w, h);
-  const rand = glitchRandom(seed);
-  // Rows in bands of a few pixels, some shifted.
-  const shiftPx = G.glitchShift * 2 * dpr;
-  for (let y = 0; y < h; ) {
-    const band = Math.max(1, Math.round((2 + rand() * 10) * dpr));
-    const dx = rand() < 0.4 ? Math.round((rand() * 2 - 1) * shiftPx) : 0;
-    ctx.drawImage(copy, 0, y, w, band, dx, y, w, band);
-    y += band;
-  }
-  // Colour fringes over it.
-  const fringe = Math.max(1, Math.round(G.glitchFringe * 2 * dpr));
-  const shifted = document.createElement('canvas');
-  shifted.width = w;
-  shifted.height = h;
-  const sc = shifted.getContext('2d')!;
-  sc.drawImage(c, 0, 0);
-  for (const [color, dx] of [
-    ['#ff3040', -fringe],
-    ['#30e0ff', fringe],
-  ] as const) {
-    const t = document.createElement('canvas');
-    t.width = w;
-    t.height = h;
-    const tc = t.getContext('2d')!;
-    tc.drawImage(shifted, 0, 0);
-    tc.globalCompositeOperation = 'source-in';
-    tc.fillStyle = color;
-    tc.fillRect(0, 0, w, h);
-    ctx.globalAlpha = 0.55;
-    ctx.globalCompositeOperation = 'lighter';
-    ctx.drawImage(t, dx, 0);
-  }
-  ctx.globalAlpha = 1;
-  ctx.globalCompositeOperation = 'source-over';
-}

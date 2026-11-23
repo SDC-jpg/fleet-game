@@ -2309,3 +2309,19 @@ body.crt-hud {
   .card-screen .card-slot { gap: 2px; }
   .card-screen .cards .card .title { font-size: 13px; }
 }
+
+/* Above the skill bar: the radar and, beside it, a rescue's card (its speech bubble rises above it). */
+.radar-row {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 10px;
+  margin: 6px auto 4px;
+}
+.radar-row .radar {
+  margin: 0;
+}
+.rescue-card {
+  display: block;
+  pointer-events: none;
+}

@@ -5,12 +5,21 @@
 import type { Game, HudInfo } from './game/Game';
 import { SkillBar } from './SkillBar';
 import { CONFIG } from './game/config';
+import { BUBBLE_H, CARD_H, CARD_W } from './game/rescueCard';
 
 export function BottomHud({ hud, game }: { hud: HudInfo; game: Game | null }) {
   return (
     <div className="bottom-hud">
-      {/* Long-Range Radar: the game draws the minimap into this canvas every frame. */}
-      {hud.radar && <canvas className="radar" style={{ width: CONFIG.radar.width, height: CONFIG.radar.height }} ref={(el) => game?.setRadarCanvas(el)} />}
+      {/* Long-Range Radar (the game draws the minimap into this canvas every frame), and beside it a
+          distress beacon's rescue card (rescueCard.ts), the radar's place kept empty without it. */}
+      <div className="radar-row">
+        {hud.radar ? (
+          <canvas className="radar" style={{ width: CONFIG.radar.width, height: CONFIG.radar.height }} ref={(el) => game?.setRadarCanvas(el)} />
+        ) : (
+          hud.rescueCard && <div className="radar-space" style={{ width: CONFIG.radar.width, height: CONFIG.radar.height }} />
+        )}
+        {hud.rescueCard && <canvas className="rescue-card" style={{ width: CARD_W, height: CARD_H + BUBBLE_H }} ref={(el) => game?.setRescueCanvas(el)} />}
+      </div>
       <SkillBar hud={hud} game={game} />
       <div className="xp-row">
         <span className="level">Level {hud.level}</span>

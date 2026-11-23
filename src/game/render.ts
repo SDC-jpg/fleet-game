@@ -245,6 +245,17 @@ export function renderGame(state: GameState, r: PixelRenderer, assets: Assets, e
     drawLayoutArt(r.seeded(m), assets, extras.layouts.objects[name], name, m.x, m.y, 0, 'armed', m.team, m.age, 1, true, scale);
   }
 
+  // A distress beacon's rescue: a blinking green ring under each of its ships, sized to it (docs/RESCUES.md).
+  const rescue = state.rescue;
+  if (rescue && rescue.phase !== 'success' && rescue.phase !== 'lost') {
+    const ring = assets.get('ui.rescue-marker');
+    const blink = Math.floor(state.time * 3) % 2 === 0 ? 1 : 0.35;
+    for (const s of rescue.ships) {
+      const k = (s.stats.radius * 2 + 18) / Math.max(1, ring.frames[0].w - 16);
+      r.seeded(s).drawSprite(ring, s.x, s.y, 0, state.time, blink, false, k);
+    }
+  }
+
   // Elites get a marker ring under them.
   for (const s of state.ships) {
     if (!s.elite) continue;
@@ -434,6 +445,12 @@ export function renderGame(state: GameState, r: PixelRenderer, assets: Assets, e
     }
     else if (s.elite) drawEdgeArrow(r, eliteArrow, s.x, s.y, state.time, 1, bigInset, true, E.bigArrowScale);
     else drawEdgeArrow(r, enemyArrow, s.x, s.y, state.time);
+  }
+  // A distress beacon off-screen: a blinking green arrow toward it.
+  const beacon = state.rescue;
+  if (beacon && beacon.phase !== 'success' && beacon.phase !== 'lost' && beacon.ships.length && Math.floor(state.time * 3) % 2 === 0) {
+    const lead = beacon.ships[0];
+    drawEdgeArrow(r, assets.get('ui.arrow.rescue'), lead.x, lead.y, state.time, 1, bigInset, true, E.bigArrowScale);
   }
   // The sensor glitch's false readings: arrows just like the Leviathan's.
   for (const d of sensor?.decoys ?? [])
