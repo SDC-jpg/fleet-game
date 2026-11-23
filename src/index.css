@@ -2325,3 +2325,206 @@ body.crt-hud {
   display: block;
   pointer-events: none;
 }
+
+/* ---------- Ally slots (AllySlots.tsx), left of the radar's place ---------- */
+.ally-slots {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  align-self: flex-end;
+}
+.ally-slot {
+  position: relative;
+  width: 230px;
+  height: 52px;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 30px 5px 5px;
+  overflow: hidden;
+  background: rgba(0, 0, 0, 0.5);
+  border: 1px solid #3a4a7a;
+  font-size: 11px;
+  line-height: 1.25;
+  pointer-events: auto;
+  cursor: pointer;
+  text-align: left;
+}
+.ally-slot.ready {
+  border-color: #7fe07f;
+}
+.ally-slot.here {
+  border-color: #9fd3ff;
+  box-shadow: 0 0 8px rgba(159, 211, 255, 0.5);
+}
+.ally-slot.empty {
+  cursor: default;
+  border-style: dashed;
+  color: #6f7894;
+}
+.ally-portrait {
+  flex: none;
+  image-rendering: pixelated;
+  border: 1px solid #4a5068;
+}
+.ally-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.ally-text b,
+.ally-text span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ally-text b {
+  color: #dfe8ff;
+}
+.ally-text span {
+  color: #8f9bbf;
+  font-size: 10px;
+}
+.ally-text .ally-state {
+  color: #ffd34a;
+}
+/* Its key, clearly. */
+.ally-key {
+  position: absolute;
+  top: 50%;
+  right: 6px;
+  transform: translateY(-50%);
+  min-width: 14px;
+  padding: 2px 4px;
+  font-size: 13px;
+  font-weight: bold;
+  text-align: center;
+  color: #0b0e1c;
+  background: #ffd34a;
+  border-radius: 3px;
+}
+.ally-slot.empty .ally-key {
+  background: #3a4160;
+  color: #9aa3bd;
+}
+.ally-empty-text {
+  font-size: 10px;
+}
+.ally-cooldown {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  background: rgba(4, 6, 14, 0.65);
+  pointer-events: none;
+}
+
+/* ---------- Pause screen → Allies (AlliesTab.tsx) ---------- */
+.allies-tab {
+  align-self: stretch;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  margin-top: 8px;
+  text-align: left;
+}
+.allies-tab h2 {
+  margin: 10px 0 6px;
+}
+.ally-tab-slots {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.ally-tab-slot {
+  position: relative;
+  flex: 1 1 260px;
+  min-height: 63px;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 36px 6px 6px;
+  background: rgba(20, 24, 44, 0.6);
+  border: 1px solid #3a4a7a;
+  font-size: 12px;
+}
+.ally-tab-slot.empty {
+  border-style: dashed;
+}
+.ally-tab-slot.droppable {
+  border-color: #ffd34a;
+}
+.ally-tab-slot button {
+  margin: 0 0 0 auto;
+  padding: 3px 8px;
+  font-size: 11px;
+}
+.ally-pool {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.ally-card {
+  flex: 1 1 300px;
+  max-width: 420px;
+  display: flex;
+  gap: 10px;
+  padding: 8px;
+  box-sizing: border-box;
+  background: rgba(20, 24, 44, 0.6);
+  border: 1px solid #3a4a7a;
+  font-size: 12px;
+  line-height: 1.4;
+  touch-action: none;
+  cursor: grab;
+}
+.ally-card.equipped {
+  border-color: #7fe07f;
+}
+.ally-card.drag-origin {
+  opacity: 0.4;
+}
+.ally-portrait.big {
+  width: 51px;
+  height: 51px;
+}
+.ally-card-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.ally-card-text b {
+  color: #dfe8ff;
+  font-size: 13px;
+}
+.ally-card-text span {
+  color: #8f9bbf;
+}
+.ally-card-text .ally-role {
+  color: #ffd34a;
+}
+.ally-card-text .ally-desc {
+  color: #c9d3ee;
+}
+.ally-buttons {
+  display: flex;
+  gap: 6px;
+  margin-top: 4px;
+}
+.ally-buttons button {
+  margin: 0;
+  padding: 3px 8px;
+  font-size: 11px;
+}
+.ally-drag-ghost {
+  position: fixed;
+  z-index: 30;
+  transform: translate(-50%, -50%);
+  padding: 4px 8px;
+  font-size: 12px;
+  background: rgba(8, 10, 22, 0.95);
+  border: 1px solid #ffd34a;
+  pointer-events: none;
+}

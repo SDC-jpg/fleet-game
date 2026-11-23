@@ -1,6 +1,7 @@
 // The game rules: ships, fleets, tiers and merging, shooting, wrecks, enemy waves.
 // No drawing happens here, only updating numbers.
 
+import { newAllyState, updateAllies, type AllyState } from './allyRun';
 import { onRescueHit, rescueShielded, rollRescue, updateRescue, updateRescueLeader, type ActiveRescue } from './rescueRun';
 import { newGroupMods, type GroupMods } from './upgrades';
 import { updateSensorGlitch, type SensorGlitch } from './sensorGlitch';
@@ -81,6 +82,8 @@ export interface Ship {
   design?: string;
   /** One of a rescue's ships (its rescue's id): on your side, not in your fleet (rescueRun.ts). */
   rescueOf?: string;
+  /** One of an ally's ships you called (its rescue's id): on your side, not in your fleet (allyRun.ts). */
+  allyOf?: string;
   /** Seconds left of its white hit flash (CONFIG.hitFlash; 0 = none). Just for looks. */
   hitFlash?: number;
   /** When its next hit flash may start (state.time): a short gap after each, so steady fire blinks. */
@@ -556,6 +559,8 @@ export interface GameState {
   /** A distress beacon's rescue in progress (rescueRun.ts), or null; and the wave the last one came. */
   rescue: ActiveRescue | null;
   lastRescueWave: number;
+  /** Your allies this run (allyRun.ts): who's in each slot, each slot's cooldown, and those you've called. */
+  allies: AllyState;
   mines: Mine[];
   /** Things the newer skills left in the world for a moment (crescents, ion balls, lances...). */
   skillObjs: SkillObj[];
@@ -736,6 +741,7 @@ export function createGame(effectDuration: (sprite: string, tier: number) => num
     sensor: null,
     rescue: null,
     lastRescueWave: -99,
+    allies: newAllyState(),
     mines: [],
     skillObjs: [],
     orbs: [],
@@ -794,7 +800,7 @@ export function symbolTierMax(state: GameState) {
  * detail steps that it would be smaller than a tier-1 ship. Elites always stay ships.
  */
 export const drawnAsSymbol = (state: GameState, s: Ship, max = symbolTierMax(state)) =>
-  !s.elite && !s.leviathan && !s.parasite && !s.rescueOf && (s.tier <= max || s.tier - detailSteps(state) < 1);
+  !s.elite && !s.leviathan && !s.parasite && !isGuest(s) && (s.tier <= max || s.tier - detailSteps(state) < 1);
 
 /** How much smaller the world is drawn for the detail steps (1 = normal). */
 export const detailFactor = (state: GameState) => CONFIG.tiers.sizePerTier ** -detailSteps(state);
@@ -919,6 +925,9 @@ function shipStats(state: GameState, type: ShipTypeId, team: Team, tier: number)
   else stats.maxHp = Math.max(1, Math.round(stats.maxHp * enemyHealthMultiplier(state.wave)));
   return stats;
 }
+
+/** A guest on your side: a rescue's ship or an ally you called (not your fleet: no losses, wrecks, symbols, hijacking). */
+export const isGuest = (s: Ship) => !!s.rescueOf || !!s.allyOf;
 
 /** The ship the player is currently flying (null if the whole fleet is gone). */
 export const controlledShip = (state: GameState) => state.playerFleet.leader;
@@ -1118,6 +1127,7 @@ export function updateGame(state: GameState, controls: Controls, dt: number, spa
   updateWaves(state, dt, spawnDistance);
   updateSensorGlitch(state, dt);
   updateRescue(state, dt);
+  updateAllies(state, dt);
   if (state.bossIntro) updateBossIntro(state, dt, spawnDistance);
   maybeSendReinforcements(state, spawnDistance);
   // A level-up shows its cards after a short delay, so the kill that caused it can play out first.
@@ -1512,7 +1522,7 @@ function flyTactics(state: GameState, ship: Ship, target: Ship, speed: number, a
  */
 export function hijackShip(state: GameState, s: Ship, duration: number) {
   // Reinforcements on their way (immune) can't be taken over.
-  if (s.hijacked > 0 || s.merge || s.dead || s.immune > 0 || s.leviathan || s.parasite || s.rescueOf) return;
+  if (s.hijacked > 0 || s.merge || s.dead || s.immune > 0 || s.leviathan || s.parasite || isGuest(s)) return;
   const from = s.team;
   leaveFleet(state, s);
   // On its own, it flies and fights like a lone enemy fighter does (updateEnemyLeader).
@@ -1746,7 +1756,7 @@ function gunSource(ship: Ship, type: WeaponType): DamageSource {
 export function fireEnergyGun(state: GameState, ship: Ship, g: GunSpec, gun: number, error: number) {
   const D = CONFIG.guns.types.energy.duration;
   // (Enemies' beams hit harder: they hold back at range.)
-  const damage = g.damage * (ship.rescueOf ? CONFIG.rescue.gunDamage : ship.team === 'player' ? state.bonus.damage : CONFIG.guns.types.energy.enemyDamage);
+  const damage = g.damage * (ship.rescueOf ? CONFIG.rescue.gunDamage : ship.allyOf ? CONFIG.allies.gunDamage : ship.team === 'player' ? state.bonus.damage : CONFIG.guns.types.energy.enemyDamage);
   const old = state.energyBeams.find((b) => b.ship === ship && b.gun === gun);
   if (old) {
     const left = old.dps * Math.max(0, D - old.age);
@@ -1864,7 +1874,7 @@ function fireExplosiveGun(state: GameState, ship: Ship, g: GunSpec, x0: number, 
     const d = distSq(s.x, s.y, aimX, aimY);
     if (d < best) [best, target] = [d, s];
   }
-  const damage = (g.damage / n) * (ship.rescueOf ? CONFIG.rescue.gunDamage : ship.team === 'player' ? state.bonus.damage : 1);
+  const damage = (g.damage / n) * (ship.rescueOf ? CONFIG.rescue.gunDamage : ship.allyOf ? CONFIG.allies.gunDamage : ship.team === 'player' ? state.bonus.damage : 1);
   for (let i = 0; i < n; i++) {
     const m = a + (n === 1 ? 0 : (i / (n - 1) - 0.5) * 2 * spread) + randRange(-0.08, 0.08);
     state.bullets.push({
@@ -1926,7 +1936,7 @@ function addBullet(state: GameState, ship: Ship, x: number, y: number, angle: nu
     vx: Math.cos(angle) * speed,
     vy: Math.sin(angle) * speed,
     life: (st.bulletLife * st.bulletSpeed) / speed,
-    damage: (gun ? gun.damage : st.bulletDamage) * (ship.rescueOf ? CONFIG.rescue.gunDamage : ship.team === 'player' ? state.bonus.damage : 1),
+    damage: (gun ? gun.damage : st.bulletDamage) * (ship.rescueOf ? CONFIG.rescue.gunDamage : ship.allyOf ? CONFIG.allies.gunDamage : ship.team === 'player' ? state.bonus.damage : 1),
     radius: st.bulletRadius,
     homing: 0,
     target: null,
@@ -1951,7 +1961,7 @@ export function damageShip(state: GameState, s: Ship, amount: number, source: Da
   // (Not the Leviathan's own damage to enemy ships: that isn't yours.)
   if (s.team === 'enemy' && amount > 0 && !source.startsWith('leviathan')) state.stats.damageBySource[source] = (state.stats.damageBySource[source] ?? 0) + Math.min(amount, Math.max(0, s.hp));
   // (Test key G: your ships can't be destroyed; a rescue's still can.)
-  if (!(s.team === 'player' && state.invincible && !s.rescueOf)) s.hp -= amount;
+  if (!(s.team === 'player' && state.invincible && !isGuest(s))) s.hp -= amount;
   // A short white flash (not the Leviathan: it has its own purple one).
   if (amount > 0 && !s.leviathan && (s.hitFlashNext ?? 0) <= state.time) {
     s.hitFlash = CONFIG.hitFlash.time;
@@ -2201,7 +2211,7 @@ function removeDeadShips(state: GameState) {
       if (state.pendingLevels > levels)
         state.cardWaitUntil = Math.max(state.cardWaitUntil, state.time + state.effectDuration('vfx.explosion', s.tier));
       if (!s.elite && !s.leviathan && !s.parasite) maybeDropItem(state, s);
-    } else if (!s.rescueOf) {
+    } else if (!isGuest(s)) {
       state.stats.losses++;
       state.stats.lossValue += tierValue(s.tier);
     }
@@ -2211,7 +2221,7 @@ function removeDeadShips(state: GameState) {
     let wreckChance = firstKill ? 1 : CONFIG.wreckChance * CONFIG.tiers.wreckChancePerTier ** (s.tier - 1);
     let wreckTier = s.tier;
     // Parasites, and enemies struck down by its entrance's lightning, leave nothing.
-    if (s.parasite || s.rescueOf || s.killedBy === 'leviathan-intro') wreckChance = 0;
+    if (s.parasite || isGuest(s) || s.killedBy === 'leviathan-intro') wreckChance = 0;
     else if (s.leviathan) {
       // A Leviathan is a creature: no wreck, but a fountain of items (CONFIG.leviathan.loot), popping out one after another.
       const L = CONFIG.leviathan.loot;

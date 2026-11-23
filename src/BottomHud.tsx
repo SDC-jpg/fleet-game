@@ -4,6 +4,7 @@
 
 import type { Game, HudInfo } from './game/Game';
 import { SkillBar } from './SkillBar';
+import { AllySlots } from './AllySlots';
 import { CONFIG } from './game/config';
 import { BUBBLE_H, CARD_H, CARD_W } from './game/rescueCard';
 
@@ -13,10 +14,12 @@ export function BottomHud({ hud, game }: { hud: HudInfo; game: Game | null }) {
       {/* Long-Range Radar (the game draws the minimap into this canvas every frame), and beside it a
           distress beacon's rescue card (rescueCard.ts), the radar's place kept empty without it. */}
       <div className="radar-row">
+        {/* Your allies (keys 1, 2…), left of the radar's place. */}
+        <AllySlots hud={hud} game={game} />
         {hud.radar ? (
           <canvas className="radar" style={{ width: CONFIG.radar.width, height: CONFIG.radar.height }} ref={(el) => game?.setRadarCanvas(el)} />
         ) : (
-          hud.rescueCard && <div className="radar-space" style={{ width: CONFIG.radar.width, height: CONFIG.radar.height }} />
+          (hud.rescueCard || (hud.allySlots ?? []).some((s) => s.id)) && <div className="radar-space" style={{ width: CONFIG.radar.width, height: CONFIG.radar.height }} />
         )}
         {hud.rescueCard && <canvas className="rescue-card" style={{ width: CARD_W, height: CARD_H + BUBBLE_H }} ref={(el) => game?.setRescueCanvas(el)} />}
       </div>

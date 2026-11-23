@@ -1976,6 +1976,24 @@ export const CONFIG = {
   },
 
   /**
+   * Allies (docs/RESCUES.md): ships and fleets you rescued, called with keys 1, 2… from the slots
+   * you equip in the pause screen's Allies tab. What each does (fight, repair, supply), how long
+   * and its cooldown are set per rescue in ShipArt.
+   */
+  allies: {
+    /** Ally slots (keys 1, 2…). */
+    slots: 2,
+    /** Allies' health: an enemy of their tier this wave × this. */
+    health: 3,
+    /** Their guns' damage × an ordinary ship's (your equipment doesn't apply to them). */
+    gunDamage: 1,
+    /** They warp in this far from your flagship (game pixels), behind and to a side. */
+    arriveDistance: 180,
+    /** Repair and supply allies stay this many seconds (unharmed) before warping out. */
+    supportStay: 3,
+  },
+
+  /**
    * Ship rotation "Auto" (Settings → Performance; phones' default, the user's request 2026-11-22):
    * RotSprite while the game runs smoothly, Grid while it doesn't. Only counts time actually
    * playing (paused, cards and menus run at 30 fps on purpose).

@@ -12,7 +12,7 @@
 
 import { CONFIG } from './config';
 import { randRange } from '../engine/math';
-import { addAlly } from './allies';
+import { addAlly, saveAllySlots } from './allies';
 import { rollItem } from './equipment';
 import { enemyHealthMultiplier, waveFleetValue } from './curves';
 import { linesOf, type LineKind, type Rescue, type RescuesFile } from './rescues';
@@ -21,6 +21,10 @@ import { addEffect, addSound, addShipFor, controlledShip, newFleet, spawnEnemyFl
 /** The rescues the game can pick from (Game.ts sets them from rescues.json). */
 let defs: RescuesFile | null = null;
 export const setRescueDefs = (file: RescuesFile | null) => (defs = file);
+/** A rescue by id (allies are rescues), if it exists. */
+export const rescueDef = (id: string) => defs?.rescues.find((r) => r.id === id);
+/** Every rescue (the Allies tab lists those in your pool). */
+export const rescueDefs = () => defs;
 
 export type RescuePhase = 'beacon' | 'fight' | 'warp' | 'success' | 'lost';
 
@@ -226,6 +230,14 @@ function rescued(state: GameState, r: ActiveRescue) {
   state.enemyFleets = state.enemyFleets.filter((f) => f.members.length > 0);
   addSound(state, 'sfx.rescue-success', { x: r.x, y: r.y }, 1, 1, true);
   addAlly(r.def.id);
+  // A free ally slot: it's equipped at once (call it with its key).
+  const slots = state.allies.slots;
+  const free = slots.indexOf(null);
+  if (free >= 0 && !slots.includes(r.def.id)) {
+    slots[free] = r.def.id;
+    state.allies.cooldowns[free] = 0;
+    saveAllySlots(slots);
+  }
   const a = Math.random() * Math.PI * 2;
   state.loot.push({ item: rollItem(state), x: r.x, y: r.y, vx: Math.cos(a) * 40, vy: Math.sin(a) * 40, life: CONFIG.items.lifetime });
   state.stats.rescues = (state.stats.rescues ?? 0) + 1;

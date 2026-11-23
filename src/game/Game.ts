@@ -1,5 +1,9 @@
 // Connects everything: input -> game rules -> drawing, plus info for the on-screen HUD.
 
+import { allyReady, callAlly, setAllySlots } from './allyRun';
+import { loadAllyPool, loadAllySlots, saveAllySlots } from './allies';
+import { allyDescription, ALLY_ROLE_LABELS, type AllyRole } from './rescues';
+import { rescueDef } from './rescueRun';
 import { drawRescueCard } from './rescueCard';
 import { setRescueDefs, startRescue } from './rescueRun';
 import { loadRescues } from './rescues';
@@ -131,6 +135,10 @@ export interface HudInfo {
   /** XP toward the next level, and how much it needs. */
   xp: number;
   xpNext: number;
+  /** Your ally slots (keys 1, 2…): who's in each (null = empty), its cooldown, and seconds left if it's here now. */
+  allySlots: ({ key: number; ready: boolean; cooldown: number; cooldownTotal: number; here: number } & ({ id: null } | AllyInfo))[];
+  /** Your ally pool (only while paused, for the Allies tab): every rescue you've saved, with its slot (-1 = none). */
+  allyPool: (AllyInfo & { rescued: number; slot: number })[] | null;
   /** Your skills and seconds until each is ready. */
   skills: {
     id: SkillId;
@@ -521,6 +529,8 @@ export class Game {
     const formation = TEST_KEYS_ENABLED ? loadSetting(FORMATION_SETTING) : null;
     if (formation === 'original' || formation === 'fill') state.formationMode = formation;
     loadEquipment(state);
+    // Your equipped allies (pause screen → Allies; saved in this browser).
+    setAllySlots(state, loadAllySlots(CONFIG.allies.slots));
     // Test builds, for screenshots: "?intro=7" starts the Leviathan's entrance already 7 s in;
     // "?boss=dying" brings one in next to you and destroys it at once (its death plays).
     if (TEST_KEYS_ENABLED) {
@@ -712,6 +722,26 @@ export class Game {
 
   /** Take level-up card number `index` (click, or keys 1–3). */
   /** Skill bar: select a weapon skill by its place (clicked or tapped). */
+  /** Call the ally in slot `i` (key 1, 2…, or tapping its slot). */
+  callAlly(i: number) {
+    if (this.isFrozen() || this.state.gameOver) return;
+    callAlly(this.state, i);
+    this.playQueuedSounds();
+    this.sendHud();
+  }
+
+  /** Allies tab: put rescue `id` in slot `i` (null = empty it), saved in this browser; it takes effect at once (no cooldown). */
+  setAllySlot(i: number, id: string | null) {
+    const slots = [...this.state.allies.slots];
+    // (An ally sits in one slot at a time: moving it empties its old one.)
+    const was = id === null ? -1 : slots.indexOf(id);
+    if (was >= 0) slots[was] = slots[i] ?? null;
+    slots[i] = id;
+    setAllySlots(this.state, slots);
+    saveAllySlots(slots);
+    this.sendHud();
+  }
+
   selectWeapon(slot: number) {
     selectWeapon(this.state, slot);
     this.sendHud();
@@ -875,8 +905,8 @@ export class Game {
     }
     // (Level-up cards' keys, 1–3, 1–0, D and Enter, are handled by the level-up screen, CardScreen.tsx.)
     if (!this.state.cards && !this.paused && !this.state.gameOver) {
-      // Otherwise 1–9 select a weapon skill, and the mouse wheel steps through them.
-      for (let k = 0; k < 9; k++) if (i.wasPressed(`Digit${k + 1}`)) selectWeapon(this.state, k);
+      // Keys 1, 2… call your allies (allyRun.ts); the mouse wheel steps through weapon skills.
+      for (let k = 0; k < CONFIG.allies.slots; k++) if (i.wasPressed(`Digit${k + 1}`)) this.callAlly(k);
       const steps = (i.wasPressed('WheelDown') ? 1 : 0) - (i.wasPressed('WheelUp') ? 1 : 0);
       if (steps) selectWeapon(this.state, steps, true);
     }
@@ -1435,6 +1465,18 @@ export class Game {
       nextWave: (({ fleet, elite, swarm }) => ({ fleet, elite, swarm }))(wavePlan(st, st.wave + 1)),
       radar: !!ownedSkill(st, 'radar'),
       rescueCard: !!st.rescue && st.rescue.phase !== 'beacon',
+      allySlots: st.allies.slots.map((id, i) => {
+        const def = id ? rescueDef(id) : undefined;
+        const here = st.allies.active.find((x) => x.slot === i);
+        const base = { key: i + 1, ready: allyReady(st, i), cooldown: st.allies.cooldowns[i] ?? 0, cooldownTotal: def?.ally.cooldown ?? 1, here: here ? Math.max(0, here.left) : 0 };
+        return def ? { ...base, ...allyInfo(def) } : { ...base, id: null };
+      }),
+      allyPool: this.paused
+        ? Object.entries(loadAllyPool()).flatMap(([id, rescued]) => {
+            const def = rescueDef(id);
+            return def ? [{ ...allyInfo(def), rescued, slot: st.allies.slots.indexOf(id) }] : [];
+          })
+        : null,
       swarmAlert: st.time - st.swarmAlertTime < CONFIG.swarm.alertSeconds,
       reinforcementAlert: st.time - st.reinforcementAlertTime < CONFIG.reinforcements.alertSeconds,
       boss: ((b) => {
@@ -1538,3 +1580,31 @@ function equipmentInfo(state: GameState, openMerge: number, openLog: number, aut
   };
 }
 
+
+/** An ally as the HUD and the Allies tab show it. */
+export interface AllyInfo {
+  id: string;
+  commander: string;
+  name: string;
+  category: string;
+  portrait: string;
+  role: AllyRole;
+  roleLabel: string;
+  description: string;
+  duration: number;
+  cooldownSeconds: number;
+}
+function allyInfo(def: NonNullable<ReturnType<typeof rescueDef>>): AllyInfo {
+  return {
+    id: def.id,
+    commander: def.commander,
+    name: def.name,
+    category: def.category,
+    portrait: def.portrait,
+    role: def.ally.role,
+    roleLabel: ALLY_ROLE_LABELS[def.ally.role],
+    description: allyDescription(def.ally),
+    duration: def.ally.duration,
+    cooldownSeconds: def.ally.cooldown,
+  };
+}

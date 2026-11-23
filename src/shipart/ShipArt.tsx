@@ -42,7 +42,7 @@ import { screenEffect } from '../game/screenEffect';
 import { leviathanLayout } from '../game/leviathan';
 import { LeviathanPanel, bossPieceKind, bossPieceSprite, type BossPiece } from './LeviathanPanel';
 import { RescuePanel } from './RescuePanel';
-import { DEFAULT_RESCUE_SHIP_IMAGE, isRescueDesign, loadRescues, rescueDesign, type Rescue, type RescuesFile } from '../game/rescues';
+import { DEFAULT_RESCUE_SHIP_IMAGE, defaultAlly, isRescueDesign, loadRescues, rescueDesign, type Rescue, type RescuesFile } from '../game/rescues';
 import type { BossHead } from './bossPreview';
 import type { Glow } from '../engine/glow';
 import { VolumePanel } from './VolumePanel';
@@ -444,6 +444,7 @@ export function ShipArt() {
                 lines: { intro: [], help: [], critical: [], thanks: [] },
                 useDefaultLines: true,
                 ships: ships.map(({ design, tier, x, y }) => ({ design, tier, x, y })),
+                ally: defaultAlly(),
               },
         ),
       { data: (d) => made.forEach((m) => (d.ships[m.name] = m.layout)), patch: Object.fromEntries(made.map((m) => [m.name, m.entry])) },

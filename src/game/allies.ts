@@ -27,4 +27,24 @@ export function addAlly(id: string) {
 /** Forget the pool (Clear saved progress). */
 export function clearAllyPool() {
   saveSetting(ALLY_POOL_SETTING, '{}');
+  saveSetting('fleet-game.ally-slots', '[]');
+}
+
+const ALLY_SLOTS_SETTING = 'fleet-game.ally-slots';
+
+/** Your equipped allies (rescue ids, null = empty), `count` slots. */
+export function loadAllySlots(count: number): (string | null)[] {
+  let saved: unknown = null;
+  try {
+    const raw = loadSetting(ALLY_SLOTS_SETTING);
+    saved = raw ? JSON.parse(raw) : null;
+  } catch {
+    // Unreadable: empty slots.
+  }
+  const list = Array.isArray(saved) ? saved : [];
+  return Array.from({ length: count }, (_, i) => (typeof list[i] === 'string' ? list[i] : null));
+}
+
+export function saveAllySlots(slots: (string | null)[]) {
+  saveSetting(ALLY_SLOTS_SETTING, JSON.stringify(slots));
 }

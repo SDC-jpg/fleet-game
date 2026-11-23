@@ -6,7 +6,7 @@
 
 import { useState } from 'react';
 import { ASSET_ROOT } from '../engine/assets';
-import { LINE_KINDS, LINE_KIND_LABELS, type Rescue, type RescuesFile } from '../game/rescues';
+import { ALLY_ROLES, ALLY_ROLE_LABELS, LINE_KINDS, LINE_KIND_LABELS, allyDescription, type AllyRole, type Rescue, type RescuesFile } from '../game/rescues';
 
 /** Lines as one text box: one line per row. */
 function LinesField({ value, onChange, rows = 3 }: { value: string[]; onChange: (lines: string[]) => void; rows?: number }) {
@@ -172,6 +172,50 @@ export function RescuePanel({
           <button onClick={() => onAddShip(source || null)}>+ Ship</button>
         </div>
         <div className="sa-note">x is forward, y to the right, in game pixels from the fleet's middle. The tier sets its strength (health, guns).</div>
+
+        <div className="sa-sub">As an ally (once rescued)</div>
+        <label className="sa-row sa-field">
+          <span>Role</span>
+          <select value={rescue.ally.role} onChange={(e) => onChange((r) => (r.ally.role = e.target.value as AllyRole))}>
+            {ALLY_ROLES.map((role) => (
+              <option key={role} value={role}>
+                {ALLY_ROLE_LABELS[role]}
+              </option>
+            ))}
+          </select>
+        </label>
+        {rescue.ally.role === 'fight' && (
+          <label className="sa-row sa-field">
+            <span>Fights for (s)</span>
+            <input type="number" min={5} value={rescue.ally.duration} onChange={(e) => onChange((r) => (r.ally.duration = Math.max(5, Number(e.target.value) || 30)))} onKeyDown={(e) => e.stopPropagation()} />
+          </label>
+        )}
+        {rescue.ally.role === 'repair' && (
+          <label className="sa-row sa-field">
+            <span>Repairs (%)</span>
+            <input
+              type="number"
+              min={5}
+              max={100}
+              value={Math.round(rescue.ally.repair * 100)}
+              onChange={(e) => onChange((r) => (r.ally.repair = Math.max(0.05, Math.min(1, (Number(e.target.value) || 30) / 100))))}
+              onKeyDown={(e) => e.stopPropagation()}
+            />
+          </label>
+        )}
+        <label className="sa-row sa-field">
+          <span>Cooldown (s)</span>
+          <input type="number" min={10} value={rescue.ally.cooldown} onChange={(e) => onChange((r) => (r.ally.cooldown = Math.max(10, Number(e.target.value) || 100)))} onKeyDown={(e) => e.stopPropagation()} />
+        </label>
+        <div className="sa-lines-label">Its words in the Allies panel (empty = made from its role)</div>
+        <textarea
+          className="sa-lines"
+          rows={2}
+          defaultValue={rescue.ally.text}
+          onBlur={(e) => onChange((r) => (r.ally.text = e.target.value.trim()))}
+          onKeyDown={(e) => e.stopPropagation()}
+        />
+        <div className="sa-note">{allyDescription(rescue.ally)}</div>
 
         <div className="sa-sub">This rescue</div>
         <div className="sa-row sa-wrap">

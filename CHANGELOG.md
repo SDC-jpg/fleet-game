@@ -5,6 +5,8 @@ added here since the last version are posted to the Discord build-log channel.
 Keep each change on one line starting with `- `.
 
 ## 2026-11-22
+- New: allies. Ships you rescue from distress beacons become allies. Equip up to 2 in the pause screen's new Allies tab (a rescued ally fills a free slot by itself), and call them in a run with keys 1 and 2, or by tapping their slot at the bottom of the screen. Each ally does its own job: Fight (warps in and fights beside you for a while), Repair (repairs your whole fleet) or Supply (drops a piece of equipment), then recharges before it can be called again.
+- Keys 1–9 no longer switch weapon skills (they call allies now); switch weapons with the mouse wheel.
 - New: distress beacons. From wave 8, a wave sometimes brings a ship in trouble just ahead of you, marked with a blinking green ring and arrow. Clear its attackers and keep it from being hit: its warp drive charges (getting hit while charging sets it back) and it escapes. A rescue card next to the radar shows its commander, its health and its warp, and the commander talks to you. A successful rescue drops an item and joins your allies (for a later update).
 - The Leviathan's health bar now always starts full, in its bright violet: its health is split into equal layers when it appears (×N is still about N times your fleet's health then).
 - The Leviathan's health bar layers now alternate light and dark colours, so you can see each layer going down more easily.

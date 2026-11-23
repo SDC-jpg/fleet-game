@@ -31,6 +31,7 @@ import { LifetimeStats } from './LifetimeStats';
 import { usePanelPosition } from './usePanelPosition';
 import { RunLog } from './RunLog';
 import { OwnedCards } from './OwnedCards';
+import { AlliesTab } from './AlliesTab';
 import { loadRuns } from './game/runLog';
 import { IS_TOUCH_DEVICE } from './engine/touch';
 
@@ -66,7 +67,7 @@ function useCompact() {
 const MERGE_BUTTON_TIER = 6;
 
 type Sort = 'rarest-first' | 'rarest-last' | 'type';
-type Tab = 'equipment' | 'cards' | 'log' | 'lifetime' | 'settings';
+type Tab = 'equipment' | 'cards' | 'allies' | 'log' | 'lifetime' | 'settings';
 /** Inventory filter, sort and open tab, remembered while the page is open. */
 const view: { rarity: Rarity | 'all'; sort: Sort; tab: Tab } = { rarity: 'all', sort: 'rarest-first', tab: 'equipment' };
 
@@ -280,6 +281,9 @@ export function EquipmentScreen({ hud, game }: { hud: HudInfo; game: Game | null
           <button className={tab === 'cards' ? 'on' : ''} onClick={() => setTab('cards')} title="Your skills and the cards you took this run">
             Cards
           </button>
+          <button className={tab === 'allies' ? 'on' : ''} onClick={() => setTab('allies')} title="Allies you've rescued, and your ally slots (keys 1, 2)">
+            Allies
+          </button>
           <button className={tab === 'log' ? 'on' : ''} onClick={() => setTab('log')} title="Your past runs (Tab)">
             Run log
           </button>
@@ -311,6 +315,7 @@ export function EquipmentScreen({ hud, game }: { hud: HudInfo; game: Game | null
       )}
       {tab === 'settings' && <SettingsScreen hud={hud} game={game} onWide={setWide} />}
       {tab === 'cards' && <OwnedCards hud={hud} game={game} />}
+      {tab === 'allies' && <AlliesTab hud={hud} game={game} />}
       {tab === 'log' && <RunLog runs={loadRuns()} embedded />}
       {tab === 'lifetime' && <LifetimeStats />}
 

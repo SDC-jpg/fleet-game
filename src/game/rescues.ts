@@ -17,6 +17,24 @@ export const LINE_KIND_LABELS: Record<LineKind, string> = {
   thanks: 'Thanks (rescued)',
 };
 
+/** What a rescued ship or fleet does as an ally, when you call it (docs/RESCUES.md, Allies). */
+export type AllyRole = 'fight' | 'repair' | 'supply';
+export const ALLY_ROLES: AllyRole[] = ['fight', 'repair', 'supply'];
+export const ALLY_ROLE_LABELS: Record<AllyRole, string> = { fight: 'Fight', repair: 'Repair', supply: 'Supply' };
+
+export interface AllySettings {
+  role: AllyRole;
+  /** Fight: seconds it fights beside you before warping out. */
+  duration: number;
+  /** Repair: share of every ship's health it repairs (0.3 = 30%). */
+  repair: number;
+  /** Seconds before it can be called again. */
+  cooldown: number;
+  /** Optional words for the Allies panel (what it does, in its own voice); empty = made from its role. */
+  text: string;
+}
+export const defaultAlly = (): AllySettings => ({ role: 'fight', duration: 30, repair: 0.3, cooldown: 100, text: '' });
+
 /** One ship of a rescue: its design (a manifest sprite), tier, and place in the formation (game pixels from the middle; x forward). */
 export interface RescueShip {
   design: string;
@@ -39,6 +57,8 @@ export interface Rescue {
   lines: Record<LineKind, string[]>;
   useDefaultLines: boolean;
   ships: RescueShip[];
+  /** What it does as an ally once rescued. */
+  ally: AllySettings;
 }
 
 /** The whole rescues.json file. */
@@ -90,6 +110,7 @@ export function cleanRescues(json: Partial<RescuesFile> | null | undefined): Res
         lines: lines(r.lines, emptyLines()),
         useDefaultLines: r.useDefaultLines !== false,
         ships: (r.ships ?? []).filter((s) => s && typeof s.design === 'string').map((s) => ({ design: s.design, tier: Math.max(1, Math.round(s.tier ?? 1)), x: s.x ?? 0, y: s.y ?? 0 })),
+        ally: { ...defaultAlly(), ...(r.ally ?? {}), role: ALLY_ROLES.includes(r.ally?.role as AllyRole) ? (r.ally!.role as AllyRole) : 'fight' },
       })),
   };
 }
@@ -103,6 +124,14 @@ export async function loadRescues(): Promise<RescuesFile> {
     // No file yet.
   }
   return emptyRescues();
+}
+
+/** What an ally does, in words, for the Allies panel (its own text if it has one). */
+export function allyDescription(a: AllySettings) {
+  if (a.text.trim()) return a.text.trim();
+  if (a.role === 'repair') return `Warps in and repairs every ship in your fleet by ${Math.round(a.repair * 100)}% of its health.`;
+  if (a.role === 'supply') return 'Warps in and drops a piece of equipment for you.';
+  return `Warps in beside you and fights for ${a.duration} seconds.`;
 }
 
 /** The lines a rescue's commander can say of a kind: its own, plus the defaults unless switched off. */
