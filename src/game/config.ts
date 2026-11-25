@@ -1233,7 +1233,7 @@ export const CONFIG = {
   shotInherit: {
     /** Share of that movement added to the shot (1 = all of it, 0 = none). */
     share: 1,
-    /** The added speed never goes past the ship's normal top speed (with its speed bonus), so boost and dash add nothing extra. */
+    /** The added speed never goes past the ship's top boost speed (with its speed and boost-speed bonuses): boosting carries over to its shots, a dash adds nothing past that. */
     capAtTopSpeed: true,
   },
 

@@ -1930,7 +1930,10 @@ export function inheritedSpeed(state: GameState, ship: Ship, angle: number) {
   const I = CONFIG.shotInherit;
   const along = ship.vx * Math.cos(angle) + ship.vy * Math.sin(angle);
   if (along <= 0 || I.share <= 0) return 0;
-  const top = typeOf(ship).maxSpeed * (ship.team === 'player' ? state.bonus.speed : 1) * CONFIG.directionalSpeed.forward;
+  // Up to its top boost speed (with your speed and boost-speed bonuses): boosting adds to its shots, a dash doesn't go past that.
+  const t = typeOf(ship);
+  const yours = ship.team === 'player';
+  const top = t.maxSpeed * (yours ? state.bonus.speed : 1) * CONFIG.directionalSpeed.forward * t.boostMultiplier * (yours ? state.bonus.boostSpeed : 1);
   return (I.capAtTopSpeed ? Math.min(along, top) : along) * I.share;
 }
 

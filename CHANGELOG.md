@@ -4,6 +4,9 @@ Player-facing changes, newest first. When a new version goes live, the lines
 added here since the last version are posted to the Discord build-log channel.
 Keep each change on one line starting with `- `.
 
+## 2026-11-25
+- Your shots now carry your boost speed too, so you can no longer outrun your own bullets while boosting (a dash still doesn't add past boost speed).
+
 ## 2026-11-22
 - New: allies. Ships you rescue from distress beacons become allies. Equip up to 2 in the pause screen's new Allies tab (a rescued ally fills a free slot by itself), and call them in a run with keys 1 and 2, or by tapping their slot at the bottom of the screen. Each ally does its own job: Fight (warps in and fights beside you for a while), Repair (repairs your whole fleet) or Supply (drops a piece of equipment), then recharges before it can be called again.
 - Keys 1–9 no longer switch weapon skills (they call allies now); switch weapons with the mouse wheel.
