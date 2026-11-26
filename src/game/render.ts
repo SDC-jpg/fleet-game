@@ -276,10 +276,11 @@ export function renderGame(state: GameState, r: PixelRenderer, assets: Assets, e
   // Thruster particles, under the ships.
   extras.particles.draw(r, assets);
 
-  // Draw every other ship first (small ones under big ones), then the
+  // Draw every other ship first (small ones under big ones, cloaked ones last), then the
   // command ring and the ship you fly on top.
   const flagship = controlledShip(state);
-  const ordered = state.ships.filter((s) => s !== flagship).sort((a, b) => a.tier - b.tier);
+  // Cloaked ships after the others, so what's behind them is already there to bend through their glass.
+  const ordered = state.ships.filter((s) => s !== flagship).sort((a, b) => +!!a.ghost - +!!b.ghost || a.tier - b.tier);
   // Commander view: symbol ships' targeting lines first, under everything (fading out toward the target).
   if (view?.targetLines)
     for (const s of ordered) {
@@ -639,10 +640,10 @@ function drawShip(r: PixelRenderer, assets: Assets, layouts: ArtLayoutsFile, s: 
   }
   const layout = layouts.ships[base];
   if (s.ghost) {
-    // Cloaked: the stars behind show through it, slightly shifted, like glass; the ship itself is faint
+    // Cloaked: what's behind shows through it bent like light through glass (magnified, rippling: CONFIG.cloak.refraction); the ship itself is faint
     // (yours so you can still follow them, an elite's so it stays fair).
     const file = layout?.base[s.thrust] ?? layout?.base.idle;
-    r.seeded(s).drawRefracted(assets.get(file ? fileSprite(file) : base), s.x, s.y, s.angle, time, CONFIG.cloak.refraction, scale);
+    r.seeded(s).drawRefracted(assets.get(file ? fileSprite(file) : base), s.x, s.y, s.angle, time, CONFIG.cloak.refraction, scale, (seedOf(s) % 1000) / 100);
     alpha *= s.team === 'player' ? CONFIG.cloak.ownAlpha : CONFIG.elite.cloakAlpha;
   }
   // A hijacked ship flickers in its last second before it switches back.

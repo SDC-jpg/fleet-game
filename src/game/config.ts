@@ -1760,8 +1760,31 @@ export const CONFIG = {
     cooldown: 9,
     /** Seconds the cloak lasts. */
     duration: 3,
-    /** How far (game pixels) the starfield seen through a cloaked ship is shifted. */
-    refraction: 2,
+    /** What's behind a cloaked ship shows through it bent like light through glass, rippling (like a heat haze). */
+    refraction: {
+      /** How far (game pixels) it's shifted down and to the right. */
+      shift: 1,
+      /** How much it's magnified toward the ship's middle, like a lens (1 = not at all). */
+      magnify: 1.25,
+      /** How far (game pixels) the ripples push it sideways. */
+      ripple: 1.5,
+      /** Length of one ripple wave, in game pixels. */
+      wavelength: 9,
+      /** How fast the ripples move (radians per second). */
+      speed: 7,
+      /** Most strips the bending is done in per ship (more = smoother waves, slower). */
+      strips: 32,
+      /** A faint glassy colour over what shows through it, so it reads even over empty space. */
+      tint: "#9cc4ff",
+      /** How strong that colour is (0 = none). */
+      tintAlpha: 0.08,
+      /** Colour of the thin rim where light catches its top-left edge. */
+      rim: "#cfe4ff",
+      /** How bright the rim is (0 = no rim). */
+      rimAlpha: 0.45,
+      /** How much the rim's brightness shimmers (0 = steady, 1 = fades out fully at times). */
+      rimShimmer: 0.6,
+    },
     /** How visible your own cloaked ships stay to you (0 = not at all, 1 = fully). */
     ownAlpha: 0.3,
   },
