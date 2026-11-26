@@ -5,6 +5,7 @@ added here since the last version are posted to the Discord build-log channel.
 Keep each change on one line starting with `- `.
 
 ## 2026-11-26
+- Allies you call to fight now stay beside your fleet and shoot at what you're aiming at, instead of flying off after enemies.
 - Distress beacons: the ship you're rescuing starts charging its warp drive after 4 seconds without being hit (was 8), and only its flagship has the green ring now.
 - A called ally shows how many seconds it will stay, on its slot at the bottom of the screen and above its flagship.
 - Settings has a new Debug section: hide the test keys line at the top (or press the ` key) and switch the test key shortcuts off to play normally. Both are remembered. The Settings page now scrolls when it's too long for its box.

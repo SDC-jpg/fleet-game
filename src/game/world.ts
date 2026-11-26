@@ -92,6 +92,8 @@ export interface Ship {
   raider?: boolean;
   /** One of a rescue's first attackers: it goes for the rescue (not for you) and warps away when the rescue ends; normal rewards. */
   rescueAttacker?: boolean;
+  /** A called ally's leader: which side of your fleet it escorts on (1 right, -1 left of where you aim). */
+  escortSide?: number;
   /** One of an ally's ships you called (its rescue's id): on your side, not in your fleet (allyRun.ts). */
   allyOf?: string;
   /** Seconds left of its white hit flash (CONFIG.hitFlash; 0 = none). Just for looks. */
@@ -456,6 +458,8 @@ export interface Mine {
 }
 
 export interface GameState {
+  /** Where you aim (the cursor, world pixels), each step: called allies shoot at what you're attacking. */
+  aim: { x: number; y: number };
   /** Clock for animations. Keeps running after game over. */
   time: number;
   /** How long you've survived (stops at game over). */
@@ -755,6 +759,7 @@ export function createGame(effectDuration: (sprite: string, tier: number) => num
     sensor: null,
     rescue: null,
     lastRescueWave: -99,
+    aim: { x: 0, y: 0 },
     rescueIn: 0,
     allies: newAllyState(),
     mines: [],
@@ -1092,6 +1097,7 @@ function trailAt(fleet: Fleet, delay: number, dt: number): LeaderSample {
 
 export function updateGame(state: GameState, controls: Controls, dt: number, spawnDistance: number) {
   state.time += dt;
+  state.aim = { x: controls.aimX, y: controls.aimY };
   // Energy beams with nothing in the way reach this far (spawnDistance is half the screen's diagonal plus a margin).
   state.beamReach = CONFIG.guns.types.energy.reachScreens * 2 * Math.max(100, spawnDistance - CONFIG.spawnMargin);
   updateEffects(state, dt);
@@ -1366,7 +1372,9 @@ function updateFleet(state: GameState, fleet: Fleet, dt: number) {
     const sway = Math.sin(state.time * q.speedX * Math.PI * 2 + q.phaseY) * CONFIG.idleSway;
     // Only shoot at things roughly where the fleet aims right now (your fleet: the cursor; others: the leader's facing).
     const arcDeg = ship.team === 'enemy' ? CONFIG.enemyFireArc : CONFIG.allyFireArc;
-    aimAndShoot(state, ship, dt, past.aim + sway, { center: fleet.aim ?? leader.angle, half: (arcDeg * Math.PI) / 180 });
+    // A called ally's ships shoot at what you're attacking, whichever way they face.
+    if (ship.allyOf) aimAndShoot(state, ship, dt, past.aim + sway, undefined, allyTarget(state));
+    else aimAndShoot(state, ship, dt, past.aim + sway, { center: fleet.aim ?? leader.angle, half: (arcDeg * Math.PI) / 180 });
   });
 }
 
@@ -1374,7 +1382,7 @@ function updateFleet(state: GameState, fleet: Fleet, dt: number) {
  * AI: turn toward the nearest enemy in range and shoot. Otherwise face `idleAngle`.
  * With an `arc`, only targets inside it count and the ship never turns outside it.
  */
-function aimAndShoot(state: GameState, ship: Ship, dt: number, idleAngle: number, arc?: FireArc) {
+function aimAndShoot(state: GameState, ship: Ship, dt: number, idleAngle: number, arc?: FireArc, prefer?: Ship | null) {
   ship.target = null;
   // Frozen ships can't aim; scrambled ones turn and shoot at random (updateScrambled).
   if (ship.frozen > 0 || ship.scrambled > 0) return;
@@ -1382,8 +1390,12 @@ function aimAndShoot(state: GameState, ship: Ship, dt: number, idleAngle: number
   if (ship.elite && ship.elite.laserCharge > 0) return;
   // Merging ships hold fire.
   // Enemy ships with missile (explosive) guns open fire from farther away.
-  const missileRange = ship.team === 'enemy' && gunsOf(ship).some((g) => g.type === 'explosive') ? CONFIG.guns.types.explosive.enemyTargetRange : 1;
-  const target = ship.merge ? null : findNearestEnemy(state, ship, ship.stats.range * missileRange, arc);
+  // (Called allies too: they fire missiles from beside you.)
+  const missileRange = (ship.team === 'enemy' || ship.allyOf) && gunsOf(ship).some((g) => g.type === 'explosive') ? CONFIG.guns.types.explosive.enemyTargetRange : 1;
+  const reach = ship.stats.range * missileRange;
+  // A preferred target (a called ally: what you're attacking) when it's in reach; otherwise the nearest.
+  const preferred = prefer && !prefer.dead && distSq(prefer.x, prefer.y, ship.x, ship.y) <= reach * reach ? prefer : null;
+  const target = ship.merge ? null : (preferred ?? findNearestEnemy(state, ship, reach, arc));
   ship.target = target;
   if (!target) {
     ship.angle = turnToward(ship.angle, idleAngle, ship.stats.turnRate * dt);
@@ -1430,8 +1442,9 @@ function updateEnemyLeader(state: GameState, ship: Ship, dt: number) {
   const speed = t.maxSpeed * CONFIG.enemySpeedMultiplier;
   // A raider goes for the rescue it was sent against (rescueRun.ts), whatever else is near.
   const target = ((ship.raider || ship.rescueAttacker) && ship.team === 'enemy' && raidTarget(state, ship)) || findNearestEnemy(state, ship, Infinity);
-  // An ally you called sticks with your fleet: it only fights enemies near your flagship; otherwise
-  // it follows, faster than you when it falls behind (boost and dash too), warping back if left far behind.
+  // An ally you called (fight role; its default behaviour, "escort"): it keeps a spot beside your
+  // fleet and shoots at what you're attacking (allyTarget), keeping up with boosts and dashes and
+  // warping back if left far behind. (Other behaviours, like a rear guard, may come later.)
   const me = ship.allyOf ? controlledShip(state) : null;
   if (me) {
     const A = CONFIG.allies;
@@ -1439,19 +1452,7 @@ function updateEnemyLeader(state: GameState, ship: Ship, dt: number) {
     const dy = me.y - ship.y;
     const d = Math.hypot(dx, dy) || 1;
     if (d > A.warpBackDistance) return warpAllyBack(state, ship, me);
-    const nearYou = target && Math.hypot(target.x - me.x, target.y - me.y) <= A.engageRange;
-    if (!nearYou || d > A.leash) {
-      // Catching up: your speed and then some, the further behind the faster.
-      const yourSpeed = Math.hypot(me.vx, me.vy);
-      const want = d > A.followDistance ? Math.max(speed, yourSpeed * 1.15 + (d - A.followDistance) * 1.5) : 0;
-      const vx = (dx / d) * want + me.vx * (d > A.followDistance ? 0 : 0.9);
-      const vy = (dy / d) * want + me.vy * (d > A.followDistance ? 0 : 0.9);
-      steer(ship, vx, vy, t.accel * A.catchUpAccel, dt);
-      const v = Math.hypot(ship.vx, ship.vy);
-      ship.thrust = v > t.maxSpeed * 1.2 ? 'boost' : v > MOVING_SPEED ? 'move' : 'idle';
-      aimAndShoot(state, ship, dt, Math.atan2(ship.vy, ship.vx));
-      return;
-    }
+    return escort(state, ship, me, dt);
   }
   if (!target) {
     steer(ship, 0, 0, t.accel, dt);
@@ -1488,6 +1489,64 @@ function updateEnemyLeader(state: GameState, ship: Ship, dt: number) {
   }
   aimAndShoot(state, ship, dt, Math.atan2(dy, dx));
   ship.thrust = Math.hypot(ship.vx, ship.vy) > MOVING_SPEED ? 'move' : 'idle';
+}
+
+/**
+ * What you're attacking, for called allies: the enemy nearest your aim point (the cursor) within
+ * `CONFIG.allies.engageRange` of your flagship; none there = the enemy nearest your flagship within it.
+ */
+function allyTarget(state: GameState): Ship | null {
+  const me = controlledShip(state);
+  if (!me) return null;
+  const R = CONFIG.allies.engageRange;
+  let best: Ship | null = null;
+  let bd = Infinity;
+  let near: Ship | null = null;
+  let nd = Infinity;
+  for (const s of state.ships) {
+    if (s.team !== 'enemy' || s.dead || s.merge || s.ghost) continue;
+    const dMe = distSq(s.x, s.y, me.x, me.y);
+    if (dMe > R * R) continue;
+    const dAim = distSq(s.x, s.y, state.aim.x, state.aim.y);
+    if (dAim < bd) [bd, best] = [dAim, s];
+    if (dMe < nd) [nd, near] = [dMe, s];
+  }
+  return best ?? near;
+}
+
+/**
+ * A called ally's leader, escorting you: it holds a spot beside your fleet (on the side it's on,
+ * across from where you aim, just clear of your fleet's edge), matching your speed and catching up
+ * faster than you, and shoots at what you're attacking (allyTarget). Its ships keep their places around it.
+ */
+function escort(state: GameState, ship: Ship, me: Ship, dt: number) {
+  const A = CONFIG.allies;
+  const t = typeOf(ship);
+  // Which side of you it keeps to: the one it's on (kept until it's clearly on the other).
+  const fx = Math.cos(me.angle);
+  const fy = Math.sin(me.angle);
+  const across = (ship.x - me.x) * -fy + (ship.y - me.y) * fx;
+  if (!ship.escortSide || Math.abs(across) > 80) ship.escortSide = across >= 0 ? 1 : -1;
+  const out = fleetRadius(state.playerFleet) + fleetRadius(ship.fleet) + A.escortGap;
+  const spotX = me.x - fy * out * ship.escortSide;
+  const spotY = me.y + fx * out * ship.escortSide;
+  const dx = spotX - ship.x;
+  const dy = spotY - ship.y;
+  const d = Math.hypot(dx, dy);
+  // Your velocity plus a pull toward the spot, faster the further off it is.
+  let vx = me.vx + dx * A.escortStiffness;
+  let vy = me.vy + dy * A.escortStiffness;
+  const most = Math.max(t.maxSpeed, Math.hypot(me.vx, me.vy) * 1.15 + d * 1.5);
+  const v = Math.hypot(vx, vy);
+  if (v > most) {
+    vx *= most / v;
+    vy *= most / v;
+  }
+  steer(ship, vx, vy, t.accel * A.catchUpAccel, dt);
+  const speed = Math.hypot(ship.vx, ship.vy);
+  ship.thrust = speed > t.maxSpeed * 1.2 ? 'boost' : speed > MOVING_SPEED ? 'move' : 'idle';
+  // Nothing to shoot: face where you aim.
+  aimAndShoot(state, ship, dt, Math.atan2(state.aim.y - me.y, state.aim.x - me.x), undefined, allyTarget(state));
 }
 
 /** How far a fleet's ships spread from its leader (game pixels, their own size included). */

@@ -2015,12 +2015,12 @@ export const CONFIG = {
     timerColor: '#9fd3ff',
     /** Repair and supply allies stay this many seconds (unharmed) before warping out. */
     supportStay: 3,
-    /** A fighting ally goes after enemies within this distance of your flagship (game pixels); otherwise it keeps close to your flagship... */
+    /** A fighting ally escorts you: it shoots at the enemy nearest where you aim within this distance of your flagship (game pixels; none there = the one nearest you)... */
     engageRange: 700,
-    /** ...within about this distance. */
-    followDistance: 160,
-    /** While fighting it never strays further than this from your flagship (it comes back first). */
-    leash: 600,
+    /** ...from a spot beside your fleet, this many game pixels past both fleets' edges (on its side, across from where you aim)... */
+    escortGap: 30,
+    /** ...pulled toward that spot this strongly (per second, × how far off it is). */
+    escortStiffness: 2.5,
     /** Catching up, it speeds up this many times faster than it normally would (it keeps up with boosts and dashes). */
     catchUpAccel: 4,
     /** Left further behind than this (a dash), its fleet warps back beside you. */
