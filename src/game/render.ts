@@ -10,7 +10,7 @@ import type { Particles } from './particles';
 import { ownedSkill, pdcPositions } from './newSkills';
 import { DEFAULT_FIN_IMAGE, fileSprite, shipPointToWorld, type ArtLayout, type ArtLayoutsFile, type BossGradient } from './artLayout';
 import { gunsOf, shipArtBase } from './guns';
-import { tiltStep, controlledShip, drawnAsSymbol, isMergePart, symbolTierMax, type GameState, type Ship, type Team } from './world';
+import { tiltStep, controlledShip, drawnAsSymbol, isMergePart, symbolTierMax, type Effect, type GameState, type Ship, type Team } from './world';
 import { HALF_SIDE_HEAD_SPRITE, MOUTH_OPEN_HEAD_SPRITE, PIECE_SPRITES, beamOrigin, beamThickness, SIDE_HEAD_SPRITE, finPiece, finRoot, riftOpenness, type LeviathanBody, type LeviathanPiece, type PieceKind } from './leviathan';
 import { DEFAULT_VOLUME, snapTilt, tiltedSpot, tiltedSprite } from '../engine/tilt';
 import { pieceGone } from './leviathanDeath';
@@ -48,6 +48,16 @@ export function tierArt(assets: Assets, base: string, tier: number, suffix = '',
   // Only tier-1 art left: scaled to the tier if the art has tier versions at all.
   const tiered = tier > 1 && from < tier && assets.has(`${base}.t2${suffix}`);
   return { name: base + suffix, scale: tiered ? per ** (tier - 1) : 1 };
+}
+
+/** Where an effect appears: its own spot, or (tied to a point on an object, e.g. a missile's impact point) that point. */
+export function effectSpot(assets: Assets, layouts: ArtLayoutsFile, e: Effect) {
+  if (e.at) {
+    const at = tierArt(assets, e.at.sprite, e.at.tier);
+    const p = layouts.objects[at.name]?.points?.[e.at.point];
+    if (p) return shipPointToWorld(p.x * at.scale, p.y * at.scale, e.x, e.y, e.at.angle);
+  }
+  return { x: e.x, y: e.y };
 }
 
 /** A tier's art as a sprite, with its scale (see tierArt). */
@@ -406,13 +416,7 @@ export function renderGame(state: GameState, r: PixelRenderer, assets: Assets, e
   }
 
   for (const e of state.effects) {
-    let { x, y } = e;
-    // An effect tied to a point on an object (e.g. a missile's impact point) appears there.
-    if (e.at) {
-      const at = tierArt(assets, e.at.sprite, e.at.tier);
-      const p = extras.layouts.objects[at.name]?.points?.[e.at.point];
-      if (p) ({ x, y } = shipPointToWorld(p.x * at.scale, p.y * at.scale, e.x, e.y, e.at.angle));
-    }
+    const { x, y } = effectSpot(assets, extras.layouts, e);
     const fx = tierSpriteScaled(assets, e.sprite, e.tier);
     r.seeded(e).drawSprite(fx.sprite, x, y, e.angle, e.age, 1, false, e.scale * fx.scale);
   }

@@ -11,6 +11,7 @@ import type { ArtLayoutsFile, LeviathanLayout } from '../game/artLayout';
 import { finPiece, advanceBeam, beamOrigin, followHead, leviathanLayout, lookToward, startBeam, makeLeviathanBody, relayLeviathan, swimLeviathan, updateFins, updatePieceRoll, type LeviathanBody, type LeviathanPiece } from '../game/leviathan';
 import { drawLeviathan, drawLeviathanBeam, finGeometry, leviathanPieceArt } from '../game/render';
 import { Particles } from '../game/particles';
+import { parentOf } from '../game/effectParticles';
 import { bossPieceKind, type BossPiece } from './LeviathanPanel';
 
 /** Which head the preview shows: as the turns pick it, or held on one view. */
@@ -26,6 +27,8 @@ export interface BossSettings {
   straight: number;
   /** Bumped by "Beam": charge and fire the beam once. */
   beam: number;
+  /** The art (the charge ball's particle emitters are in its manifest entry). */
+  assets: Assets;
 }
 
 /** Distance from (x, y) to the line from a to b. */
@@ -120,9 +123,9 @@ export class LeviathanPreview {
       advanceBeam(this.body, this, dt);
       const a = this.body.attack;
       if (a?.phase === 'charge') {
-        const B = CONFIG.leviathan.beam;
+        // The charge ball's particles, as in the game (bound ones follow the ball as it swims).
         const o = beamOrigin(this.body, this, a.side);
-        this.sparks.emitInward('vfx.particle.charge', o.x, o.y, B.sparkRadius, B.sparksPerSecond, B.sparkLife, dt);
+        this.sparks.emitEffect(s.assets, 'boss.leviathan.charge-ball', parentOf(a, o.x, o.y, 0, 1), dt);
       }
     } else if (s.head !== 'auto') {
       // A held head doesn't lean toward another picture.

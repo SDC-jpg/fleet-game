@@ -9,9 +9,11 @@ import type { Assets } from '../engine/assets';
 import { randRange } from '../engine/math';
 import { CONFIG } from './config';
 import { mountWorldAngle, particleSettings, shipPointToWorld, type ArtLayout, type ArtLayoutsFile, type ParticleSettings } from './artLayout';
+import { emittersOf, parentToWorld, type EffectEmitter, type ParticleParent } from './effectParticles';
 
 interface Particle {
   sprite: string;
+  /** Where it is and how fast it goes: in the world, or (bound to a parent) in the parent's own frame, in its image's pixels. */
   x: number;
   y: number;
   vx: number;
@@ -19,7 +21,18 @@ interface Particle {
   age: number;
   life: number;
   drag: number;
+  /** Bound to a parent (an effect): it follows the parent's movement, turning and scale. */
+  parent?: ParticleParent;
+  /** Unbound particles from an effect: drawn this size (the effect's scale when born) and turned this way. */
+  size?: number;
+  turn?: number;
 }
+
+/** Whole particles for rate × dt, plus a chance for the fraction (low rates still come out right over time). */
+const countFor = (perSecond: number, dt: number) => {
+  const n = perSecond * dt;
+  return Math.floor(n) + (Math.random() < n % 1 ? 1 : 0);
+};
 
 export class Particles {
   private list: Particle[] = [];
@@ -57,18 +70,45 @@ export class Particles {
   }
 
   /**
-   * About perSecond × dt particles born at random points within `radius` of (x, y), each flying straight
-   * in to the centre, arriving as its life ends (a charging effect: sparks rushing into a ball).
+   * An effect's particles (its emitters, effectParticles.ts) for this step, from `parent` (where the
+   * effect is now). Bound emitters' particles stay in the parent's frame and follow it; the others are
+   * set loose in the world. `back` (if given) takes the emitters drawn under the ships.
    */
-  emitInward(sprite: string, x: number, y: number, radius: number, perSecond: number, life: number, dt: number) {
-    const n = perSecond * dt;
-    const count = Math.floor(n) + (Math.random() < n % 1 ? 1 : 0);
+  emitEffect(assets: Assets, sprite: string, parent: ParticleParent, dt: number, back: Particles | null = null) {
+    for (const em of emittersOf(assets, sprite)) if (!em.hidden) (em.front || !back ? this : back).emitFrom(em, parent, dt);
+  }
+
+  /** One emitter's particles for this step (see emitEffect). */
+  emitFrom(em: EffectEmitter, parent: ParticleParent, dt: number) {
+    const count = countFor(em.perSecond, dt);
     for (let i = 0; i < count && this.list.length < CONFIG.particles.max; i++) {
+      // Born anywhere within its radius of the emitter's point (evenly over the circle's area).
       const a = Math.random() * Math.PI * 2;
-      // sqrt spreads them evenly over the circle's area (not bunched in the middle).
-      const d = radius * Math.sqrt(Math.random());
-      const l = life * randRange(0.8, 1.2);
-      this.list.push({ sprite, x: x + Math.cos(a) * d, y: y + Math.sin(a) * d, vx: (-Math.cos(a) * d) / l, vy: (-Math.sin(a) * d) / l, age: 0, life: l, drag: 0 });
+      const d = em.radius * Math.sqrt(Math.random());
+      const lx = em.x + Math.cos(a) * d;
+      const ly = em.y + Math.sin(a) * d;
+      const life = Math.max(0.02, em.life * randRange(0.8, 1.2));
+      let lvx: number;
+      let lvy: number;
+      if (em.shape === 'inward') {
+        // Straight in to the emitter's point, arriving as it fades.
+        lvx = (em.x - lx) / life;
+        lvy = (em.y - ly) / life;
+      } else {
+        const dir = ((em.direction + randRange(-0.5, 0.5) * Math.min(360, em.angle)) * Math.PI) / 180;
+        const speed = em.speed * randRange(0.7, 1.3);
+        lvx = Math.cos(dir) * speed;
+        lvy = Math.sin(dir) * speed;
+      }
+      if (em.bind) {
+        this.list.push({ sprite: em.sprite, x: lx, y: ly, vx: lvx, vy: lvy, age: 0, life, drag: em.drag, parent });
+      } else {
+        // Loose in the world: where the parent puts it now, moving the way the parent faces now.
+        const at = parentToWorld(parent, lx, ly);
+        const c = Math.cos(parent.angle) * parent.scale;
+        const s = Math.sin(parent.angle) * parent.scale;
+        this.list.push({ sprite: em.sprite, x: at.x, y: at.y, vx: lvx * c - lvy * s, vy: lvx * s + lvy * c, age: 0, life, drag: em.drag, size: parent.scale, turn: parent.angle });
+      }
     }
   }
 
@@ -122,7 +162,12 @@ export class Particles {
       const sprite = assets.get(p.sprite);
       const frames = sprite.frames.length;
       const frame = Math.min(frames - 1, Math.floor((p.age / p.life) * frames));
-      r.seeded(p).drawSprite(sprite, p.x, p.y, 0, sprite.fps > 0 ? (frame + 0.5) / sprite.fps : 0);
+      const t = sprite.fps > 0 ? (frame + 0.5) / sprite.fps : 0;
+      if (p.parent) {
+        // Bound: where the parent is now, turned and sized with it.
+        const at = parentToWorld(p.parent, p.x, p.y);
+        r.seeded(p).drawSprite(sprite, at.x, at.y, p.parent.angle, t, 1, false, p.parent.scale);
+      } else r.seeded(p).drawSprite(sprite, p.x, p.y, p.turn ?? 0, t, 1, false, p.size ?? 1);
     }
   }
 

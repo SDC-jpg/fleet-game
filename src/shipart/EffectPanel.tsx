@@ -8,6 +8,8 @@ import { NumberField, SliderField } from './fields';
 import { ASSET_ROOT, type Assets, type ManifestEntry } from '../engine/assets';
 import { FlipbookFields } from './fields';
 import { DEFAULT_GLOW, GLOW_MODES, GLOW_MODE_LABELS, type Glow } from '../engine/glow';
+import { emittersOf, type EffectEmitter } from '../game/effectParticles';
+import { EffectParticlesSection } from './EffectParticlesSection';
 
 export function EffectPanel({
   assets,
@@ -18,6 +20,7 @@ export function EffectPanel({
   artFiles,
   onChangeEntries,
   onChangeGlow,
+  onChangeParticles,
   onFilesChanged,
 }: {
   assets: Assets;
@@ -33,6 +36,8 @@ export function EffectPanel({
   onChangeEntries: (names: string[], fn: (e: ManifestEntry) => ManifestEntry) => void;
   /** Change these sprites' glow (undefined = none). Quick slider moves make one undo step. */
   onChangeGlow: (names: string[], fn: (g: Glow | undefined) => Glow | undefined) => void;
+  /** Change these sprites' particle emitters. Quick edits make one undo step. */
+  onChangeParticles: (names: string[], fn: (list: EffectEmitter[]) => EffectEmitter[]) => void;
   /** New files were added to the art folder (a zip import): refresh the file list. */
   onFilesChanged: () => void;
 }) {
@@ -234,6 +239,17 @@ export function EffectPanel({
             />
           </>
         )}
+      </fieldset>
+
+      <fieldset disabled={readOnly || !entry}>
+        <EffectParticlesSection
+          key={sprite}
+          emitters={emittersOf(assets, sprite)}
+          usingDefaults={!entry?.particles}
+          particleSprites={assets.names().filter((n) => n.startsWith('vfx.particle.')).sort()}
+          scope={tiers.length > 1 ? (allTiers ? ' (all tiers)' : ' (this tier)') : ''}
+          onChange={(fn) => onChangeParticles(allTiers ? tiers : [sprite], fn)}
+        />
       </fieldset>
 
       <div className="sa-sub">Image</div>

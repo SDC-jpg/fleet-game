@@ -35,6 +35,7 @@ import { Preview } from './Preview';
 import { NumberField, type FlipbookPatch } from './fields';
 import { VfxPanel } from './VfxPanel';
 import { EffectPanel } from './EffectPanel';
+import { emittersOf, type EffectEmitter } from '../game/effectParticles';
 import { ScreenEffectWindow } from './ScreenEffectWindow';
 import { HitShapePanel } from './HitShapePanel';
 import { fitShip, shipArtFingerprint } from './hitArt';
@@ -485,6 +486,28 @@ export function ShipArt() {
       else delete e.glow;
       next[name] = e;
       assets.setGlow(name, e);
+    }
+    patchRef.current = next;
+    setPatch(next);
+    setDirty(true);
+    setArtVersion((v) => v + 1);
+  };
+  /** Change effects' own particle emitters (manifest `particles`; no reload of their images). Quick edits are one undo step. */
+  const lastParticleEdit = useRef(0);
+  const changeParticles = (names: string[], fn: (list: EffectEmitter[]) => EffectEmitter[]) => {
+    const current = dataRef.current;
+    if (!assets || !current || READ_ONLY) return;
+    const now = performance.now();
+    if (now - lastParticleEdit.current > 600) setHistory((h) => [...h.slice(-99), { data: current, patch: patchRef.current }]);
+    lastParticleEdit.current = now;
+    const next = { ...patchRef.current };
+    for (const name of names) {
+      const entry = next[name] ?? assets.entryOf(name);
+      if (!entry) continue;
+      baselineRef.current[name] ??= assets.entryOf(name)!;
+      const e = { ...entry, particles: fn((entry.particles ?? emittersOf(assets, name)).map((x) => ({ ...x }))) };
+      next[name] = e;
+      assets.setEntryOnly(name, e);
     }
     patchRef.current = next;
     setPatch(next);
@@ -1419,6 +1442,7 @@ export function ShipArt() {
           artFiles={files}
           onChangeEntries={changeEntries}
           onChangeGlow={changeGlow}
+          onChangeParticles={changeParticles}
           onFilesChanged={() =>
             fetch('/__shipart/files', { cache: 'no-store' })
               .then((r) => r.json())

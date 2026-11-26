@@ -19,7 +19,8 @@ import { PixelRenderer, ROTATION_MODES, type RotationMode } from '../engine/rend
 import { ROTATION_SETTING, loadSetting, saveSetting } from '../engine/settings';
 import type { Sounds } from '../engine/sound';
 import { clamp, wrapAngle } from '../engine/math';
-import { renderGame, setDetailSteps, shipVolume, tierArt, tierSprite, type ViewOptions } from './render';
+import { effectSpot, renderGame, setDetailSteps, shipVolume, tierArt, tierSprite, type ViewOptions } from './render';
+import { emittersOf, parentOf } from './effectParticles';
 import { tiltBudget } from '../engine/tilt';
 import { setGunLayouts, shipArtBase } from './guns';
 import { setHitLayouts } from './hitShape';
@@ -1295,16 +1296,24 @@ export class Game {
     const margin = 100;
     const near = (x: number, y: number) => x > v.x - margin && x < v.x + v.w + margin && y > v.y - margin && y < v.y + v.h + margin;
     const symbolMax = symbolTierMax(this.state);
+    // Effects with particles of their own (ShipArt → Effects → Particles), from where each is now.
+    for (const e of this.state.effects) {
+      const name = tierArt(this.assets, e.sprite, e.tier);
+      if (!emittersOf(this.assets, name.name).length) continue;
+      const at = effectSpot(this.assets, this.layouts, e);
+      if (!near(at.x, at.y)) continue;
+      this.topParticles.emitEffect(this.assets, name.name, parentOf(e, at.x, at.y, e.angle, e.scale * name.scale), dt, this.particles);
+    }
     for (const s of this.state.ships) {
       if (s.dead || s.absorbed || !near(s.x, s.y)) continue;
       if (drawnAsSymbol(this.state, s, symbolMax)) continue; // a HUD symbol: no thrusters
       if (s.leviathan) {
-        // A creature: no thrusters. Charging its beam: sparks rush into the ball at its mouth.
+        // A creature: no thrusters. Charging its beam: the charge ball's particles (its effect's emitters,
+        // ShipArt → Effects; sparks rushing in), from the ball at its mouth (bound ones follow it).
         const a = s.leviathan.attack;
         if (a?.phase === 'charge') {
-          const B = CONFIG.leviathan.beam;
           const o = beamOrigin(s.leviathan, s, a.side);
-          this.topParticles.emitInward('vfx.particle.charge', o.x, o.y, B.sparkRadius, B.sparksPerSecond, B.sparkLife, dt);
+          this.topParticles.emitEffect(this.assets, 'boss.leviathan.charge-ball', parentOf(a, o.x, o.y, 0, 1), dt, this.particles);
         }
         // Blood dripping from its burns and wounds (not while it dies).
         if (!s.leviathan.dying) emitPieceParticles(this.topParticles, s.leviathan.pieces, dt);

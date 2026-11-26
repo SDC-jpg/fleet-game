@@ -964,12 +964,6 @@ export const CONFIG = {
       ballStart: 0.15,
       /** How far the ball shakes about while charging (game pixels, growing with the charge). */
       ballQuiver: 1.5,
-      /** Sparks rushing into the charge ball while charging, per second. */
-      sparksPerSecond: 70,
-      /** How far from the ball the sparks start (game pixels; anywhere in that circle). */
-      sparkRadius: 60,
-      /** Seconds each spark takes to reach the ball. */
-      sparkLife: 0.35,
     },
     /** Joints in each fin (where it bends); the fin image is cut into one more slice than this. */
     finJoints: 2,

@@ -1,6 +1,7 @@
 // Loads public/assets/manifest.json and the images it lists.
 // The rest of the game asks for art by name (e.g. "vfx.explosion"), never by file path.
 
+import type { EffectEmitter } from '../game/effectParticles';
 import type { Glow } from './glow';
 
 /** One entry in manifest.json. Only `file` or `files` is required. */
@@ -20,6 +21,8 @@ export interface ManifestEntry {
   turnOnSpawn?: boolean;
   /** Animated: a new random quarter turn every time it has played all its frames. */
   turnEachLoop?: boolean;
+  /** An effect's own particle emitters (game/effectParticles.ts; ShipArt → Effects → Particles). Missing = its defaults. */
+  particles?: EffectEmitter[];
 }
 
 /** One animation frame: which image, and which rectangle of it. */
@@ -186,6 +189,11 @@ export class Assets {
     this.problems = this.problems.filter((p) => !p.startsWith(name + ':'));
     await this.loadSprite(name, entry);
     for (const key of this.recolorCache.keys()) if (key.startsWith(name + '|')) this.recolorCache.delete(key);
+  }
+
+  /** Change an entry's settings that aren't about its images (an effect's particles): no reload. */
+  setEntryOnly(name: string, entry: ManifestEntry) {
+    this.entries.set(name, entry);
   }
 
   /** Change only a sprite's glow (ShipArt's sliders): no reload of its images. */

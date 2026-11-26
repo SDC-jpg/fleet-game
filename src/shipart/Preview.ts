@@ -10,6 +10,7 @@ import type { Assets, Sprite } from '../engine/assets';
 import { PixelRenderer, type RotationMode } from '../engine/renderer';
 import { CONFIG, SHIP_TYPES } from '../game/config';
 import { Particles } from '../game/particles';
+import { parentOf } from '../game/effectParticles';
 import { drawBeam, drawLayoutArt, finGeometry, setDetailSteps, tierArt, tierSprite } from '../game/render';
 import { fileSprite, shipPointToWorld, worldToShipPoint, type ArtLayout, type ArtLayoutsFile, type Mount } from '../game/artLayout';
 import { tierOf, type ArtKind } from '../game/artKinds';
@@ -142,6 +143,10 @@ export class Preview {
   private particles = new Particles();
   /** Particles drawn over the ship (damage sparks and smoke, like the game's). */
   private topParticles = new Particles();
+  /** The effect shown last (its particles start over when another is picked), its particles' parent, and the last step's length. */
+  private effectShown = '';
+  private effectParent = {};
+  private lastDt = 0;
   private handle = 0;
   private last = performance.now();
   private time = 0;
@@ -234,6 +239,8 @@ export class Preview {
   /** How fast the subject flies forward now (game speeds, so particles trail like in the game). */
   private speed() {
     const st = this.settings;
+    // An effect flies at a ship's speed with Fly on (to see its loose particles left behind and bound ones follow).
+    if (st.effect) return st.fly ? SHIP_TYPES.fighter.maxSpeed : 0;
     if (st.kind.id === 'missile') {
       const M = CONFIG.missiles;
       if (st.state === 'sequence') {
@@ -256,6 +263,7 @@ export class Preview {
   }
 
   private frame(dt: number) {
+    this.lastDt = dt;
     const st = this.settings;
     const r = this.renderer;
     r.crt!.params = this.crtParams(); // the toolbar's CRT switch may have changed
@@ -347,7 +355,7 @@ export class Preview {
     const st = this.settings;
     const r = this.renderer;
     // While a handle is dragged it holds still (but still shows the edit).
-    this.boss.update(dt, { data: st.data, fly: st.fly && !this.drag, head: st.bossHead, piece: st.bossPiece, straight: st.bossStraight, beam: st.bossBeam });
+    this.boss.update(dt, { data: st.data, fly: st.fly && !this.drag, head: st.bossHead, piece: st.bossPiece, straight: st.bossStraight, beam: st.bossBeam, assets: this.assets });
     r.camX = r.camY = 0;
     r.setZoom(st.zoom, true);
     r.detailStep = CONFIG.tiers.sizePerTier;
@@ -525,7 +533,20 @@ export class Preview {
     const t = sprite.loop ? this.time : this.time % (length + 0.5);
     // Each replay is a new copy (its own random turn, if it has one); a looping effect counts as a new one every 3 s.
     const copy = sprite.loop ? (sprite.turnEachLoop ? 0 : Math.floor(this.time / 3)) : Math.floor(this.time / (length + 0.5));
-    if (sprite.loop || t < length) this.renderer.seeded(copy + 1).drawSprite(sprite, this.x, this.y, this.angle, t);
+    const showing = sprite.loop || t < length;
+    // Its own particles (purple panel → Particles): from it while it shows; bound ones follow it (try Fly and Spin).
+    if (this.effectShown !== name) {
+      this.effectShown = name;
+      this.particles.clear();
+      this.topParticles.clear();
+    }
+    const dt = this.lastDt;
+    this.particles.update(dt);
+    this.topParticles.update(dt);
+    if (showing) this.topParticles.emitEffect(this.assets, name, parentOf(this.effectParent, this.x, this.y, this.angle, 1), dt, this.particles);
+    this.particles.draw(this.renderer, this.assets);
+    if (showing) this.renderer.seeded(copy + 1).drawSprite(sprite, this.x, this.y, this.angle, t);
+    this.topParticles.draw(this.renderer, this.assets);
   }
 
   /** The image a mount shows in this state, or (if hidden in this state) any of its images, for its outline. */
