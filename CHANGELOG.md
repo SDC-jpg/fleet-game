@@ -5,6 +5,7 @@ added here since the last version are posted to the Discord build-log channel.
 Keep each change on one line starting with `- `.
 
 ## 2026-11-26
+- A called ally's formation now turns on the spot to face where you aim, so its escorts stay at its flagship's sides.
 - Called allies now hold their formation tightly: bodyguards stay at their flagship's side instead of trailing behind when you turn or boost.
 - Allies you call to fight now stay beside your fleet and shoot at what you're aiming at, instead of flying off after enemies.
 - Distress beacons: the ship you're rescuing starts charging its warp drive after 4 seconds without being hit (was 8), and only its flagship has the green ring now.

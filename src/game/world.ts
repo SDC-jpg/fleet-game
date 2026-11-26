@@ -189,7 +189,7 @@ export interface Fleet {
   swarm: SwarmInfo | null;
   /** Followers' fixed places around the leader (x forward, y right; a rescue's formation from ShipArt), by ship id; turned with the leader's heading. */
   fixedSlots?: Map<number, { x: number; y: number }>;
-  /** Those places turned by this fixed heading (radians) instead of the leader's way (an escorting ally: it doesn't swing round when you turn). */
+  /** Those places turned by this heading (radians) instead of the leader's way of travel (an escorting ally: turned on the spot toward your aim at `allies.formationTurnRate`, so it doesn't swing round when you turn). */
   fixedHeading?: number;
   /** Seconds left cloaked (Cloaking skill): enemies can't see its ships, only where they were. */
   cloak: number;
@@ -1534,9 +1534,17 @@ function escort(state: GameState, ship: Ship, me: Ship, dt: number) {
   const A = CONFIG.allies;
   const t = typeOf(ship);
   // Its spot: picked once (the way it is from you when it arrives) and kept, so it doesn't swing
-  // round you when you turn; its formation keeps one facing too (Fleet.fixedHeading).
+  // round you when you turn.
   if (ship.escortAngle === undefined || !Number.isFinite(ship.escortAngle)) ship.escortAngle = Math.atan2(ship.y - me.y, ship.x - me.x);
-  if (ship.fleet.fixedHeading === undefined) ship.fleet.fixedHeading = me.angle;
+  // Its formation turns on the spot (around its flagship) to face where you aim, at a steady pace,
+  // so ships flanking its flagship stay at its sides.
+  const aimAt = Math.atan2(state.aim.y - me.y, state.aim.x - me.x);
+  if (ship.fleet.fixedHeading === undefined) ship.fleet.fixedHeading = aimAt;
+  else {
+    const turn = wrapAngle(aimAt - ship.fleet.fixedHeading);
+    const most = ((A.formationTurnRate * Math.PI) / 180) * dt;
+    ship.fleet.fixedHeading = wrapAngle(ship.fleet.fixedHeading + Math.max(-most, Math.min(most, turn)));
+  }
   // Just clear of your fleet, but well inside the screen (fleets may overlap a little; ships push apart).
   const v0 = state.view;
   const onScreen = v0.w > 0 ? Math.min(v0.w, v0.h) * A.escortScreenShare : Infinity;

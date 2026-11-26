@@ -2027,6 +2027,8 @@ export const CONFIG = {
     catchUpAccel: 4,
     /** How firmly a called ally's ships hold their places around its flagship (your wingmen: followStiffness 2.2, with a delay; allies have none). */
     formationStiffness: 6,
+    /** How fast (degrees per second) a called ally's formation turns on the spot, around its flagship, to face where you aim. */
+    formationTurnRate: 90,
     /** Left further behind than this (a dash), its fleet warps back beside you. */
     warpBackDistance: 1300,
   },
