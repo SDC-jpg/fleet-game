@@ -8,7 +8,7 @@ import { SHIP_TYPES, CONFIG } from './config';
 import { BEAM_SHOW_TIME, laserLength } from './skills';
 import type { Particles } from './particles';
 import { ownedSkill, pdcPositions } from './newSkills';
-import { DEFAULT_FIN_IMAGE, fileSprite, shipPointToWorld, type ArtLayout, type ArtLayoutsFile, type BossGradient } from './artLayout';
+import { DEFAULT_FIN_IMAGE, fileSprite, shadowOf, shipPointToWorld, type ArtLayout, type ArtLayoutsFile, type BossGradient } from './artLayout';
 import { gunsOf, shipArtBase } from './guns';
 import { tiltStep, controlledShip, drawnAsSymbol, isMergePart, symbolTierMax, type Effect, type GameState, type Ship, type Team } from './world';
 import { HALF_SIDE_HEAD_SPRITE, MOUTH_OPEN_HEAD_SPRITE, PIECE_SPRITES, beamOrigin, beamThickness, SIDE_HEAD_SPRITE, finPiece, finRoot, riftOpenness, type LeviathanBody, type LeviathanPiece, type PieceKind } from './leviathan';
@@ -701,6 +701,46 @@ export function drawLeviathan(r: PixelRenderer, assets: Assets, body: LeviathanB
     ])
       if (open > 0) r.drawSprite(rift, rx, ry, ra, frame / Math.max(1, rift.fps), Math.min(1, open * 2), false, R.scale);
   }
+  // Shadows on itself (ShipArt → Bosses → Shadows): where a piece nearer the tail crosses over another,
+  // its outline shifted the way the light goes darkens the one under it, inside that one's outline only.
+  // Found from the hit circles, so a body that doesn't cross itself costs nothing.
+  const shadow = shadowOf(body.layout);
+  const dir = (shadow.direction * Math.PI) / 180;
+  const sx = Math.cos(dir) * shadow.distance;
+  const sy = Math.sin(dir) * shadow.distance;
+  const placeOf = (p: LeviathanPiece) => (p.kind === 'head' ? { px: x, py: y, pa: angle } : { px: p.x, py: p.y, pa: p.angle });
+  // How far a piece's picture reaches from its pivot (its farthest corner), × its bulge: the quick overlap test.
+  const extentOf = (p: LeviathanPiece) => {
+    const sp = leviathanPieceArt(assets, body, p.kind).sprite;
+    const f = sp.frames[0];
+    return Math.hypot(Math.max(sp.anchorX, f.w - sp.anchorX), Math.max(sp.anchorY, f.h - sp.anchorY)) * p.scale;
+  };
+  const extents = shadow.enabled ? body.pieces.map(extentOf) : [];
+  const drawSelfShadow = (index: number, under: Sprite, px: number, py: number, pa: number, flip: boolean) => {
+    const me = body.pieces[index];
+    const mine = extents[index];
+    const casters: number[] = [];
+    for (let j = index + Math.max(1, shadow.skip + 1); j < body.pieces.length; j++) {
+      if (pieceGone(body, j)) continue;
+      const o = body.pieces[j];
+      const at = placeOf(o);
+      const d = mine + extents[j];
+      if ((at.px + sx - px) ** 2 + (at.py + sy - py) ** 2 < d * d) casters.push(j);
+    }
+    if (!casters.length) return;
+    r.layer(px, py, mine + 2, shadow.opacity, (mode) => {
+      for (const j of casters) {
+        const o = body.pieces[j];
+        const at = placeOf(o);
+        const oart = leviathanPieceArt(assets, body, o.kind);
+        const oflip = o.kind === 'head' && oart.mirror;
+        r.drawAttached(rolled(silhouette(oart.sprite, shadow.color), o, oflip), at.px + sx, at.py + sy, at.pa, 0, 0, Math.PI / 2, time, 1, o.scale, oflip);
+      }
+      // Keep only what falls on this piece.
+      mode('destination-in');
+      r.drawAttached(under, px, py, pa, 0, 0, Math.PI / 2, time, 1, me.scale, flip);
+    });
+  };
   // Fins by piece: drawn just under or over their piece, so they keep its place in the layering.
   const fins = new Map<LeviathanPiece, number[]>();
   body.layout.fins.forEach((fin, i) => {
@@ -727,6 +767,8 @@ export function drawLeviathan(r: PixelRenderer, assets: Assets, body: LeviathanB
       const spot = roll && bank ? (ox: number, oy: number) => tiltedSpot(sprite, shape, ox, oy, bank, 0, 'up') : (ox: number, oy: number) => ({ x: ox, y: oy });
       drawPieceDamage(r, assets, p, health, sprite, spot, px, py, pa + Math.PI / 2, p.scale, time, roll && bank ? { bank, pitch: 0, step, shape, facing: 'up' } : undefined);
     }
+    // Shadows of pieces further down the body crossing over this one (they're drawn on top of it).
+    if (shadow.enabled) drawSelfShadow(index, rolled(art.sprite, p, flip), px, py, pa, flip);
     // A hit flash: a light silhouette of the piece over it, fading out (CONFIG.leviathan.flash).
     const flash = body.flash[index] ?? 0;
     if (flash > 0.02) r.drawAttached(rolled(silhouette(art.sprite, CONFIG.leviathan.flash.color), p, flip), px, py, pa, 0, 0, Math.PI / 2, time, Math.min(1, flash), p.scale, flip);

@@ -190,7 +190,33 @@ export interface LeviathanLayout {
    * from straight along its nose (+ = turned toward the side it looks).
    */
   mouth: { x: number; y: number; angle: number };
+  /** Its shadows on itself where its body crosses over itself (ShipArt → Bosses → Shadows). Missing = DEFAULT_LEVIATHAN_SHADOW. */
+  shadow?: LeviathanShadow;
 }
+
+/**
+ * Shadows a Leviathan casts on itself: where a piece passes over another (one nearer the tail is
+ * always on top), its outline, shifted the way the light goes, darkens the piece under it.
+ * Neighbours along the body don't shade each other.
+ */
+export interface LeviathanShadow {
+  enabled: boolean;
+  /** How far the shadow falls from the piece casting it, in game pixels. */
+  distance: number;
+  /** Which way shadows fall on the screen, in degrees (0 = right, 90 = down; 45 = light from the top left). */
+  direction: number;
+  /** How dark the shadow is, 0–1. */
+  opacity: number;
+  /** Its colour, "#rrggbb". */
+  color: string;
+  /** Pieces this close along the body never shade each other (they always overlap at their joints). */
+  skip: number;
+}
+
+export const DEFAULT_LEVIATHAN_SHADOW: LeviathanShadow = { enabled: true, distance: 12, direction: 45, opacity: 0.45, color: '#0a0614', skip: 3 };
+
+/** A Leviathan layout's shadow settings, filled in from the defaults. */
+export const shadowOf = (l: { shadow?: Partial<LeviathanShadow> }): LeviathanShadow => ({ ...DEFAULT_LEVIATHAN_SHADOW, ...l.shadow });
 
 /** How a gradient mixes with the art under it (like Photoshop blend modes). */
 export type BlendMode = 'multiply' | 'screen' | 'color-dodge' | 'linear-dodge' | 'soft-light' | 'hard-light' | 'hue' | 'color';

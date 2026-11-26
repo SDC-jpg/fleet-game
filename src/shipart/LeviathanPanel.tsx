@@ -4,15 +4,15 @@
 
 import type { Assets } from '../engine/assets';
 import { useEffect, useRef, type ReactNode } from 'react';
-import { DEFAULT_FIN_IMAGE, fileSprite, type LeviathanBulge, type LeviathanFin, type LeviathanLayout, type LeviathanPieceKind } from '../game/artLayout';
+import { DEFAULT_FIN_IMAGE, DEFAULT_LEVIATHAN_SHADOW, fileSprite, shadowOf, type LeviathanShadow, type LeviathanBulge, type LeviathanFin, type LeviathanLayout, type LeviathanPieceKind } from '../game/artLayout';
 import { HALF_SIDE_HEAD_SPRITE, LEVIATHAN_DEFAULTS, MOUTH_OPEN_HEAD_SPRITE, PIECE_SPRITES, SIDE_HEAD_SPRITE, falloffWeight } from '../game/leviathan';
 import { NumberField, SliderField } from './fields';
 import { GradientList } from './GradientPanel';
 import { VolumePanel } from './VolumePanel';
 
 /** The panel's sections, and which are open when ShipArt hasn't remembered them yet. */
-export type BossSection = 'body' | 'bulges' | 'fins' | 'gradients' | 'volume' | 'pieces';
-const OPEN_AT_FIRST: Record<BossSection, boolean> = { body: true, bulges: false, fins: false, gradients: true, volume: false, pieces: false };
+export type BossSection = 'body' | 'bulges' | 'fins' | 'gradients' | 'volume' | 'shadows' | 'pieces';
+const OPEN_AT_FIRST: Record<BossSection, boolean> = { body: true, bulges: false, fins: false, gradients: true, volume: false, shadows: false, pieces: false };
 export const bossSectionKey = (id: BossSection) => `leviathan.${id}`;
 
 /** A section you can fold away by clicking its title. */
@@ -177,6 +177,14 @@ export function LeviathanPanel({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selected]);
   const set = <K extends keyof LeviathanLayout>(key: K, v: LeviathanLayout[K]) => onChange((l) => (l[key] = v));
+  const shadow = shadowOf(layout);
+  /** When the shadow settings last changed (slider drags in quick succession = one undo step). */
+  const setShadow = (patch: Partial<LeviathanShadow>) => {
+    const now = performance.now();
+    const quick = now - lastVolumeEdit.current < 600;
+    lastVolumeEdit.current = now;
+    onChange((l) => (l.shadow = { ...shadow, ...patch }), quick);
+  };
   const sprite = selected ? assets.get(bossPieceSprite(selected)) : null;
   const kind = selected ? bossPieceKind(selected) : null;
   const count = pieceCount(layout);
@@ -440,6 +448,26 @@ export function LeviathanPanel({
             }, quick);
           }}
         />
+      </Section>
+
+      <Section title="Shadows" {...section('shadows')}>
+        <div className="sa-note">Where its body crosses over itself, the piece on top (nearer the tail) casts a shadow on the one under it. Swim the figure eight to see it.</div>
+        <label className="sa-row">
+          <input type="checkbox" checked={shadow.enabled} onChange={(e) => setShadow({ enabled: e.target.checked })} /> Shadows on itself
+        </label>
+        <SliderField label="Distance" value={shadow.distance} min={0} max={40} step={1} reset={DEFAULT_LEVIATHAN_SHADOW.distance} format={(x) => `${x} px`} title="How far the shadow falls from the piece casting it, in game pixels (double-click: default)" onChange={(distance) => setShadow({ distance })} />
+        <SliderField label="Direction" value={shadow.direction} min={0} max={359} step={1} reset={DEFAULT_LEVIATHAN_SHADOW.direction} format={(x) => `${x}°`} title="Which way shadows fall on the screen: 0° = right, 90° = down; 45° = light from the top left (double-click: default)" onChange={(direction) => setShadow({ direction })} />
+        <SliderField label="Opacity" value={shadow.opacity} min={0} max={1} step={0.05} reset={DEFAULT_LEVIATHAN_SHADOW.opacity} format={(x) => `${Math.round(x * 100)}%`} title="How dark the shadow is (double-click: default)" onChange={(opacity) => setShadow({ opacity })} />
+        <SliderField label="Skip neighbours" value={shadow.skip} min={1} max={10} step={1} reset={DEFAULT_LEVIATHAN_SHADOW.skip} format={(x) => `${x}`} title="Pieces this close along the body never shade each other (they always overlap at the joints) (double-click: default)" onChange={(skip) => setShadow({ skip })} />
+        <label className="sa-row">
+          <span>Colour</span>
+          <input type="color" value={shadow.color} onChange={(e) => setShadow({ color: e.target.value })} />
+        </label>
+        {layout.shadow && (
+          <div className="sa-row">
+            <button onClick={() => onChange((l) => delete l.shadow)}>Use default</button>
+          </div>
+        )}
       </Section>
 
       <Section title="Pieces" {...section('pieces')}>

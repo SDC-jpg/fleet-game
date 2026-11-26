@@ -470,6 +470,48 @@ export class PixelRenderer {
     ctx.globalAlpha = 1;
   }
 
+  private scratch = document.createElement('canvas');
+  private scratchCtx = this.scratch.getContext('2d')!;
+  /**
+   * Draw into a scratch layer instead of the picture, then lay that layer over the picture at
+   * `alpha`. Only the square of half-size `r` (world units) around (x, y) is used, so it stays cheap.
+   * `draw` gets `mode(op)`, which sets how the next draws combine with what's already in the layer
+   * (e.g. 'destination-in' keeps only what's there where the next drawing is). Used for the
+   * Leviathan's shadows on itself.
+   */
+  layer(x: number, y: number, r: number, alpha: number, draw: (mode: (op: GlobalCompositeOperation) => void) => void) {
+    const ws = this.worldScale;
+    const bw = this.buffer.width;
+    const bh = this.buffer.height;
+    const x0 = Math.max(0, Math.floor((x - r - this.originX) * ws));
+    const y0 = Math.max(0, Math.floor((y - r - this.originY) * ws));
+    const x1 = Math.min(bw, Math.ceil((x + r - this.originX) * ws));
+    const y1 = Math.min(bh, Math.ceil((y + r - this.originY) * ws));
+    if (x1 <= x0 || y1 <= y0 || alpha <= 0) return;
+    if (this.scratch.width !== bw || this.scratch.height !== bh) {
+      this.scratch.width = bw;
+      this.scratch.height = bh;
+    }
+    const sc = this.scratchCtx;
+    sc.setTransform(1, 0, 0, 1, 0, 0);
+    sc.globalAlpha = 1;
+    sc.globalCompositeOperation = 'source-over';
+    sc.clearRect(x0, y0, x1 - x0, y1 - y0);
+    sc.imageSmoothingEnabled = this.ctx.imageSmoothingEnabled;
+    const main = this.ctx;
+    this.ctx = sc;
+    try {
+      draw((op) => (sc.globalCompositeOperation = op));
+    } finally {
+      this.ctx = main;
+      sc.globalCompositeOperation = 'source-over';
+    }
+    main.setTransform(1, 0, 0, 1, 0, 0);
+    main.globalAlpha = alpha;
+    main.drawImage(this.scratch, x0, y0, x1 - x0, y1 - y0, x0, y0, x1 - x0, y1 - y0);
+    main.globalAlpha = 1;
+  }
+
   /** A thin line between two world points, fading from `alphaFrom` to `alphaTo` (HUD lines). `width` in screen-ish pixels. */
   drawLine(x1: number, y1: number, x2: number, y2: number, color: string, alphaFrom = 1, alphaTo = 1, width = 1) {
     const ctx = this.ctx;
