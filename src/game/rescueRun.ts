@@ -4,10 +4,12 @@
 // you. Its ships are on your side but not in your fleet (a fleet of their own, kept with the
 // enemy fleets like a hijacked ship's, with their own AI: updateRescueLeader). Phases:
 //   beacon  – not seen yet: nothing can hurt it (so it can't be lost before you get there);
-//   fight   – seen (its card is up): out of combat for calmTime → warp;
+//   fight   – seen (its card is up): out of combat for calmTime → warp; from now until it ends,
+//             raiders keep coming for it (CONFIG.rescue.raids; they give nothing, so they can't be farmed);
 //   warp    – its warp drive charges over warpTime; each hit adds hitDelay back;
 //   success – warped out: joins your ally pool (allies.ts) and drops an item; the card says so;
 //   lost    – all its ships destroyed: "SIGNAL LOST".
+// When it ends, raiders still alive warp away.
 // The card (RescueCard.tsx) reads state.rescue.
 
 import { CONFIG } from './config';
@@ -16,7 +18,7 @@ import { addAlly, saveAllySlots } from './allies';
 import { rollItem } from './equipment';
 import { enemyHealthMultiplier, waveFleetValue } from './curves';
 import { linesOf, type LineKind, type Rescue, type RescuesFile } from './rescues';
-import { addEffect, addSound, addShipFor, controlledShip, newFleet, spawnEnemyFleetNear, type GameState, type Ship } from './world';
+import { addEffect, addSound, addShipFor, controlledShip, newFleet, spawnEnemyFleetNear, tierValue, type GameState, type Ship } from './world';
 
 /** The rescues the game can pick from (Game.ts sets them from rescues.json). */
 let defs: RescuesFile | null = null;
@@ -54,6 +56,8 @@ export interface ActiveRescue {
   glitch: number;
   glitchSeed: number;
   glitchIn: number;
+  /** Seconds until the next raiding group (CONFIG.rescue.raids). */
+  raidIn: number;
 }
 
 /** Is a ship one of a rescue's? */
@@ -127,6 +131,7 @@ export function startRescue(state: GameState, spawnDistance: number) {
     glitch: 0,
     glitchSeed: 0,
     glitchIn: 0,
+    raidIn: randRange(...R.raids.every),
   };
   state.lastRescueWave = state.wave;
 }
@@ -178,7 +183,10 @@ export function updateRescue(state: GameState, dt: number) {
     if (r.t >= R.endTime) state.rescue = null;
     return;
   }
-  if (!r.ships.length) return setPhase(r, 'lost');
+  if (!r.ships.length) {
+    raidersLeave(state);
+    return setPhase(r, 'lost');
+  }
   if (r.phase === 'beacon') {
     if (seen(state, r)) setPhase(r, 'fight');
     return;
@@ -198,6 +206,12 @@ export function updateRescue(state: GameState, dt: number) {
   if (r.helpIn <= 0 && r.saidIntro) {
     r.helpIn = randRange(...R.helpEvery);
     if (!r.speech) say(r, critical ? 'critical' : 'help');
+  }
+  // Under pressure: raiders keep coming until it's out.
+  r.raidIn -= dt;
+  if (r.raidIn <= 0) {
+    r.raidIn = randRange(...R.raids.every);
+    sendRaiders(state, r);
   }
   // Out of combat → its warp charges; charged → it escapes.
   r.calm += dt;
@@ -245,8 +259,50 @@ function rescued(state: GameState, r: ActiveRescue) {
   state.stats.rescues = (state.stats.rescues ?? 0) + 1;
   r.ships = [];
   r.speech = null;
+  raidersLeave(state);
   say(r, 'thanks');
   setPhase(r, 'success');
+}
+
+/** A raiding group (CONFIG.rescue.raids): from the rescue's far side, coming for it. Not while enough raiders are still alive. */
+function sendRaiders(state: GameState, r: ActiveRescue) {
+  const D = CONFIG.rescue.raids;
+  const waveValue = waveFleetValue(state.wave);
+  const alive = state.ships.reduce((sum, s) => sum + (s.raider && !s.dead ? tierValue(s.tier) : 0), 0);
+  if (alive >= waveValue * D.maxAlive) return;
+  const me = controlledShip(state);
+  const away = me ? Math.atan2(r.y - me.y, r.x - me.x) : Math.random() * Math.PI * 2;
+  const at = away + randRange(-1, 1) * (D.spread * Math.PI) / 180;
+  const fleet = spawnEnemyFleetNear(state, r.x, r.y, D.distance, Math.max(1, waveValue * D.value), at);
+  for (const s of fleet?.members ?? []) s.raider = true;
+}
+
+/** The rescue is over: its raiders warp away (they came for it, not for you). */
+function raidersLeave(state: GameState) {
+  const gone = new Set(state.ships.filter((s) => s.raider && !s.dead));
+  if (!gone.size) return;
+  for (const s of gone) {
+    addEffect(state, 'vfx.warp-out', s.x, s.y, s.angle, s.tier);
+    s.fleet.members = s.fleet.members.filter((m) => m !== s);
+  }
+  state.ships = state.ships.filter((s) => !gone.has(s));
+  state.enemyFleets = state.enemyFleets.filter((f) => f.members.length > 0);
+}
+
+/** What a raider goes for: the rescue's ship nearest it (null when there's no rescue left to attack). */
+export function raidTarget(state: GameState, ship: Ship): Ship | null {
+  const r = state.rescue;
+  if (!r || r.phase === 'success' || r.phase === 'lost') return null;
+  let best: Ship | null = null;
+  let bd = Infinity;
+  for (const s of r.ships) {
+    const d = Math.hypot(s.x - ship.x, s.y - ship.y);
+    if (!s.dead && d < bd) {
+      bd = d;
+      best = s;
+    }
+  }
+  return best;
 }
 
 /**

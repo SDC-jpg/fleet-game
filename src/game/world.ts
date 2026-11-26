@@ -2,7 +2,7 @@
 // No drawing happens here, only updating numbers.
 
 import { newAllyState, updateAllies, type AllyState } from './allyRun';
-import { onRescueHit, rescueShielded, rollRescue, updateRescue, updateRescueLeader, type ActiveRescue } from './rescueRun';
+import { onRescueHit, raidTarget, rescueShielded, rollRescue, updateRescue, updateRescueLeader, type ActiveRescue } from './rescueRun';
 import { newGroupMods, type GroupMods } from './upgrades';
 import { updateSensorGlitch, type SensorGlitch } from './sensorGlitch';
 import { approach, clamp, distSq, randRange, turnToward, wrapAngle } from '../engine/math';
@@ -82,6 +82,8 @@ export interface Ship {
   design?: string;
   /** One of a rescue's ships (its rescue's id): on your side, not in your fleet (rescueRun.ts). */
   rescueOf?: string;
+  /** A raider: an enemy sent to keep a rescue under pressure (rescueRun.ts). It goes for the rescue, and gives nothing when destroyed (no XP, item, wreck or kill stats: no endless supply to farm). */
+  raider?: boolean;
   /** One of an ally's ships you called (its rescue's id): on your side, not in your fleet (allyRun.ts). */
   allyOf?: string;
   /** Seconds left of its white hit flash (CONFIG.hitFlash; 0 = none). Just for looks. */
@@ -1395,7 +1397,8 @@ function updateEnemyLeader(state: GameState, ship: Ship, dt: number) {
   if (ship.rescueOf) return updateRescueLeader(state, ship, dt, steer, (st, sh, d, angle) => aimAndShoot(st, sh, d, angle), findNearestEnemy, typeOf(ship).accel);
   const t = typeOf(ship);
   const speed = t.maxSpeed * CONFIG.enemySpeedMultiplier;
-  const target = findNearestEnemy(state, ship, Infinity);
+  // A raider goes for the rescue it was sent against (rescueRun.ts), whatever else is near.
+  const target = (ship.raider && ship.team === 'enemy' && raidTarget(state, ship)) || findNearestEnemy(state, ship, Infinity);
   // An ally you called sticks with your fleet: it only fights enemies near your flagship; otherwise
   // it follows, faster than you when it falls behind (boost and dash too), warping back if left far behind.
   const me = ship.allyOf ? controlledShip(state) : null;
@@ -2214,7 +2217,8 @@ function removeDeadShips(state: GameState) {
     const wasEnemy = (s.hijackedFrom ?? s.team) === 'enemy';
     // An enemy ship the Leviathan destroyed isn't your kill: no XP, stats or item (a wreck may still drop).
     const byBeast = wasEnemy && (s.killedBy ?? '').startsWith('leviathan');
-    if (wasEnemy && byBeast) {
+    // (A rescue's raiders give nothing either: they keep coming, so they mustn't be worth farming.)
+    if (wasEnemy && (byBeast || s.raider)) {
       // nothing for you
     } else if (wasEnemy) {
       const st = state.stats;
@@ -2247,7 +2251,7 @@ function removeDeadShips(state: GameState) {
     let wreckChance = firstKill ? 1 : CONFIG.wreckChance * CONFIG.tiers.wreckChancePerTier ** (s.tier - 1);
     let wreckTier = s.tier;
     // Parasites, and enemies struck down by its entrance's lightning, leave nothing.
-    if (s.parasite || isGuest(s) || s.killedBy === 'leviathan-intro') wreckChance = 0;
+    if (s.parasite || s.raider || isGuest(s) || s.killedBy === 'leviathan-intro') wreckChance = 0;
     else if (s.leviathan) {
       // A Leviathan is a creature: no wreck, but a fountain of items (CONFIG.leviathan.loot), popping out one after another.
       const L = CONFIG.leviathan.loot;
@@ -2693,7 +2697,7 @@ function addVariantSquadron(state: GameState, ships: Ship[]) {
 }
 
 /** Spawn an enemy fleet worth `value`, made of tiers by the same rule as yours. */
-function spawnEnemyFleet(state: GameState, near: Ship, distance: number, value: number, room: number) {
+function spawnEnemyFleet(state: GameState, near: Ship, distance: number, value: number, room: number, at?: number) {
   const counts = tierCounts(value);
   // Never go over the enemy limit: drop small ships first.
   let total = counts.reduce((a, b) => a + b, 0);
@@ -2702,8 +2706,8 @@ function spawnEnemyFleet(state: GameState, near: Ship, distance: number, value: 
     counts[t] -= drop;
     total -= drop;
   }
-  if (total <= 0) return;
-  const a = Math.random() * Math.PI * 2;
+  if (total <= 0) return null;
+  const a = at ?? Math.random() * Math.PI * 2;
   const facing = a + Math.PI;
   const fleet = newFleet('enemy');
   // Biggest ships first, so the biggest one leads.
@@ -2725,6 +2729,7 @@ function spawnEnemyFleet(state: GameState, near: Ship, distance: number, value: 
     s.y = y + slots[i].y;
   });
   state.enemyFleets.push(fleet);
+  return fleet;
 }
 
 /**
@@ -2786,9 +2791,10 @@ export function addShipFor(state: GameState, team: Team, tier: number, fleet: Fl
 }
 
 /** An enemy fleet worth `value` (up to the enemy limit), `distance` from (x, y) in a random direction (a rescue's attackers). */
-export function spawnEnemyFleetNear(state: GameState, x: number, y: number, distance: number, value: number) {
+/** An enemy fleet worth `value` around (x, y), `distance` out (from direction `at`, radians; random if not given). Returns it (null if there was no room). */
+export function spawnEnemyFleetNear(state: GameState, x: number, y: number, distance: number, value: number, at?: number) {
   const room = CONFIG.maxEnemies - state.ships.filter((s) => s.team === 'enemy').length;
-  spawnEnemyFleet(state, { x, y } as Ship, distance, value, Math.max(1, room));
+  return spawnEnemyFleet(state, { x, y } as Ship, distance, value, Math.max(1, room), at);
 }
 
 /**
