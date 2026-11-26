@@ -2025,6 +2025,8 @@ export const CONFIG = {
     escortStiffness: 2.5,
     /** Catching up, it speeds up this many times faster than it normally would (it keeps up with boosts and dashes). */
     catchUpAccel: 4,
+    /** How firmly a called ally's ships hold their places around its flagship (your wingmen: followStiffness 2.2, with a delay; allies have none). */
+    formationStiffness: 6,
     /** Left further behind than this (a dash), its fleet warps back beside you. */
     warpBackDistance: 1300,
   },

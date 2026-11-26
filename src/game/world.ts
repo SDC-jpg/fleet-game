@@ -1345,7 +1345,9 @@ function updateFleet(state: GameState, fleet: Fleet, dt: number) {
     // so turns ripple outward through the formation.
     // During a dash everyone follows the leader with no delay, so the formation stays together.
     const dashing = fleet.dashTime > 0;
-    const delay = dashing ? 0 : CONFIG.followDelay + (ring - 1) * CONFIG.followDelayPerRing + q.delay;
+    // A called ally's ships hold their places tightly (bodyguards stay at their flagship's side): no delay.
+    const tight = !!ship.allyOf;
+    const delay = dashing || tight ? 0 : CONFIG.followDelay + (ring - 1) * CONFIG.followDelayPerRing + q.delay;
     const past = trailAt(fleet, delay, dt);
     const off = chevron ? (fleet.fixedHeading !== undefined ? turned(chevron, fleet.fixedHeading) : chevronSpot(chevron, past)) : slots[i];
     // Each ship drifts gently around its spot in its own slow loop.
@@ -1354,18 +1356,21 @@ function updateFleet(state: GameState, fleet: Fleet, dt: number) {
     // Fly toward the spot, matching the (delayed) leader's speed.
     const tx = past.x + off.x + driftX - ship.x;
     const ty = past.y + off.y + driftY - ship.y;
-    let wantVx = past.vx + tx * CONFIG.followStiffness;
-    let wantVy = past.vy + ty * CONFIG.followStiffness;
+    const stiffness = tight ? CONFIG.allies.formationStiffness : CONFIG.followStiffness;
+    let wantVx = past.vx + tx * stiffness;
+    let wantVy = past.vy + ty * stiffness;
     const wantLen = Math.hypot(wantVx, wantVy);
     // Your fleet's speed and boost-speed bonuses (equipment) apply to every ship in it.
     const yours = ship.team === 'player';
     const boostMul = Math.max(past.boosting ? t.boostMultiplier * (yours ? state.bonus.boostSpeed : 1) : 1, dashMultiplier(fleet));
-    const maxV = t.maxSpeed * speedMul * (yours ? state.bonus.speed : 1) * 1.5 * boostMul;
+    let maxV = t.maxSpeed * speedMul * (yours ? state.bonus.speed : 1) * 1.5 * boostMul;
+    // Allies keep up with their leader however fast it escorts you (like the leader catching up with you).
+    if (tight) maxV = Math.max(maxV, Math.hypot(past.vx, past.vy) * 1.15 + Math.hypot(tx, ty) * 1.5);
     if (wantLen > maxV) {
       wantVx *= maxV / wantLen;
       wantVy *= maxV / wantLen;
     }
-    steer(ship, wantVx, wantVy, t.accel * boostMul, dt);
+    steer(ship, wantVx, wantVy, t.accel * boostMul * (tight ? CONFIG.allies.catchUpAccel : 1), dt);
     const moving = Math.hypot(ship.vx, ship.vy) > MOVING_SPEED;
     // When the leader boosts, the whole formation boosts to keep up (a dash doesn't change the thrusters).
     ship.thrust = !moving ? 'idle' : past.boosting ? 'boost' : 'move';
