@@ -5,6 +5,8 @@ added here since the last version are posted to the Discord build-log channel.
 Keep each change on one line starting with `- `.
 
 ## 2026-11-26
+- Distress beacons: the ship you're rescuing starts charging its warp drive after 4 seconds without being hit (was 8), and only its flagship has the green ring now.
+- A called ally shows how many seconds it will stay, on its slot at the bottom of the screen and above its flagship.
 - Settings has a new Debug section: hide the test keys line at the top (or press the ` key) and switch the test key shortcuts off to play normally. Both are remembered. The Settings page now scrolls when it's too long for its box.
 - Distress beacons now come a few seconds into a wave, elite and swarm waves included, and further away: you have to head out to answer them. Ignoring one is safe: its attackers only go after the beacon and leave when it's over.
 - Fixed: rescued ships now show their own colour variations as intended.

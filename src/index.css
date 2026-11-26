@@ -2430,6 +2430,34 @@ body.crt-hud {
   pointer-events: none;
 }
 
+/* An ally that's here: its time left along the slot's top (the key sits in the bottom corner). */
+.ally-here {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 16px;
+  background: rgba(4, 6, 14, 0.7);
+  pointer-events: none;
+}
+.ally-here-bar {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 2px;
+  background: #9fd3ff;
+}
+.ally-here-text {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  font-weight: bold;
+  color: #dfe8ff;
+}
+
 /* ---------- Pause screen → Allies (AlliesTab.tsx) ---------- */
 .allies-tab {
   align-self: stretch;

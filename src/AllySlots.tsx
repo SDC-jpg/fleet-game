@@ -34,6 +34,13 @@ export function AllySlots({ hud, game }: { hud: HudInfo; game: Game | null }) {
                   <span className="ally-seconds">{Math.ceil(s.cooldown)}</span>
                 </>
               )}
+              {/* Here: the seconds it stays, and a bar running down. */}
+              {s.here > 0 && (
+                <span className="ally-here">
+                  <span className="ally-here-bar" style={{ width: `${Math.min(1, s.here / s.hereTotal) * 100}%` }} />
+                  <span className="ally-here-text">{Math.ceil(s.here)} s</span>
+                </span>
+              )}
               <span className="ally-key">{s.key}</span>
             </div>
           ),

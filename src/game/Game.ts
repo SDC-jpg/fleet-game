@@ -141,7 +141,7 @@ export interface HudInfo {
   xp: number;
   xpNext: number;
   /** Your ally slots (keys 1, 2…): who's in each (null = empty), its cooldown, and seconds left if it's here now. */
-  allySlots: ({ key: number; ready: boolean; cooldown: number; cooldownTotal: number; here: number } & ({ id: null } | AllyInfo))[];
+  allySlots: ({ key: number; ready: boolean; cooldown: number; cooldownTotal: number; here: number; hereTotal: number } & ({ id: null } | AllyInfo))[];
   /** Your ally pool (only while paused, for the Allies tab): every rescue you've saved, with its slot (-1 = none). */
   allyPool: (AllyInfo & { rescued: number; slot: number })[] | null;
   /** Your skills and seconds until each is ready. */
@@ -1502,7 +1502,7 @@ export class Game {
       allySlots: st.allies.slots.map((id, i) => {
         const def = id ? rescueDef(id) : undefined;
         const here = st.allies.active.find((x) => x.slot === i);
-        const base = { key: i + 1, ready: allyReady(st, i), cooldown: st.allies.cooldowns[i] ?? 0, cooldownTotal: def?.ally.cooldown ?? 1, here: here ? Math.max(0, here.left) : 0 };
+        const base = { key: i + 1, ready: allyReady(st, i), cooldown: st.allies.cooldowns[i] ?? 0, cooldownTotal: def?.ally.cooldown ?? 1, here: here ? Math.max(0, here.left) : 0, hereTotal: here?.total ?? 1 };
         return def ? { ...base, ...allyInfo(def) } : { ...base, id: null };
       }),
       allyPool: this.paused

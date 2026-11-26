@@ -22,6 +22,8 @@ export interface ActiveAlly {
   ships: Ship[];
   /** Seconds left before it warps out. */
   left: number;
+  /** Seconds it stays in all (for the HUD's countdown bar). */
+  total: number;
 }
 
 export interface AllyState {
@@ -99,7 +101,8 @@ export function callAlly(state: GameState, i: number) {
     const k = Math.random() * Math.PI * 2;
     state.loot.push({ item: rollItem(state), x: me.x + Math.cos(a) * 60, y: me.y + Math.sin(a) * 60, vx: Math.cos(k) * 30, vy: Math.sin(k) * 30, life: CONFIG.items.lifetime });
   }
-  state.allies.active.push({ def, slot: i, ships, left: role === 'fight' ? def.ally.duration : A.supportStay });
+  const stay = role === 'fight' ? def.ally.duration : A.supportStay;
+  state.allies.active.push({ def, slot: i, ships, left: stay, total: stay });
   state.allies.cooldowns[i] = def.ally.cooldown;
   return true;
 }

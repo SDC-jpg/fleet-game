@@ -261,10 +261,19 @@ export function renderGame(state: GameState, r: PixelRenderer, assets: Assets, e
   if (rescue && rescue.phase !== 'success' && rescue.phase !== 'lost') {
     const ring = assets.get('ui.rescue-marker');
     const blink = Math.floor(state.time * 3) % 2 === 0 ? 1 : 0.35;
-    for (const s of rescue.ships) {
+    // Only under its flagship (the user, 2026-11-26): one clear target, not a ring per ship.
+    const s = rescue.ships[0]?.fleet.leader ?? rescue.ships[0];
+    if (s && !s.dead) {
       const k = (s.stats.radius * 2 + 18) / Math.max(1, ring.frames[0].w - 16);
       r.seeded(s).drawSprite(ring, s.x, s.y, 0, state.time, blink, false, k);
     }
+  }
+
+  // An ally you called: the seconds it stays, above its flagship.
+  for (const ally of state.allies.active) {
+    const s = ally.ships[0]?.fleet.leader ?? ally.ships[0];
+    if (!s || s.dead) continue;
+    drawWorldText(r, assets, `${Math.ceil(Math.max(0, ally.left))}s`, s.x, s.y - s.stats.radius - 10, CONFIG.allies.timerColor);
   }
 
   // Elites get a marker ring under them.
@@ -817,6 +826,34 @@ function drawPixelText(
       const bx = Math.round(left + (i + 0.5) * cell * k) + off;
       const by = Math.round(mid) + off;
       r.drawSprite(sprite, v.x + bx / ws, v.y + by / ws, 0, index / Math.max(1, font.fps), alpha, false, k / ws);
+    });
+}
+
+/**
+ * A short label in the pixel font at a world spot (centred, bottom at y), each font pixel about
+ * 2 screen pixels on a 1080p screen whatever the zoom, with a dark shadow.
+ */
+function drawWorldText(r: PixelRenderer, assets: Assets, text: string, x: number, y: number, color: string) {
+  const font = assets.get('ui.font.pixel');
+  const { buffer, height } = r.scales;
+  const ws = r.worldScale;
+  const cell = font.frames[0].w;
+  const k = Math.max(1, Math.round((2 * height) / 1080 / buffer));
+  const v = r.view;
+  const width = text.length * cell * k;
+  const left = Math.round((x - v.x) * ws - width / 2);
+  const mid = Math.round((y - v.y) * ws - (font.frames[0].h * k) / 2);
+  const lit = silhouette(font, color);
+  const shadow = silhouette(font, '#000');
+  for (const [sprite, off] of [
+    [shadow, k],
+    [lit, 0],
+  ] as const)
+    [...text].forEach((ch, i) => {
+      const index = FONT_CHARS.indexOf(ch);
+      if (index <= 0) return;
+      const bx = left + (i + 0.5) * cell * k + off;
+      r.drawSprite(sprite, v.x + bx / ws, v.y + (mid + off) / ws, 0, index / Math.max(1, font.fps), 1, false, k / ws);
     });
 }
 

@@ -1954,7 +1954,7 @@ export const CONFIG = {
     /** Seen within this distance of your flagship when there's no camera view (bot runs). */
     seenDistance: 600,
     /** Out of combat: this many seconds without damage, then its warp drive charges... */
-    calmTime: 8,
+    calmTime: 4,
     /** ...over this many seconds... */
     warpTime: 16,
     /** ...and each hit while charging adds this many seconds back. */
@@ -2011,6 +2011,8 @@ export const CONFIG = {
     arriveGap: 40,
     /** ...but never closer than this to the edge of the screen (screen pixels), so you see them arrive; with no room behind, another direction is tried. */
     arriveEdge: 60,
+    /** Colour of the seconds left shown above a called ally's flagship. */
+    timerColor: '#9fd3ff',
     /** Repair and supply allies stay this many seconds (unharmed) before warping out. */
     supportStay: 3,
     /** A fighting ally goes after enemies within this distance of your flagship (game pixels); otherwise it keeps close to your flagship... */
