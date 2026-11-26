@@ -12,9 +12,13 @@
    card (52 px with the frame; the frame isn't part of the portrait).
 
 ## Beacons
-- Rolled at wave start: from `fromWave` 8, chance `chance` 0.15; not on elite, swarm or Leviathan
-  waves, never while one is active or right after one.
-- Placed just off-screen, roughly ahead of the player. Marker: the elite marker treatment, green and
+- Rolled at wave start: from `fromWave` 8, chance `chance` 0.15; not on Leviathan waves (elite and
+  swarm waves allowed since 2026-11-26), never while one is active or due, or right after one.
+- Arrives `delay` 3–6 s into the wave (`state.rescueIn`), once the fighting is on; it comes even if the
+  wave is already cleared, but not while a Leviathan comes or fights (the user, 2026-11-26).
+- Placed `distance` 2.5 × the spawn distance away in any direction, so you have to go there on purpose.
+- Ignorable: its first attackers (`Ship.rescueAttacker`) go only for it, like raiders, and warp away
+  with the raiders when it ends; a beacon never seen fades quietly after `beaconTime` 90 s. Marker: the elite marker treatment, green and
   blinking (on the spot), plus a green blinking edge arrow while off-screen.
 
 ## The rescue scene

@@ -1934,10 +1934,14 @@ export const CONFIG = {
     enabled: true,
     /** Beacons from this wave on... */
     fromWave: 8,
-    /** ...with this chance each wave (not on elite, swarm or Leviathan waves; one at a time; never two waves in a row). */
+    /** ...with this chance each wave (not on Leviathan waves; one at a time; never two waves in a row). */
     chance: 0.15,
-    /** How far ahead of you the rescue appears: this share of the spawn distance (1 = just off-screen). */
-    distance: 1.05,
+    /** Seconds after the wave starts that it arrives (at random between), once the fighting is on; it comes even if the wave is already cleared. */
+    delay: [3, 6] as [number, number],
+    /** How far away it appears, in any direction: this × the spawn distance (1 = just off-screen); you have to go there on purpose. */
+    distance: 2.5,
+    /** A beacon nobody comes to see fades away quietly after this many seconds (its attackers too). */
+    beaconTime: 90,
     /** Its attackers: this share of the wave's enemy fleet value (at least one tier-1 ship), starting this far from it (game pixels). */
     attackersValue: 0.6,
     attackersDistance: 260,

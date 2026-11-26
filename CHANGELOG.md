@@ -5,6 +5,7 @@ added here since the last version are posted to the Discord build-log channel.
 Keep each change on one line starting with `- `.
 
 ## 2026-11-26
+- Distress beacons now come a few seconds into a wave, elite and swarm waves included, and further away: you have to head out to answer them. Ignoring one is safe: its attackers only go after the beacon and leave when it's over.
 - Fixed: rescued ships now show their own colour variations as intended.
 
 ## 2026-11-25

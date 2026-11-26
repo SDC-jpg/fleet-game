@@ -1,7 +1,7 @@
 // Distress beacons in a run (docs/RESCUES.md; settings CONFIG.rescue; the rescues themselves are
 // made in ShipArt and loaded from rescues.json: rescues.ts). Now and then a wave also brings a
-// beacon: a rescue's ship or fleet holding its ground against attackers just off-screen ahead of
-// you. Its ships are on your side but not in your fleet (a fleet of their own, kept with the
+// beacon: a rescue's ship or fleet holding its ground against attackers well off-screen, a few
+// seconds into the wave. Ignoring it costs nothing: its attackers go only for it and leave with it. Its ships are on your side but not in your fleet (a fleet of their own, kept with the
 // enemy fleets like a hijacked ship's, with their own AI: updateRescueLeader). Phases:
 //   beacon  – not seen yet: nothing can hurt it (so it can't be lost before you get there);
 //   fight   – seen (its card is up): out of combat for calmTime → warp; from now until it ends,
@@ -9,7 +9,7 @@
 //   warp    – its warp drive charges over warpTime; each hit adds hitDelay back;
 //   success – warped out: joins your ally pool (allies.ts) and drops an item; the card says so;
 //   lost    – all its ships destroyed: "SIGNAL LOST".
-// When it ends, raiders still alive warp away.
+// When it ends, raiders and attackers still alive warp away. Never visited: it fades after beaconTime.
 // The card (RescueCard.tsx) reads state.rescue.
 
 import { CONFIG } from './config';
@@ -69,13 +69,26 @@ export interface ActiveRescue {
 export const isRescueShip = (s: Ship) => !!s.rescueOf;
 
 /**
- * At the start of a wave: maybe a beacon (CONFIG.rescue). Not on elite, swarm or Leviathan waves,
- * not while one is on, never two waves in a row.
+ * At the start of a wave (not a Leviathan's: its wave returns before this): maybe a beacon
+ * (CONFIG.rescue), arriving `delay` seconds later, once the fighting is on (elite and swarm waves
+ * too). Not while one is on or due, never two waves in a row. It comes even if you've cleared the
+ * wave by then (see updateRescue).
  */
-export function rollRescue(state: GameState, special: boolean, spawnDistance: number) {
+export function rollRescue(state: GameState) {
   const R = CONFIG.rescue;
-  if (!R.enabled || special || state.rescue || !playable().length || state.wave < R.fromWave) return;
+  if (!R.enabled || state.rescue || state.rescueIn > 0 || !playable().length || state.wave < R.fromWave) return;
   if (state.wave - state.lastRescueWave < 2 || Math.random() >= R.chance) return;
+  state.rescueIn = randRange(...R.delay);
+  state.lastRescueWave = state.wave;
+}
+
+/** A beacon decided at a wave's start arrives when its delay runs out (not while a Leviathan comes or fights). */
+function tickRescueDue(state: GameState, dt: number, spawnDistance: number) {
+  if (state.rescueIn <= 0) return;
+  state.rescueIn -= dt;
+  if (state.rescueIn > 0) return;
+  state.rescueIn = 0;
+  if (state.bossIntro || state.ships.some((s) => s.leviathan)) return;
   startRescue(state, spawnDistance);
 }
 
@@ -86,9 +99,8 @@ export function startRescue(state: GameState, spawnDistance: number) {
   const list = playable();
   if (!me || !list.length || state.rescue) return;
   const def = list[Math.floor(Math.random() * list.length)];
-  // Ahead of you (where you're flying, or facing), give or take 45°.
-  const heading = Math.hypot(me.vx, me.vy) > 20 ? Math.atan2(me.vy, me.vx) : me.angle;
-  const a = heading + randRange(-Math.PI / 4, Math.PI / 4);
+  // Well off-screen in any direction: you have to go there on purpose (its edge arrow shows the way).
+  const a = Math.random() * Math.PI * 2;
   const d = spawnDistance * R.distance;
   const x = me.x + Math.cos(a) * d;
   const y = me.y + Math.sin(a) * d;
@@ -117,8 +129,9 @@ export function startRescue(state: GameState, spawnDistance: number) {
   fleet.fixedSlots = new Map(ships.slice(1).map((s, i) => [s.id, { x: def.ships[i + 1].x - def.ships[0].x, y: def.ships[i + 1].y - def.ships[0].y }]));
   // (Kept with the other fleets that fly themselves, so its ships get their orders every step.)
   state.enemyFleets.push(fleet);
-  // Its attackers, around it.
-  spawnEnemyFleetNear(state, x, y, R.attackersDistance, Math.max(1, waveFleetValue(state.wave) * R.attackersValue));
+  // Its attackers, around it. They go for it, not for you, and leave when it ends (so it can be ignored).
+  const attackers = spawnEnemyFleetNear(state, x, y, R.attackersDistance, Math.max(1, waveFleetValue(state.wave) * R.attackersValue));
+  for (const s of attackers?.members ?? []) s.rescueAttacker = true;
   const maxHp = ships.reduce((sum, s) => sum + s.stats.maxHp, 0);
   state.rescue = {
     def,
@@ -176,7 +189,8 @@ function say(r: ActiveRescue, kind: LineKind) {
 }
 
 /** Every step: the rescue's phases, its warp, what the commander says, and its end. */
-export function updateRescue(state: GameState, dt: number) {
+export function updateRescue(state: GameState, dt: number, spawnDistance: number) {
+  tickRescueDue(state, dt, spawnDistance);
   const r = state.rescue;
   if (!r) return;
   const R = CONFIG.rescue;
@@ -197,6 +211,12 @@ export function updateRescue(state: GameState, dt: number) {
   }
   if (r.phase === 'beacon') {
     if (seen(state, r)) setPhase(r, 'fight');
+    // Never visited: it fades away quietly, attackers too (ignoring it costs nothing).
+    else if (r.t >= R.beaconTime) {
+      removeShips(state, new Set(r.ships));
+      raidersLeave(state);
+      state.rescue = null;
+    }
     return;
   }
   // Seen: the card is up; the commander talks.
@@ -249,13 +269,7 @@ function seen(state: GameState, r: ActiveRescue) {
 
 /** Its warp drive charged: its ships warp out, it joins your ally pool and an item drops where it was. */
 function rescued(state: GameState, r: ActiveRescue) {
-  for (const s of r.ships) {
-    addEffect(state, 'vfx.warp-out', s.x, s.y, s.angle, s.tier);
-    s.fleet.members = s.fleet.members.filter((m) => m !== s);
-  }
-  const gone = new Set(r.ships);
-  state.ships = state.ships.filter((s) => !gone.has(s));
-  state.enemyFleets = state.enemyFleets.filter((f) => f.members.length > 0);
+  removeShips(state, new Set(r.ships));
   addSound(state, 'sfx.rescue-success', { x: r.x, y: r.y }, 1, 1, true);
   addAlly(r.def.id);
   // A free ally slot: it's equipped at once (call it with its key).
@@ -291,9 +305,13 @@ function sendRaiders(state: GameState, r: ActiveRescue): boolean {
   return true;
 }
 
-/** The rescue is over: its raiders warp away (they came for it, not for you). */
+/** The rescue is over: its raiders and first attackers warp away (they came for it, not for you). */
 function raidersLeave(state: GameState) {
-  const gone = new Set(state.ships.filter((s) => s.raider && !s.dead));
+  removeShips(state, new Set(state.ships.filter((s) => (s.raider || s.rescueAttacker) && !s.dead)));
+}
+
+/** These ships warp out (quietly removed, with the warp-out effect). */
+function removeShips(state: GameState, gone: Set<Ship>) {
   if (!gone.size) return;
   for (const s of gone) {
     addEffect(state, 'vfx.warp-out', s.x, s.y, s.angle, s.tier);

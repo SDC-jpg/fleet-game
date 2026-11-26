@@ -90,6 +90,8 @@ export interface Ship {
   rescueOf?: string;
   /** A raider: an enemy sent to keep a rescue under pressure (rescueRun.ts). It goes for the rescue, and gives nothing when destroyed (no XP, item, wreck or kill stats: no endless supply to farm). */
   raider?: boolean;
+  /** One of a rescue's first attackers: it goes for the rescue (not for you) and warps away when the rescue ends; normal rewards. */
+  rescueAttacker?: boolean;
   /** One of an ally's ships you called (its rescue's id): on your side, not in your fleet (allyRun.ts). */
   allyOf?: string;
   /** Seconds left of its white hit flash (CONFIG.hitFlash; 0 = none). Just for looks. */
@@ -569,6 +571,8 @@ export interface GameState {
   /** A distress beacon's rescue in progress (rescueRun.ts), or null; and the wave the last one came. */
   rescue: ActiveRescue | null;
   lastRescueWave: number;
+  /** Seconds until a beacon decided at this wave's start arrives (0 = none due; CONFIG.rescue.delay). */
+  rescueIn: number;
   /** Your allies this run (allyRun.ts): who's in each slot, each slot's cooldown, and those you've called. */
   allies: AllyState;
   mines: Mine[];
@@ -751,6 +755,7 @@ export function createGame(effectDuration: (sprite: string, tier: number) => num
     sensor: null,
     rescue: null,
     lastRescueWave: -99,
+    rescueIn: 0,
     allies: newAllyState(),
     mines: [],
     skillObjs: [],
@@ -1136,7 +1141,7 @@ export function updateGame(state: GameState, controls: Controls, dt: number, spa
   if (state.gameOver) return;
   updateWaves(state, dt, spawnDistance);
   updateSensorGlitch(state, dt);
-  updateRescue(state, dt);
+  updateRescue(state, dt, spawnDistance);
   updateAllies(state, dt);
   if (state.bossIntro) updateBossIntro(state, dt, spawnDistance);
   maybeSendReinforcements(state, spawnDistance);
@@ -1406,7 +1411,7 @@ function updateEnemyLeader(state: GameState, ship: Ship, dt: number) {
   const t = typeOf(ship);
   const speed = t.maxSpeed * CONFIG.enemySpeedMultiplier;
   // A raider goes for the rescue it was sent against (rescueRun.ts), whatever else is near.
-  const target = (ship.raider && ship.team === 'enemy' && raidTarget(state, ship)) || findNearestEnemy(state, ship, Infinity);
+  const target = ((ship.raider || ship.rescueAttacker) && ship.team === 'enemy' && raidTarget(state, ship)) || findNearestEnemy(state, ship, Infinity);
   // An ally you called sticks with your fleet: it only fights enemies near your flagship; otherwise
   // it follows, faster than you when it falls behind (boost and dash too), warping back if left far behind.
   const me = ship.allyOf ? controlledShip(state) : null;
@@ -2653,8 +2658,8 @@ function updateWaves(state: GameState, dt: number, spawnDistance: number) {
     for (let i = 0; i < count; i++) spawnEnemyFleet(state, center, spawnDistance, 1, room);
   }
   addVariantSquadron(state, state.ships.filter((s) => s.id >= firstNewId && s.team === 'enemy' && !s.elite));
-  // Now and then a distress beacon too (rescueRun.ts).
-  rollRescue(state, plan.swarm || plan.elite, spawnDistance);
+  // Now and then a distress beacon too, a few seconds into the wave (rescueRun.ts).
+  rollRescue(state);
 }
 
 /**
