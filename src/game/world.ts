@@ -2727,13 +2727,48 @@ function spawnEnemyFleet(state: GameState, near: Ship, distance: number, value: 
   state.enemyFleets.push(fleet);
 }
 
+/**
+ * Where a called ally (allyRun.ts) or one warping back appears: behind you and to a side, just clear
+ * of your whole fleet (its radius grows with ship count and tier), yet inside the view with
+ * `arriveEdge` to spare. With no room behind, other directions are tried (sides, then ahead); if
+ * nowhere has room for both, the spot with the most room, still outside your fleet's middle.
+ * `extent`: the ally's own radius around that spot (its formation and ship sizes).
+ */
+export function allyArrival(state: GameState, me: Ship, extent: number) {
+  const A = CONFIG.allies;
+  const clear = fleetRadius(state.playerFleet) + extent + A.arriveGap;
+  const v = state.view;
+  const edge = A.arriveEdge / Math.max(0.01, v.scale);
+  /** Room along angle a from your flagship before the ally would cross the view's edge. */
+  const room = (a: number) => {
+    if (v.w <= 0) return Infinity;
+    const c = Math.cos(a);
+    const sn = Math.sin(a);
+    const tx = c > 1e-6 ? (v.x + v.w - me.x) / c : c < -1e-6 ? (v.x - me.x) / c : Infinity;
+    const ty = sn > 1e-6 ? (v.y + v.h - me.y) / sn : sn < -1e-6 ? (v.y - me.y) / sn : Infinity;
+    return Math.min(tx, ty) - extent - edge;
+  };
+  const side = Math.random() < 0.5 ? 1 : -1;
+  let best = { a: me.angle + Math.PI + side * 0.8, room: -Infinity };
+  for (const k of [0.8, 0.4, 1.2, 0, 1.6, 2.0, 2.4, Math.PI]) {
+    for (const sd of [side, -side]) {
+      const a = me.angle + Math.PI + sd * k;
+      const r = room(a);
+      if (r >= clear) return { x: me.x + Math.cos(a) * clear, y: me.y + Math.sin(a) * clear, angle: a };
+      if (r > best.room) best = { a, room: r };
+    }
+  }
+  const d = Math.max(best.room, fleetRadius(state.playerFleet) * 0.5);
+  return { x: me.x + Math.cos(best.a) * d, y: me.y + Math.sin(best.a) * d, angle: best.a };
+}
+
 /** An ally left far behind (a dash, a long boost): its whole fleet warps back beside your flagship. */
 function warpAllyBack(state: GameState, ship: Ship, me: Ship) {
   const fleet = ship.fleet;
-  const side = Math.random() < 0.5 ? 1 : -1;
-  const a = me.angle + Math.PI + side * 0.8;
-  const ox = me.x + Math.cos(a) * CONFIG.allies.arriveDistance - ship.x;
-  const oy = me.y + Math.sin(a) * CONFIG.allies.arriveDistance - ship.y;
+  const lead = fleet.leader ?? ship;
+  const spot = allyArrival(state, me, fleetRadius(fleet));
+  const ox = spot.x - lead.x;
+  const oy = spot.y - lead.y;
   for (const s of fleet.members) {
     addEffect(state, 'vfx.warp-out', s.x, s.y, s.angle, s.tier);
     s.x += ox;

@@ -1946,7 +1946,7 @@ export const CONFIG = {
     attackersValue: 0.6,
     attackersDistance: 260,
     /** Rescue ships' health: an enemy of their tier this wave × this (they have to last until you get there and clear the attackers). */
-    health: 3,
+    health: 1.5,
     /** Their guns' damage, × an ordinary ship's (they shoot back, a token amount: they're big and their attackers are for you to clear; 0.3 cleared them alone). */
     gunDamage: 0.03,
     /** How far from its spot the rescue drifts while it holds there (game pixels). */
@@ -1954,11 +1954,11 @@ export const CONFIG = {
     /** Seen within this distance of your flagship when there's no camera view (bot runs). */
     seenDistance: 600,
     /** Out of combat: this many seconds without damage, then its warp drive charges... */
-    calmTime: 2,
+    calmTime: 4,
     /** ...over this many seconds... */
     warpTime: 8,
     /** ...and each hit while charging adds this many seconds back. */
-    hitDelay: 0.5,
+    hitDelay: 1,
     /** Seconds the card stays after a rescue succeeds or is lost. */
     endTime: 5,
     /** The commander's "help" lines: every this many seconds (at random between). */
@@ -1987,8 +1987,10 @@ export const CONFIG = {
     health: 3,
     /** Their guns' damage × an ordinary ship's (your equipment doesn't apply to them). */
     gunDamage: 1,
-    /** They warp in this far from your flagship (game pixels), behind and to a side. */
-    arriveDistance: 180,
+    /** They warp in behind you and to a side, just clear of your whole fleet: this many game pixels past its edge (its size grows with ship count and tier)... */
+    arriveGap: 40,
+    /** ...but never closer than this to the edge of the screen (screen pixels), so you see them arrive; with no room behind, another direction is tried. */
+    arriveEdge: 60,
     /** Repair and supply allies stay this many seconds (unharmed) before warping out. */
     supportStay: 3,
     /** A fighting ally goes after enemies within this distance of your flagship (game pixels); otherwise it keeps close to your flagship... */

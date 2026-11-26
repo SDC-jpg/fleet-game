@@ -11,18 +11,22 @@ import { BUBBLE_H, CARD_H, CARD_W } from './game/rescueCard';
 export function BottomHud({ hud, game }: { hud: HudInfo; game: Game | null }) {
   return (
     <div className="bottom-hud">
-      {/* Long-Range Radar (the game draws the minimap into this canvas every frame), and beside it a
-          distress beacon's rescue card (rescueCard.ts), the radar's place kept empty without it. */}
-      <div className="radar-row">
-        {/* Your allies (keys 1, 2…), left of the radar's place. */}
-        <AllySlots hud={hud} game={game} />
-        {hud.radar ? (
-          <canvas className="radar" style={{ width: CONFIG.radar.width, height: CONFIG.radar.height }} ref={(el) => game?.setRadarCanvas(el)} />
-        ) : (
-          (hud.rescueCard || (hud.allySlots ?? []).some((s) => s.id)) && <div className="radar-space" style={{ width: CONFIG.radar.width, height: CONFIG.radar.height }} />
-        )}
-        {hud.rescueCard && <canvas className="rescue-card" style={{ width: CARD_W, height: CARD_H + BUBBLE_H }} ref={(el) => game?.setRescueCanvas(el)} />}
-      </div>
+      {/* Three fixed zones above the skill bar (each keeps its place whether the others show or not):
+          your allies (keys 1, 2…) on the left, the Long-Range Radar in the middle (the game draws the
+          minimap into its canvas every frame) and a distress beacon's rescue card (rescueCard.ts) on the right. */}
+      {(hud.radar || hud.rescueCard || (hud.allySlots ?? []).some((s) => s.id)) && (
+        <div className="radar-row" style={{ gridTemplateColumns: `${CARD_W}px ${CONFIG.radar.width}px ${CARD_W}px` }}>
+          <div className="hud-zone left">
+            <AllySlots hud={hud} game={game} />
+          </div>
+          <div className="hud-zone middle" style={{ height: CONFIG.radar.height }}>
+            {hud.radar && <canvas className="radar" style={{ width: CONFIG.radar.width, height: CONFIG.radar.height }} ref={(el) => game?.setRadarCanvas(el)} />}
+          </div>
+          <div className="hud-zone right">
+            {hud.rescueCard && <canvas className="rescue-card" style={{ width: CARD_W, height: CARD_H + BUBBLE_H }} ref={(el) => game?.setRescueCanvas(el)} />}
+          </div>
+        </div>
+      )}
       <SkillBar hud={hud} game={game} />
       <div className="xp-row">
         <span className="level">Level {hud.level}</span>

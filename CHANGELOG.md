@@ -5,6 +5,9 @@ added here since the last version are posted to the Discord build-log channel.
 Keep each change on one line starting with `- `.
 
 ## 2026-11-25
+- Distress beacons are harder: rescued ships have half the health, need 4 seconds without being hit (was 2) before their warp drive starts charging, and each hit while charging sets the warp back twice as far.
+- The ally slots, the Long-Range Radar and a rescue's card each keep their own place above the skill bar, whether the others are showing or not.
+- A called ally now warps in just outside your fleet, so it arrives further away the bigger your fleet and ships are, and always where you can see it on screen.
 - Your shots now carry your boost speed too, so you can no longer outrun your own bullets while boosting (a dash still doesn't add past boost speed).
 
 ## 2026-11-22

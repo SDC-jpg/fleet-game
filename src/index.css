@@ -2312,11 +2312,22 @@ body.crt-hud {
 
 /* Above the skill bar: the radar and, beside it, a rescue's card (its speech bubble rises above it). */
 .radar-row {
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
+  display: grid;
+  align-items: end;
   gap: 10px;
   margin: 6px auto 4px;
+}
+.hud-zone {
+  display: flex;
+  align-items: flex-end;
+  min-width: 0;
+}
+/* Allies hug the radar's place from the left; the card starts right beside it. */
+.hud-zone.left {
+  justify-content: flex-end;
+}
+.hud-zone.right {
+  justify-content: flex-start;
 }
 .radar-row .radar {
   margin: 0;

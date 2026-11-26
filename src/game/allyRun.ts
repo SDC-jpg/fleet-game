@@ -11,7 +11,7 @@ import { CONFIG } from './config';
 import { enemyHealthMultiplier } from './curves';
 import { rollItem } from './equipment';
 import { rescueDef } from './rescueRun';
-import { addEffect, addShipFor, addSound, controlledShip, newFleet, type GameState, type Ship } from './world';
+import { addEffect, addShipFor, addSound, allyArrival, controlledShip, newFleet, statsFor, type GameState, type Ship } from './world';
 import type { Rescue } from './rescues';
 
 /** An ally you called, while it's here. */
@@ -54,12 +54,15 @@ export function callAlly(state: GameState, i: number) {
   const def = rescueDef(state.allies.slots[i]!)!;
   const me = controlledShip(state)!;
   const role = def.ally.role;
-  // Behind you and to a side, facing the way you face.
+  // Facing the way you face, behind you and to a side: clear of your fleet, yet on screen (allyArrival).
   const facing = me.angle;
-  const side = Math.random() < 0.5 ? 1 : -1;
-  const a = facing + Math.PI + side * 0.8;
-  const x = me.x + Math.cos(a) * A.arriveDistance;
-  const y = me.y + Math.sin(a) * A.arriveDistance;
+  const mid = { x: def.ships.reduce((t, sh) => t + sh.x, 0) / def.ships.length, y: def.ships.reduce((t, sh) => t + sh.y, 0) / def.ships.length };
+  const extent = Math.max(...def.ships.map((sh) => Math.hypot(sh.x - mid.x, sh.y - mid.y) + statsFor('fighter', 'player', sh.tier).radius));
+  const spot = allyArrival(state, me, extent);
+  const a = spot.angle;
+  // (Its ships are placed around (x, y) by their formation offsets; centred on the spot.)
+  const x = spot.x - (mid.x * Math.cos(facing) - mid.y * Math.sin(facing));
+  const y = spot.y - (mid.x * Math.sin(facing) + mid.y * Math.cos(facing));
   const fleet = newFleet('enemy');
   const ships = def.ships.map((sh) => {
     const s = addShipFor(state, 'player', sh.tier, fleet, facing);
