@@ -26,8 +26,11 @@ const css = (c: number[], alpha = 1) => `rgba(${c[0]}, ${c[1]}, ${c[2]}, ${alpha
 const themeOf = (frac: number) => (frac >= 0.5 ? mix(YELLOW, GREEN, (frac - 0.5) * 2) : mix(RED, YELLOW, Math.max(0, frac) * 2));
 
 /** Portraits, loaded once. */
-/** Commander portraits are this many pixels square, drawn at true size. */
+/** Commander portraits are this many pixels square (their images). */
 export const PORTRAIT = 32;
+/** Drawn this many times their size on the card (whole number, so they stay crisp). */
+const PORTRAIT_SCALE = 2;
+const SHOWN = PORTRAIT * PORTRAIT_SCALE;
 /** The portrait's frame: plain grey at 40% lightness. */
 const PORTRAIT_FRAME = 'hsl(0, 0%, 40%)';
 const portraits = new Map<string, HTMLImageElement>();
@@ -123,17 +126,17 @@ export function drawRescueCard(canvas: HTMLCanvasElement, assets: Assets, r: Act
   ctx.lineWidth = 2;
   ctx.strokeRect(1, y0 + 1, W - 2, CARD_H - 2);
 
-  // Portrait: 32×32 in a 1 px frame of plain grey (40% lightness; it doesn't follow the health colours).
+  // Portrait: 32×32 drawn 2× in a 1 px frame of plain grey (40% lightness; it doesn't follow the health colours).
   const px = 6;
   const py = y0 + 7;
   const img = portrait(r.def.portrait);
-  if (img.complete && img.naturalWidth) ctx.drawImage(img, px + 1, py + 1, PORTRAIT, PORTRAIT);
+  if (img.complete && img.naturalWidth) ctx.drawImage(img, px + 1, py + 1, SHOWN, SHOWN);
   ctx.lineWidth = 1;
   ctx.strokeStyle = PORTRAIT_FRAME;
-  ctx.strokeRect(px + 0.5, py + 0.5, PORTRAIT + 1, PORTRAIT + 1);
+  ctx.strokeRect(px + 0.5, py + 0.5, SHOWN + 1, SHOWN + 1);
 
   // Names: commander (small), ship or fleet (bigger if it fits), category (small).
-  const tx = px + PORTRAIT + 8;
+  const tx = px + SHOWN + 10;
   // (The SOS box sits top right: names use the room left of it.)
   const sx = W - 52;
   const room = sx - tx - 6;
@@ -153,16 +156,18 @@ export function drawRescueCard(canvas: HTMLCanvasElement, assets: Assets, r: Act
     ctx.strokeRect(sx + 0.5, py + 0.5, 43, 25);
   }
 
-  const rowY = y0 + 68;
+  // Health and warp sit right of the portrait, under the names.
+  const rowY = y0 + 58;
   if (ended) {
     // The end: a blinking verdict instead of health and warp.
     const verdict = r.phase === 'success' ? 'RESCUE SUCCESSFUL' : 'SIGNAL LOST';
-    if (blinkOn) text(ctx, assets, verdict, (W - textWidth(assets, verdict, 2)) / 2, rowY + 4, 2, theme);
+    const vw = textWidth(assets, verdict, 2);
+    if (blinkOn) text(ctx, assets, verdict, Math.max(tx, tx + (W - tx - vw) / 2), rowY + 4, 2, theme);
   } else {
     // Health: a big % and a bar.
     const pct = `${Math.max(0, Math.round(frac * 100))}%`;
-    text(ctx, assets, pct, 10, rowY, 2, theme);
-    const bx = 70;
+    text(ctx, assets, pct, tx, rowY, 2, theme);
+    const bx = tx + 60;
     const bw = W - bx - 14;
     ctx.fillStyle = css(theme.map((v) => Math.round(v * 0.25)));
     ctx.fillRect(bx, rowY + 3, bw, 14);
@@ -174,7 +179,7 @@ export function drawRescueCard(canvas: HTMLCanvasElement, assets: Assets, r: Act
     if (r.phase === 'warp') {
       const wy = rowY + 25;
       const blue = [127, 184, 255];
-      text(ctx, assets, 'WARP', 10, wy - 2, 1, blue);
+      text(ctx, assets, 'WARP', tx, wy - 2, 1, blue);
       ctx.fillStyle = 'rgba(20, 40, 90, 0.8)';
       ctx.fillRect(bx, wy, bw, 6);
       const w = Math.round(bw * Math.min(1, r.warp / CONFIG.rescue.warpTime));
