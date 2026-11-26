@@ -667,6 +667,8 @@ export function ShipArt() {
       damageHit,
       damageStrength,
       damageKind,
+      // A rescue ship's design shows with its hue shift.
+      hue: rescues?.rescues.flatMap((r) => r.ships).find((sh) => sh.design === subject)?.hue ?? 0,
     };
 
   /** Change one Leviathan fin without an undo step (preview drags save one when they start). */
@@ -798,7 +800,7 @@ export function ShipArt() {
     const settings = previewSettings();
     if (previewRef.current && settings) previewRef.current.settings = settings;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [data, subject, state, effect, zoom, detail, spin, fly, team, guides, stars, crt, rotation, selected, selectedPoint, selectedGun, selectedHit, boss, bossHead, bossPiece, bossIndex, bossFin, bossStraight, bossBeam, patch, bank, pitch, tiltLight, swing, soundBase, soundTier, soundPlay, lab, damageHp, damageHit, damageStrength, damageKind]);
+  }, [data, subject, state, effect, zoom, detail, spin, fly, team, guides, stars, crt, rotation, selected, selectedPoint, selectedGun, selectedHit, boss, bossHead, bossPiece, bossIndex, bossFin, bossStraight, bossBeam, patch, bank, pitch, tiltLight, swing, soundBase, soundTier, soundPlay, lab, damageHp, damageHit, damageStrength, damageKind, rescues]);
 
   // Switching subjects, or turning spin/fly off, puts it back in the middle facing right.
   useEffect(() => previewRef.current?.resetPosition(), [subject, effect, spin, fly]);
@@ -1317,9 +1319,10 @@ export function ShipArt() {
                       pickSubject(r.ships[0]?.design ?? subject);
                       setRescueView(r.id);
                     }}
-                    title={`${r.commander} · ${r.category}`}
+                    title={`${r.commander} · ${r.category}${r.available === false ? ' · not available in game' : ''}`}
                   >
                     {r.name}
+                    {r.available === false && <span className="sa-note"> (off)</span>}
                   </button>
                   {r.ships.map((sh, i) => (
                     <button key={sh.design} className={'sa-ship sa-rescue-sub' + (!other && subject === sh.design && rescueView !== r.id ? ' on' : '')} onClick={() => pickSubject(sh.design)}>

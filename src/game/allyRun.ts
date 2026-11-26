@@ -67,6 +67,7 @@ export function callAlly(state: GameState, i: number) {
   const ships = def.ships.map((sh) => {
     const s = addShipFor(state, 'player', sh.tier, fleet, facing);
     s.design = sh.design;
+    s.hue = sh.hue;
     s.allyOf = def.id;
     const hp = Math.max(1, Math.round((s.stats.maxHp / Math.max(0.01, state.bonus.health) / CONFIG.playerHpMultiplier) * enemyHealthMultiplier(state.wave) * A.health));
     s.stats.maxHp = hp;

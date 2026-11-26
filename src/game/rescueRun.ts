@@ -27,6 +27,8 @@ export const setRescueDefs = (file: RescuesFile | null) => (defs = file);
 export const rescueDef = (id: string) => defs?.rescues.find((r) => r.id === id);
 /** Every rescue (the Allies tab lists those in your pool). */
 export const rescueDefs = () => defs;
+/** The rescues a beacon can lead to: available in game (ShipArt's checkbox) and with ships. */
+const playable = () => defs?.rescues.filter((r) => r.available !== false && r.ships.length) ?? [];
 
 export type RescuePhase = 'beacon' | 'fight' | 'warp' | 'success' | 'lost';
 
@@ -71,7 +73,7 @@ export const isRescueShip = (s: Ship) => !!s.rescueOf;
  */
 export function rollRescue(state: GameState, special: boolean, spawnDistance: number) {
   const R = CONFIG.rescue;
-  if (!R.enabled || special || state.rescue || !defs?.rescues.length || state.wave < R.fromWave) return;
+  if (!R.enabled || special || state.rescue || !playable().length || state.wave < R.fromWave) return;
   if (state.wave - state.lastRescueWave < 2 || Math.random() >= R.chance) return;
   startRescue(state, spawnDistance);
 }
@@ -80,7 +82,7 @@ export function rollRescue(state: GameState, special: boolean, spawnDistance: nu
 export function startRescue(state: GameState, spawnDistance: number) {
   const R = CONFIG.rescue;
   const me = controlledShip(state);
-  const list = defs?.rescues.filter((r) => r.ships.length) ?? [];
+  const list = playable();
   if (!me || !list.length || state.rescue) return;
   const def = list[Math.floor(Math.random() * list.length)];
   // Ahead of you (where you're flying, or facing), give or take 45°.
@@ -95,6 +97,7 @@ export function startRescue(state: GameState, spawnDistance: number) {
   const ships = def.ships.map((sh) => {
     const s = addShipFor(state, 'player', sh.tier, fleet, facing);
     s.design = sh.design;
+    s.hue = sh.hue;
     s.rescueOf = def.id;
     // Health: an enemy of its tier this wave, × CONFIG.rescue.health (not your equipment's).
     const hp = Math.max(1, Math.round(s.stats.maxHp / Math.max(0.01, state.bonus.health) / CONFIG.playerHpMultiplier * enemyHpScale(state) * R.health));

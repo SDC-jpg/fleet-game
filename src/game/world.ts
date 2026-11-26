@@ -80,6 +80,8 @@ export interface Ship {
   frozen: number;
   /** Its own design (a manifest ship sprite with its layout), instead of its type's art: a rescue's ships (docs/RESCUES.md). */
   design?: string;
+  /** Hue shift of its hull, 0–100 (rescue ships' setting, ShipArt → Rescues). */
+  hue?: number;
   /** One of a rescue's ships (its rescue's id): on your side, not in your fleet (rescueRun.ts). */
   rescueOf?: string;
   /** A raider: an enemy sent to keep a rescue under pressure (rescueRun.ts). It goes for the rescue, and gives nothing when destroyed (no XP, item, wreck or kill stats: no endless supply to farm). */

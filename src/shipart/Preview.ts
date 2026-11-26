@@ -51,6 +51,8 @@ export interface PreviewSettings {
   /** The selected circle of the ship's hit shape, or null. */
   selectedHit: number | null;
   /** A boss to show instead of the subject (Bosses → Leviathan), its head view, picked piece, and "Lay straight" count. */
+  /** Hue shift of the subject's hull, 0–100 (a rescue ship's setting). */
+  hue?: number;
   boss: 'leviathan' | null;
   bossHead: BossHead;
   bossPiece: BossPiece | null;
@@ -338,7 +340,7 @@ export class Preview {
       if (age < length) r.seeded(Math.floor(this.time / (length + 0.4)) + 1).drawSprite(sprite, w.x, w.y, 0, age);
     }
     if (st.kind.id === 'laser') this.drawLaser(state, tier, st.team);
-    else if (!hidden) drawLayoutArt(r, this.assets, this.layout, st.subject, this.x, this.y, this.angle, state, team, this.time, pointId ? 0.35 : 1, true, 1, this.tilt(), this.damageDecor());
+    else if (!hidden) drawLayoutArt(r, this.assets, this.layout, st.subject, this.x, this.y, this.angle, state, team, this.time, pointId ? 0.35 : 1, true, 1, this.tilt(), this.damageDecor(), 0, st.hue ?? 0);
     drawDebrisChips(r, this.time);
     this.topParticles.update(dt);
     this.topParticles.draw(r, this.assets);

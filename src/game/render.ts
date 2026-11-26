@@ -3,6 +3,7 @@
 import { glitchRandom } from './sensorGlitch';
 import type { Assets, Frame, Sprite } from '../engine/assets';
 import { seedOf, type PixelRenderer } from '../engine/renderer';
+import { hueShifted } from '../engine/hue';
 import { clamp } from '../engine/math';
 import { SHIP_TYPES, CONFIG } from './config';
 import { BEAM_SHOW_TIME, laserLength } from './skills';
@@ -654,7 +655,7 @@ function drawShip(r: PixelRenderer, assets: Assets, layouts: ArtLayoutsFile, s: 
     CONFIG.damage.enabled && !s.ghost
       ? (hull: Sprite, spot: (x: number, y: number) => { x: number; y: number }, k: number, t?: DecorTilt) => drawDamage(r, assets, s, s.tier, hull, spot, s.x, s.y, s.angle, k, alpha, time, t)
       : undefined;
-  drawLayoutArt(r.seeded(s), assets, layout, base, s.x, s.y, s.angle, s.thrust, null, time, alpha, true, scale, vol.tilt, marks, hitFlashOf(s) * alpha);
+  drawLayoutArt(r.seeded(s), assets, layout, base, s.x, s.y, s.angle, s.thrust, null, time, alpha, true, scale, vol.tilt, marks, hitFlashOf(s) * alpha, s.hue ?? 0);
   // Gun images (turrets) on top, turned to where each gun points.
   gunsOf(s).forEach((g, i) => {
     const p = vol.spot(g.x, g.y);
@@ -1011,6 +1012,8 @@ export function drawLayoutArt(
   decor?: (hull: Sprite, spot: (x: number, y: number) => { x: number; y: number }, scale: number, tilt?: DecorTilt) => void,
   /** A white hit flash over the hull (0–1; CONFIG.hitFlash). */
   flash = 0,
+  /** Hue shift of the hull, 0–100 (rescue ships; engine/hue.ts). */
+  hue = 0,
 ) {
   // Its own random number (r.seeded before the call), for parts that turn randomly; each part gets its own from it.
   const seed = r.takeSeed();
@@ -1025,6 +1028,7 @@ export function drawLayoutArt(
     baseSprite = teamSprite(assets, small, team);
     baseScale = scale * CONFIG.tiers.sizePerTier ** detailSteps;
   }
+  if (hue) baseSprite = hueShifted(baseSprite, hue / 100);
   // Banked and pitched: a tilted copy of the hull, and the parts moved with it.
   const flat = baseSprite;
   const shape = layout?.volume ?? DEFAULT_VOLUME;

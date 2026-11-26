@@ -1,6 +1,6 @@
 // Rescues (docs/RESCUES.md): the ships or fleets a distress beacon can lead to. Each is made in
 // ShipArt (Rescues section) and saved in public/assets/rescues.json: its commander (name and a
-// 51×51 portrait), the ship or fleet's name and category, what the commander says (intro, help,
+// 32×32 portrait), the ship or fleet's name and category, what the commander says (intro, help,
 // critical, thanks; plus the shared default lines unless switched off) and its ships. Each ship
 // has its own design: a manifest sprite "ship.rescue-<rescue>-<n>" (its image) with its layout in
 // art.json, edited like any ship; and a tier (its strength) and a place in the formation.
@@ -41,13 +41,17 @@ export interface RescueShip {
   tier: number;
   x: number;
   y: number;
+  /** Hue shift of its hull, 0–100 (share of the colour wheel; 0 or missing = its own colours). */
+  hue?: number;
 }
 
 export interface Rescue {
   /** Short id, also in its ships' design names ("keel" → "ship.rescue-keel-1"). */
   id: string;
+  /** Available in game: false keeps it out of distress beacons (missing = available). */
+  available?: boolean;
   commander: string;
-  /** The commander's portrait: an image file in the art folder (51×51). */
+  /** The commander's portrait: an image file in the art folder (32×32). */
   portrait: string;
   /** The ship or fleet's name ("The Lady of the Stars"). */
   name: string;

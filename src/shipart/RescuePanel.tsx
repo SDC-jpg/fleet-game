@@ -65,6 +65,11 @@ export function RescuePanel({
   return (
     <aside className="sa-vfx sa-rescue">
       <h2>Rescue</h2>
+      <fieldset disabled={readOnly}>
+        <label className="sa-row" title="Unchecked: no distress beacon leads to this rescue (it stays here to work on)">
+          <input type="checkbox" checked={rescue.available !== false} onChange={(e) => onChange((r) => (e.target.checked ? delete r.available : (r.available = false)))} /> <b>Available in game</b>
+        </label>
+      </fieldset>
       <div className="sa-sub">id: {rescue.id}</div>
       <fieldset disabled={readOnly}>
         <label className="sa-row sa-field">
@@ -150,6 +155,26 @@ export function RescuePanel({
               <label>
                 y <input type="number" value={s.y} onChange={(e) => onChange((r) => (r.ships[i].y = Number(e.target.value) || 0))} onKeyDown={(e) => e.stopPropagation()} />
               </label>
+            </div>
+            <div className="sa-row" title="Turns the hull's colours around the colour wheel: 0 = its own colours, 50 = opposite colours, 100 = back to its own">
+              <label>
+                Hue shift{' '}
+                <input
+                  type="number"
+                  min={0}
+                  max={100}
+                  value={s.hue ?? 0}
+                  onChange={(e) =>
+                    onChange((r) => {
+                      const v = Math.max(0, Math.min(100, Math.round(Number(e.target.value) || 0)));
+                      if (v) r.ships[i].hue = v;
+                      else delete r.ships[i].hue;
+                    })
+                  }
+                  onKeyDown={(e) => e.stopPropagation()}
+                />
+              </label>
+              <input type="range" min={0} max={100} value={s.hue ?? 0} onChange={(e) => onChange((r) => (Number(e.target.value) ? (r.ships[i].hue = Number(e.target.value)) : delete r.ships[i].hue))} />
             </div>
             <div className="sa-row sa-wrap">
               <button onClick={() => onEditShip(s.design)}>Edit</button>
