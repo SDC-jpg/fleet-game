@@ -73,6 +73,8 @@ export interface Rescue {
   lines: Record<LineKind, string[]>;
   useDefaultLines: boolean;
   ships: RescueShip[];
+  /** Ships placed by hand (ShipArt: "Use default fleet formation" unticked); missing = the default formation (layoutDefaultFormation in world.ts). */
+  manualFormation?: boolean;
   /** What it does as an ally once rescued. */
   ally: AllySettings;
 }
@@ -126,6 +128,7 @@ export function cleanRescues(json: Partial<RescuesFile> | null | undefined): Res
         category: r.category ?? base.categories[0],
         lines: lines(r.lines, emptyLines()),
         useDefaultLines: r.useDefaultLines !== false,
+        ...(r.manualFormation ? { manualFormation: true } : {}),
         ships: (r.ships ?? [])
           .filter((s) => s && typeof s.design === 'string')
           .map((s) => ({

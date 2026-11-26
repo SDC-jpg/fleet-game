@@ -10,7 +10,7 @@ import { ALLY_ROLES, ALLY_ROLE_LABELS, LINE_KINDS, LINE_KIND_LABELS, allyDescrip
 import { TypeBox } from './fields';
 
 /** Lines as one text box: one line per row. */
-function LinesField({ value, onChange, rows = 3 }: { value: string[]; onChange: (lines: string[]) => void; rows?: number }) {
+function LinesField({ value, onChange, rows = 5 }: { value: string[]; onChange: (lines: string[]) => void; rows?: number }) {
   const [text, setText] = useState(value.join('\n'));
   return (
     <textarea
@@ -135,6 +135,19 @@ export function RescuePanel({
 
         <div className="sa-sub">Ships</div>
         <div className="sa-note">#1 is the fleet's flagship: in the game the others hold their places relative to it. Click a ship's box to show its settings (guns, skills…) in the right panel; the preview marks it with an arrow.</div>
+        <label className="sa-row" title="Places its ships in rings around #1 like your own fleet (biggest nearest), and re-places them whenever a ship is added, removed or changes tier. Untick to place them by hand (x, y).">
+          <input
+            type="checkbox"
+            checked={!rescue.manualFormation}
+            onChange={(e) =>
+              onChange((r) => {
+                if (e.target.checked) delete r.manualFormation;
+                else r.manualFormation = true;
+              })
+            }
+          />{' '}
+          Use default fleet formation
+        </label>
         <label className="sa-row" title="In the fleet preview (pick the fleet in the list), its ships drift and sway gently in their places">
           <input type="checkbox" checked={fleetIdle} onChange={(e) => onFleetIdle(e.target.checked)} /> Idle motion in the preview
         </label>
@@ -162,10 +175,10 @@ export function RescuePanel({
                 />
               </label>
               <label>
-                x <input type="number" value={s.x} onChange={(e) => onChange((r) => (r.ships[i].x = Number(e.target.value) || 0))} onKeyDown={(e) => e.stopPropagation()} />
+                x <input type="number" disabled={!rescue.manualFormation} title={rescue.manualFormation ? undefined : 'Placed by the default fleet formation (untick it to place by hand)'} value={s.x} onChange={(e) => onChange((r) => (r.ships[i].x = Number(e.target.value) || 0))} onKeyDown={(e) => e.stopPropagation()} />
               </label>
               <label>
-                y <input type="number" value={s.y} onChange={(e) => onChange((r) => (r.ships[i].y = Number(e.target.value) || 0))} onKeyDown={(e) => e.stopPropagation()} />
+                y <input type="number" disabled={!rescue.manualFormation} title={rescue.manualFormation ? undefined : 'Placed by the default fleet formation (untick it to place by hand)'} value={s.y} onChange={(e) => onChange((r) => (r.ships[i].y = Number(e.target.value) || 0))} onKeyDown={(e) => e.stopPropagation()} />
               </label>
             </div>
             <div className="sa-row" title="Turns the hull's colours around the colour wheel: 0 = its own colours, 50 = opposite colours, 100 = back to its own">
@@ -261,7 +274,7 @@ export function RescuePanel({
         <div className="sa-lines-label">Its words in the pause screen's Allies tab (empty = made from its role)</div>
         <textarea
           className="sa-lines"
-          rows={2}
+          rows={4}
           defaultValue={rescue.ally.text}
           onBlur={(e) => onChange((r) => (r.ally.text = e.target.value.trim()))}
           onKeyDown={(e) => e.stopPropagation()}
@@ -291,7 +304,7 @@ export function RescuePanel({
               LINE_KINDS.map((k) => (
                 <div key={`default-${k}`} className="sa-lines-block">
                   <div className="sa-lines-label">{LINE_KIND_LABELS[k]}</div>
-                  <LinesField value={file.defaultLines[k]} onChange={(lines) => onChangeFile((f) => (f.defaultLines[k] = lines))} rows={4} />
+                  <LinesField value={file.defaultLines[k]} onChange={(lines) => onChangeFile((f) => (f.defaultLines[k] = lines))} rows={6} />
                 </div>
               ))}
           </>

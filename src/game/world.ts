@@ -966,6 +966,24 @@ export function formationSlots(mode: FormationMode, leader: Ship, followers: Shi
 }
 
 /**
+ * An ally fleet's default formation (ShipArt → Allies → "Use default fleet formation"): its ships'
+ * places (x forward, y right of ship #1, its flagship) laid out like your own fleet's rings, the
+ * biggest ships nearest, as if each had joined your fleet in list order. Changes `ships` in place.
+ */
+export function layoutDefaultFormation(ships: { tier: number; x: number; y: number }[], mode: FormationMode = CONFIG.formationMode) {
+  if (!ships.length) return;
+  const fake = ships.map((s, i) => ({ id: i, tier: s.tier, stats: { size: statsFor('fighter', 'player', s.tier).size } }) as unknown as Ship);
+  const followers = formationOrder(fake.slice(1));
+  const slots = formationSlots(mode, fake[0], followers);
+  ships[0].x = 0;
+  ships[0].y = 0;
+  followers.forEach((f, k) => {
+    ships[f.id].x = Math.round(slots[k].x);
+    ships[f.id].y = Math.round(slots[k].y);
+  });
+}
+
+/**
  * "Fill": rings are spaced to fit the biggest ship in them, and smaller ships
  * fill whatever room is left, so a lone big ship doesn't leave its ring empty.
  * Each tier in a ring is spread evenly around it, and every ship takes up room

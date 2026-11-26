@@ -19,11 +19,15 @@ import { addAlly, saveAllySlots } from './allies';
 import { rollItem } from './equipment';
 import { enemyHealthMultiplier, waveFleetValue } from './curves';
 import { linesOf, type LineKind, type Rescue, type RescuesFile } from './rescues';
-import { addEffect, addSound, addShipFor, controlledShip, newFleet, spawnEnemyFleetNear, tierValue, type GameState, type Ship } from './world';
+import { addEffect, addSound, addShipFor, controlledShip, layoutDefaultFormation, newFleet, spawnEnemyFleetNear, tierValue, type GameState, type Ship } from './world';
 
 /** The rescues the game can pick from (Game.ts sets them from rescues.json). */
 let defs: RescuesFile | null = null;
-export const setRescueDefs = (file: RescuesFile | null) => (defs = file);
+export const setRescueDefs = (file: RescuesFile | null) => {
+  defs = file;
+  // Fleets on the default formation get their places worked out now (the file may hold older ones).
+  for (const r of file?.rescues ?? []) if (!r.manualFormation) layoutDefaultFormation(r.ships);
+};
 /** A rescue by id (allies are rescues), if it exists. */
 export const rescueDef = (id: string) => defs?.rescues.find((r) => r.id === id);
 /** Every rescue (the Allies tab lists those in your pool). */

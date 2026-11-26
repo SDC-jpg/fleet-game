@@ -31,7 +31,7 @@ import { CONFIG, SHIP_TYPES } from '../game/config';
 import { GunsPanel } from './GunsPanel';
 import { AllySkillsPanel } from './AllySkillsPanel';
 import { tierSprite } from '../game/render';
-import type { Team } from '../game/world';
+import { layoutDefaultFormation, type Team } from '../game/world';
 import { Preview } from './Preview';
 import { NumberField, type FlipbookPatch } from './fields';
 import { VfxPanel } from './VfxPanel';
@@ -139,6 +139,12 @@ async function loadArtFiles(assets: Assets, data: ArtLayoutsFile): Promise<strin
   const images = [...files.filter((f) => !f.startsWith('parts/')), ...partImages(files)];
   await Promise.all(images.map((f) => loadLayoutImage(assets, f, data.images[f], files)));
   return files;
+}
+
+/** Fleets on the default formation (Ally panel checkbox) get their places laid out like your fleet's, after every change. */
+function withFormations(file: RescuesFile) {
+  for (const r of file.rescues) if (!r.manualFormation) layoutDefaultFormation(r.ships);
+  return file;
 }
 
 export function ShipArt() {
@@ -259,7 +265,7 @@ export function ShipArt() {
       const [a] = await Promise.all([Assets.load(), screenEffect.loadLive()]);
       const d = await loadArtLayouts(a);
       const f = await loadArtFiles(a, d);
-      setRescues(await loadRescues());
+      setRescues(withFormations(await loadRescues()));
       // The remembered view may name art or a mount that is gone since.
       setSubject((sub) => {
         if (a.has(sub)) return sub;
@@ -374,6 +380,7 @@ export function ShipArt() {
     setHistory((h) => [...h.slice(-99), { data: d, patch: patchRef.current, rescues: current }]);
     const next = clone(current);
     fn(next);
+    withFormations(next);
     setRescues(next);
     rescuesDirty.current = true;
     if (also?.data) {

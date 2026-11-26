@@ -32,7 +32,8 @@
   cursor: default;
 }
 .shipart select,
-.shipart input[type='number'] {
+.shipart input[type='number'],
+.shipart input.sa-typebox {
   min-width: 0;
   padding: 2px 4px;
   background: #141a33;
@@ -665,7 +666,9 @@
   width: 100%;
   box-sizing: border-box;
   font: inherit;
-  font-size: 11px;
+  font-size: 13px;
+  line-height: 1.45;
+  padding: 5px 6px;
   color: inherit;
   background: #141a33;
   border: 1px solid #2c3a66;
@@ -683,6 +686,7 @@
 .sa-rescue-ship input[type='number'] {
   width: 46px;
 }
+.shipart input:disabled { opacity: 0.5; }
 
 /* The right panel's title: whose settings these are. */
 .sa-panel-title {
