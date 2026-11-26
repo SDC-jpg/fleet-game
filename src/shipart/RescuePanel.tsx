@@ -7,6 +7,7 @@
 import { useState } from 'react';
 import { ASSET_ROOT } from '../engine/assets';
 import { ALLY_ROLES, ALLY_ROLE_LABELS, LINE_KINDS, LINE_KIND_LABELS, allyDescription, type AllyRole, type Rescue, type RescuesFile } from '../game/rescues';
+import { TypeBox } from './fields';
 
 /** Lines as one text box: one line per row. */
 function LinesField({ value, onChange, rows = 3 }: { value: string[]; onChange: (lines: string[]) => void; rows?: number }) {
@@ -190,20 +191,18 @@ export function RescuePanel({
             <div className="sa-row" title="Multiplies this ship's health and the damage of all its guns and skills (1 = an ordinary ship of its tier; 1.5 = half as strong again in both). For tougher, better-than-average versions of a ship.">
               <label>
                 Power ×{' '}
-                <input
-                  type="number"
+                <TypeBox
                   min={0.1}
                   max={20}
-                  step={0.1}
+                  width={48}
                   value={s.power ?? 1}
-                  onChange={(e) =>
+                  onCommit={(v) =>
                     onChange((r) => {
-                      const v = Math.max(0.1, Math.min(20, Number(e.target.value) || 1));
-                      if (v === 1) delete r.ships[i].power;
-                      else r.ships[i].power = Math.round(v * 100) / 100;
+                      const p = Math.round(v * 100) / 100;
+                      if (p === 1) delete r.ships[i].power;
+                      else r.ships[i].power = p;
                     })
                   }
-                  onKeyDown={(e) => e.stopPropagation()}
                 />
               </label>
               <span className="sa-note">health, guns, skills</span>
@@ -246,25 +245,18 @@ export function RescuePanel({
         {rescue.ally.role === 'fight' && (
           <label className="sa-row sa-field">
             <span>Fights for (s)</span>
-            <input type="number" min={5} value={rescue.ally.duration} onChange={(e) => onChange((r) => (r.ally.duration = Math.max(5, Number(e.target.value) || 30)))} onKeyDown={(e) => e.stopPropagation()} />
+            <TypeBox min={5} value={rescue.ally.duration} onCommit={(v) => onChange((r) => (r.ally.duration = Math.round(v)))} />
           </label>
         )}
         {rescue.ally.role === 'repair' && (
           <label className="sa-row sa-field">
             <span>Repairs (%)</span>
-            <input
-              type="number"
-              min={5}
-              max={100}
-              value={Math.round(rescue.ally.repair * 100)}
-              onChange={(e) => onChange((r) => (r.ally.repair = Math.max(0.05, Math.min(1, (Number(e.target.value) || 30) / 100))))}
-              onKeyDown={(e) => e.stopPropagation()}
-            />
+            <TypeBox min={5} max={100} value={Math.round(rescue.ally.repair * 100)} onCommit={(v) => onChange((r) => (r.ally.repair = Math.round(v) / 100))} />
           </label>
         )}
         <label className="sa-row sa-field">
           <span>Cooldown (s)</span>
-          <input type="number" min={10} value={rescue.ally.cooldown} onChange={(e) => onChange((r) => (r.ally.cooldown = Math.max(10, Number(e.target.value) || 100)))} onKeyDown={(e) => e.stopPropagation()} />
+          <TypeBox min={10} value={rescue.ally.cooldown} onCommit={(v) => onChange((r) => (r.ally.cooldown = Math.round(v)))} />
         </label>
         <div className="sa-lines-label">Its words in the pause screen's Allies tab (empty = made from its role)</div>
         <textarea

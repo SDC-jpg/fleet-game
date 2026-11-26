@@ -1,5 +1,43 @@
 // Small form fields shared by ShipArt's panels.
 
+import { useState } from 'react';
+
+/**
+ * A plain box to type a number in: nothing is checked while you type; Enter or clicking away uses it
+ * (kept within min..max; not a number = back to what it was), Esc undoes the typing.
+ */
+export function TypeBox({ value, onCommit, min, max, title, width = 56 }: { value: number; onCommit: (v: number) => void; min?: number; max?: number; title?: string; width?: number }) {
+  const [draft, setDraft] = useState<string | null>(null);
+  const commit = () => {
+    if (draft === null) return;
+    const v = Number(draft.trim().replace(',', '.'));
+    setDraft(null);
+    if (draft.trim() === '' || !Number.isFinite(v)) return;
+    onCommit(Math.min(max ?? Infinity, Math.max(min ?? -Infinity, v)));
+  };
+  return (
+    <input
+      type="text"
+      inputMode="decimal"
+      className="sa-typebox"
+      style={{ width }}
+      title={title}
+      value={draft ?? String(value)}
+      onFocus={(e) => e.target.select()}
+      onChange={(e) => setDraft(e.target.value)}
+      onBlur={commit}
+      onKeyDown={(e) => {
+        e.stopPropagation();
+        if (e.key === 'Enter') (e.target as HTMLInputElement).blur();
+        if (e.key === 'Escape') {
+          setDraft(null);
+          (e.target as HTMLInputElement).blur();
+        }
+      }}
+    />
+  );
+}
+
 /** A small labelled number box. */
 export function NumberField({
   label,
