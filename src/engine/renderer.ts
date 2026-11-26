@@ -309,23 +309,11 @@ export class PixelRenderer {
   private refractCanvas = document.createElement('canvas');
 
   /**
-   * Draw a sprite as if it were glass (the Cloaking skill): inside its silhouette, whatever is
-   * already drawn behind it shows through, bent like light through a lens: magnified toward its
-   * middle by `look.magnify`, shifted `look.shift` game pixels, and rippling sideways (a wave of
-   * `look.ripple` game pixels, `look.wavelength` long, moving at `look.speed`; `phase` keeps ships
-   * apart). Done in at most `look.strips` horizontal strips (one small copy each), so it stays cheap.
-   * Draw the faint sprite itself on top for an outline.
+   * Draw a sprite as if it were glass: inside its silhouette, whatever is
+   * already drawn behind it shows through, shifted `shift` game pixels (the
+   * Cloaking skill). Draw the faint sprite itself on top for an outline.
    */
-  drawRefracted(
-    sprite: Sprite,
-    x: number,
-    y: number,
-    angle: number,
-    time = 0,
-    look: { shift: number; magnify: number; ripple: number; wavelength: number; speed: number; strips: number; tint: string; tintAlpha: number; rim: string; rimAlpha: number; rimShimmer: number },
-    scale = 1,
-    phase = 0,
-  ) {
+  drawRefracted(sprite: Sprite, x: number, y: number, angle: number, time = 0, shift = 2, scale = 1) {
     const f = frameAt(sprite, time);
     const turn = this.turnOf(sprite, time);
     const ws = this.worldScale;
@@ -343,55 +331,16 @@ export class PixelRenderer {
     r.setTransform(1, 0, 0, 1, 0, 0);
     r.globalCompositeOperation = 'source-over';
     r.clearRect(0, 0, size, size);
-    // What's behind, strip by strip: magnified around the middle, shifted, each strip rippling sideways.
-    const d = look.shift * ws;
-    const mag = Math.max(0.2, look.magnify);
-    const band = Math.max(1, Math.ceil(size / Math.max(1, look.strips)));
-    const srcW = size / mag;
-    const wave = (2 * Math.PI) / Math.max(1, look.wavelength * ws);
-    for (let row = 0; row < size; row += band) {
-      const h = Math.min(band, size - row);
-      const mid = row + h / 2 - half;
-      const ripple = look.ripple * ws * Math.sin(mid * wave + time * look.speed + phase);
-      const srcX = sx + half - srcW / 2 + d + ripple;
-      const srcY = sy + half + (row - half) / mag + d / 2;
-      r.drawImage(this.buffer, srcX, srcY, srcW, h / mag, 0, row, size, h);
-    }
-    // Cut to the sprite's shape.
-    const shape = (g: CanvasRenderingContext2D, dx = 0, dy = 0) => {
-      g.setTransform(ws * scale, 0, 0, ws * scale, half + dx, half + dy);
-      if (angle + turn !== 0) g.rotate(angle + turn);
-      g.drawImage(f.image, f.sx, f.sy, f.w, f.h, -sprite.anchorX, -sprite.anchorY, f.w, f.h);
-      g.setTransform(1, 0, 0, 1, 0, 0);
-    };
+    // What's behind, shifted, then cut to the sprite's shape.
+    const d = Math.round(shift * ws);
+    r.drawImage(this.buffer, sx + d, sy + Math.round(d / 2), size, size, 0, 0, size, size);
     r.globalCompositeOperation = 'destination-in';
-    shape(r);
-    // A faint glassy tint inside it, so it reads even over empty space.
-    if (look.tintAlpha > 0) {
-      r.globalCompositeOperation = 'source-atop';
-      r.globalAlpha = look.tintAlpha;
-      r.fillStyle = look.tint;
-      r.fillRect(0, 0, size, size);
-      r.globalAlpha = 1;
-    }
+    r.setTransform(ws * scale, 0, 0, ws * scale, half, half);
+    if (angle + turn !== 0) r.rotate(angle + turn);
+    r.drawImage(f.image, f.sx, f.sy, f.w, f.h, -sprite.anchorX, -sprite.anchorY, f.w, f.h);
+    r.setTransform(1, 0, 0, 1, 0, 0);
     r.globalCompositeOperation = 'source-over';
     this.ctx.drawImage(c, 0, 0, size, size, sx, sy, size, size);
-    // A thin light rim where light catches its top-left edge (its shape minus itself shifted a pixel), shimmering.
-    const rimAlpha = look.rimAlpha * (1 - look.rimShimmer * (0.5 + 0.5 * Math.sin(time * look.speed * 0.7 + phase * 3)));
-    if (rimAlpha > 0) {
-      r.clearRect(0, 0, size, size);
-      shape(r);
-      r.globalCompositeOperation = 'destination-out';
-      const px = Math.max(1, Math.round(ws));
-      shape(r, px, px);
-      r.globalCompositeOperation = 'source-in';
-      r.fillStyle = look.rim;
-      r.fillRect(0, 0, size, size);
-      r.globalCompositeOperation = 'source-over';
-      this.ctx.globalAlpha = rimAlpha;
-      this.ctx.drawImage(c, 0, 0, size, size, sx, sy, size, size);
-      this.ctx.globalAlpha = 1;
-    }
   }
 
   /**

@@ -5,7 +5,6 @@ added here since the last version are posted to the Discord build-log channel.
 Keep each change on one line starting with `- `.
 
 ## 2026-11-25
-- Cloaking looks like bent glass: what's behind a cloaked ship shows through it magnified and rippling, with a faint shimmering edge, instead of a faint copy of the ship. On phones and tablets it starts switched off to save speed; turn it on in Settings → Performance → Cloak refraction.
 - The Leviathan casts shadows on itself: where its body crosses over itself, the part on top darkens the part underneath.
 - The Leviathan's charge sparks now stay on the charge ball and gather into it while the beast moves, instead of being left behind.
 - Distress beacons stay under pressure: from the moment you find one until it warps out, more raiders keep arriving from its far side and go straight for it. Raiders give no XP, items or wrecks (only the first attackers do), and they warp away once the rescue is over.

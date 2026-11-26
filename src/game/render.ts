@@ -96,12 +96,7 @@ export interface ViewOptions {
   smearY: number;
   /** Ships drawn as 3D hulls, banking and pitching (CONFIG.volume; Settings → General). */
   volume: boolean;
-  /** Cloaked ships bend what's behind them (lens and ripples; Settings → Performance, off on phones at first). Off = a plain shifted copy. */
-  refraction: boolean;
 }
-
-/** Cloak glass without the bending (Settings → Performance off): one plain shifted copy, no ripples, tint or rim. */
-const FLAT_REFRACTION = { ...CONFIG.cloak.refraction, magnify: 1, ripple: 0, strips: 1, tintAlpha: 0, rimAlpha: 0 };
 
 const NO_TILT = { tilt: undefined, spot: (x: number, y: number) => ({ x, y }) };
 
@@ -281,11 +276,10 @@ export function renderGame(state: GameState, r: PixelRenderer, assets: Assets, e
   // Thruster particles, under the ships.
   extras.particles.draw(r, assets);
 
-  // Draw every other ship first (small ones under big ones, cloaked ones last), then the
+  // Draw every other ship first (small ones under big ones), then the
   // command ring and the ship you fly on top.
   const flagship = controlledShip(state);
-  // Cloaked ships after the others, so what's behind them is already there to bend through their glass.
-  const ordered = state.ships.filter((s) => s !== flagship).sort((a, b) => +!!a.ghost - +!!b.ghost || a.tier - b.tier);
+  const ordered = state.ships.filter((s) => s !== flagship).sort((a, b) => a.tier - b.tier);
   // Commander view: symbol ships' targeting lines first, under everything (fading out toward the target).
   if (view?.targetLines)
     for (const s of ordered) {
@@ -294,12 +288,12 @@ export function renderGame(state: GameState, r: PixelRenderer, assets: Assets, e
       const color = s.team === 'player' ? CONFIG.commander.lineColorPlayer : CONFIG.commander.lineColorEnemy;
       r.drawLine(s.x, s.y, t.x, t.y, color, CONFIG.commander.targetLineAlpha, 0);
     }
-  for (const s of ordered) drawShip(r, assets, extras.layouts, s, state.time, drawnAsSymbol(state, s, symbolMax), !!view?.volume, view?.refraction ?? true);
+  for (const s of ordered) drawShip(r, assets, extras.layouts, s, state.time, drawnAsSymbol(state, s, symbolMax), !!view?.volume);
   if (flagship) {
     // The command ring is also the boost meter: its frames go from empty (first) to full (last).
     const { sprite: ring, scale } = tierSpriteScaled(assets, 'ui.command-ring', flagship.tier);
     r.drawSprite(ring, flagship.x, flagship.y, 0, meterTime(ring, state.boostStamina), state.boostLocked ? 0.45 : 1, false, scale);
-    drawShip(r, assets, extras.layouts, flagship, state.time, false, !!view?.volume, view?.refraction ?? true);
+    drawShip(r, assets, extras.layouts, flagship, state.time, false, !!view?.volume);
   }
   // Pieces knocked off ships by hits (shipDamage.ts).
   drawDebrisChips(r, state.time);
@@ -612,7 +606,7 @@ export function drawBeam(r: PixelRenderer, seg: Sprite, x: number, y: number, an
 }
 
 /** Draws one ship, plus a small health bar under it if it's damaged. */
-function drawShip(r: PixelRenderer, assets: Assets, layouts: ArtLayoutsFile, s: Ship, time: number, symbol: boolean, volume = false, refraction = true) {
+function drawShip(r: PixelRenderer, assets: Assets, layouts: ArtLayoutsFile, s: Ship, time: number, symbol: boolean, volume = false) {
   if (s.absorbed) return; // already inside the ship it's merging into
   if (s.leviathan) return drawLeviathan(r, assets, s.leviathan, s.x, s.y, s.angle, time, volume, Math.max(0, s.hp) / s.stats.maxHp);
   // A Leviathan's parasite: its own little sprite (boss.leviathan.parasite, facing right).
@@ -645,12 +639,11 @@ function drawShip(r: PixelRenderer, assets: Assets, layouts: ArtLayoutsFile, s: 
   }
   const layout = layouts.ships[base];
   if (s.ghost) {
-    // Cloaked: what's behind shows through it bent like light through glass (magnified, rippling: CONFIG.cloak.refraction); the ship itself is faint
+    // Cloaked: the stars behind show through it, slightly shifted, like glass; the ship itself is faint
     // (yours so you can still follow them, an elite's so it stays fair).
     const file = layout?.base[s.thrust] ?? layout?.base.idle;
-    r.seeded(s).drawRefracted(assets.get(file ? fileSprite(file) : base), s.x, s.y, s.angle, time, refraction ? CONFIG.cloak.refraction : FLAT_REFRACTION, scale, (seedOf(s) % 1000) / 100);
-    // With the refraction on, the bent glass is all you see of it (the user's choice); without it, a faint copy so it can still be followed.
-    alpha *= refraction ? 0 : s.team === 'player' ? CONFIG.cloak.ownAlpha : CONFIG.elite.cloakAlpha;
+    r.seeded(s).drawRefracted(assets.get(file ? fileSprite(file) : base), s.x, s.y, s.angle, time, CONFIG.cloak.refraction, scale);
+    alpha *= s.team === 'player' ? CONFIG.cloak.ownAlpha : CONFIG.elite.cloakAlpha;
   }
   // A hijacked ship flickers in its last second before it switches back.
   if (s.hijacked > 0 && s.hijacked < 1 && Math.floor(s.hijacked * 10) % 2) alpha *= 0.4;

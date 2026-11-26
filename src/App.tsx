@@ -76,7 +76,7 @@ export default function App() {
           {TEST_KEYS_ENABLED && (
             <div>
               Test keys: = / - add/remove ship · ] add 16 ships · [ hit ships on screen (damage marks) · T add a next-tier ship · G invincible {hud.invincible ? '(ON)' : '(off)'} · K destroy enemies on
-              screen (Shift+K: cloak on/off) · X end run · L level up · J all skills · I drop 3 matching items · Y drop the next Merge Module · E spawn elite · H spawn swarm · V variants · 0 jump to wave 27 (Leviathan next) · B Leviathan (Shift+B: no intro) · N its beam now · C ram (Shift+C: rift jump) · P energy ball · Z wound it · R reinforcements (Shift+R: rescue beacon) · O elites {hud.elitesEnabled ? '(ON)' : '(off)'} · F formation ({hud.formationMode === 'fill' ? 'Fill' : 'Original'}) · U rotation ({ROTATION_LABELS[hud.rotation]}) · {hud.display}
+              screen · X end run · L level up · J all skills · I drop 3 matching items · Y drop the next Merge Module · E spawn elite · H spawn swarm · V variants · 0 jump to wave 27 (Leviathan next) · B Leviathan (Shift+B: no intro) · N its beam now · C ram (Shift+C: rift jump) · P energy ball · Z wound it · R reinforcements (Shift+R: rescue beacon) · O elites {hud.elitesEnabled ? '(ON)' : '(off)'} · F formation ({hud.formationMode === 'fill' ? 'Fill' : 'Original'}) · U rotation ({ROTATION_LABELS[hud.rotation]}) · {hud.display}
             </div>
           )}
         </div>
