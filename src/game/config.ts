@@ -2017,8 +2017,10 @@ export const CONFIG = {
     supportStay: 3,
     /** A fighting ally escorts you: it shoots at the enemy nearest where you aim within this distance of your flagship (game pixels; none there = the one nearest you)... */
     engageRange: 700,
-    /** ...from a spot beside your fleet, this many game pixels past both fleets' edges (on its side, across from where you aim)... */
+    /** ...from a spot beside your fleet (the way it was from you when it arrived; it keeps it as you turn), this many game pixels past both fleets' edges... */
     escortGap: 30,
+    /** ...but never further than this share of the screen's shorter side from your flagship (so it stays in view)... */
+    escortScreenShare: 0.3,
     /** ...pulled toward that spot this strongly (per second, × how far off it is). */
     escortStiffness: 2.5,
     /** Catching up, it speeds up this many times faster than it normally would (it keeps up with boosts and dashes). */

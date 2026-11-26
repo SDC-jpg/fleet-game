@@ -92,8 +92,8 @@ export interface Ship {
   raider?: boolean;
   /** One of a rescue's first attackers: it goes for the rescue (not for you) and warps away when the rescue ends; normal rewards. */
   rescueAttacker?: boolean;
-  /** A called ally's leader: which side of your fleet it escorts on (1 right, -1 left of where you aim). */
-  escortSide?: number;
+  /** A called ally's leader: the direction (radians, on the screen) from your flagship to the spot it escorts you from, picked when it arrives. */
+  escortAngle?: number;
   /** One of an ally's ships you called (its rescue's id): on your side, not in your fleet (allyRun.ts). */
   allyOf?: string;
   /** Seconds left of its white hit flash (CONFIG.hitFlash; 0 = none). Just for looks. */
@@ -189,6 +189,8 @@ export interface Fleet {
   swarm: SwarmInfo | null;
   /** Followers' fixed places around the leader (x forward, y right; a rescue's formation from ShipArt), by ship id; turned with the leader's heading. */
   fixedSlots?: Map<number, { x: number; y: number }>;
+  /** Those places turned by this fixed heading (radians) instead of the leader's way (an escorting ally: it doesn't swing round when you turn). */
+  fixedHeading?: number;
   /** Seconds left cloaked (Cloaking skill): enemies can't see its ships, only where they were. */
   cloak: number;
 }
@@ -1345,7 +1347,7 @@ function updateFleet(state: GameState, fleet: Fleet, dt: number) {
     const dashing = fleet.dashTime > 0;
     const delay = dashing ? 0 : CONFIG.followDelay + (ring - 1) * CONFIG.followDelayPerRing + q.delay;
     const past = trailAt(fleet, delay, dt);
-    const off = chevron ? chevronSpot(chevron, past) : slots[i];
+    const off = chevron ? (fleet.fixedHeading !== undefined ? turned(chevron, fleet.fixedHeading) : chevronSpot(chevron, past)) : slots[i];
     // Each ship drifts gently around its spot in its own slow loop.
     const driftX = Math.sin(state.time * q.speedX * Math.PI * 2 + q.phaseX) * CONFIG.driftAmount;
     const driftY = Math.sin(state.time * q.speedY * Math.PI * 2 + q.phaseY) * CONFIG.driftAmount;
@@ -1423,7 +1425,11 @@ function aimAndShoot(state: GameState, ship: Ship, dt: number, idleAngle: number
 
 /** A chevron spot (behind the leader) turned to where the leader is heading. */
 function chevronSpot(spot: { x: number; y: number }, past: LeaderSample) {
-  const heading = Math.hypot(past.vx, past.vy) > MOVING_SPEED ? Math.atan2(past.vy, past.vx) : past.angle;
+  return turned(spot, Math.hypot(past.vx, past.vy) > MOVING_SPEED ? Math.atan2(past.vy, past.vx) : past.angle);
+}
+
+/** A place (x forward, y right) turned to a heading. */
+function turned(spot: { x: number; y: number }, heading: number) {
   const c = Math.cos(heading);
   const s = Math.sin(heading);
   return { x: spot.x * c - spot.y * s, y: spot.x * s + spot.y * c };
@@ -1522,14 +1528,16 @@ function allyTarget(state: GameState): Ship | null {
 function escort(state: GameState, ship: Ship, me: Ship, dt: number) {
   const A = CONFIG.allies;
   const t = typeOf(ship);
-  // Which side of you it keeps to: the one it's on (kept until it's clearly on the other).
-  const fx = Math.cos(me.angle);
-  const fy = Math.sin(me.angle);
-  const across = (ship.x - me.x) * -fy + (ship.y - me.y) * fx;
-  if (!ship.escortSide || Math.abs(across) > 80) ship.escortSide = across >= 0 ? 1 : -1;
-  const out = fleetRadius(state.playerFleet) + fleetRadius(ship.fleet) + A.escortGap;
-  const spotX = me.x - fy * out * ship.escortSide;
-  const spotY = me.y + fx * out * ship.escortSide;
+  // Its spot: picked once (the way it is from you when it arrives) and kept, so it doesn't swing
+  // round you when you turn; its formation keeps one facing too (Fleet.fixedHeading).
+  if (ship.escortAngle === undefined || !Number.isFinite(ship.escortAngle)) ship.escortAngle = Math.atan2(ship.y - me.y, ship.x - me.x);
+  if (ship.fleet.fixedHeading === undefined) ship.fleet.fixedHeading = me.angle;
+  // Just clear of your fleet, but well inside the screen (fleets may overlap a little; ships push apart).
+  const v0 = state.view;
+  const onScreen = v0.w > 0 ? Math.min(v0.w, v0.h) * A.escortScreenShare : Infinity;
+  const out = Math.min(fleetRadius(state.playerFleet) + fleetRadius(ship.fleet) + A.escortGap, Math.max(fleetRadius(state.playerFleet) + ship.stats.radius, onScreen));
+  const spotX = me.x + Math.cos(ship.escortAngle) * out;
+  const spotY = me.y + Math.sin(ship.escortAngle) * out;
   const dx = spotX - ship.x;
   const dy = spotY - ship.y;
   const d = Math.hypot(dx, dy);
@@ -2862,6 +2870,8 @@ function warpAllyBack(state: GameState, ship: Ship, me: Ship) {
   const fleet = ship.fleet;
   const lead = fleet.leader ?? ship;
   const spot = allyArrival(state, me, fleetRadius(fleet));
+  // It picks a new escort spot from where it lands.
+  lead.escortAngle = undefined;
   const ox = spot.x - lead.x;
   const oy = spot.y - lead.y;
   for (const s of fleet.members) {
