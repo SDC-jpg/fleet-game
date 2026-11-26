@@ -1954,7 +1954,7 @@ export const CONFIG = {
     /** Seen within this distance of your flagship when there's no camera view (bot runs). */
     seenDistance: 600,
     /** Out of combat: this many seconds without damage, then its warp drive charges... */
-    calmTime: 4,
+    calmTime: 8,
     /** ...over this many seconds... */
     warpTime: 8,
     /** ...and each hit while charging adds this many seconds back. */
@@ -1966,7 +1966,7 @@ export const CONFIG = {
      */
     raids: {
       /** A new raiding group every this many seconds (at random between); the first this long after it's seen. */
-      every: [7, 10] as [number, number],
+      every: [5, 7] as [number, number],
       /** Each group's worth: this share of the wave's enemy fleet value (at least one tier-1 ship). */
       value: 0.3,
       /** No new group while the raiders alive are worth more than this share of the wave's enemy fleet value. */
