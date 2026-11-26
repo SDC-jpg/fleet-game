@@ -649,7 +649,8 @@ function drawShip(r: PixelRenderer, assets: Assets, layouts: ArtLayoutsFile, s: 
     // (yours so you can still follow them, an elite's so it stays fair).
     const file = layout?.base[s.thrust] ?? layout?.base.idle;
     r.seeded(s).drawRefracted(assets.get(file ? fileSprite(file) : base), s.x, s.y, s.angle, time, refraction ? CONFIG.cloak.refraction : FLAT_REFRACTION, scale, (seedOf(s) % 1000) / 100);
-    alpha *= s.team === 'player' ? CONFIG.cloak.ownAlpha : CONFIG.elite.cloakAlpha;
+    // With the refraction on, the bent glass is all you see of it (the user's choice); without it, a faint copy so it can still be followed.
+    alpha *= refraction ? 0 : s.team === 'player' ? CONFIG.cloak.ownAlpha : CONFIG.elite.cloakAlpha;
   }
   // A hijacked ship flickers in its last second before it switches back.
   if (s.hijacked > 0 && s.hijacked < 1 && Math.floor(s.hijacked * 10) % 2) alpha *= 0.4;

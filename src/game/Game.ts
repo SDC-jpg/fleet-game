@@ -1018,7 +1018,11 @@ export class Game {
     if (i.wasPressed('KeyT')) testAddNextTier(s);
     if (i.wasPressed('Minus', 'NumpadSubtract')) testRemoveShip(s);
     if (i.wasPressed('KeyG')) s.invincible = !s.invincible;
-    if (i.wasPressed('KeyK')) testKillEnemies(s, this.renderer.view);
+    if (i.wasPressed('KeyK')) {
+      // Shift+K: cloak your fleet until pressed again; K: destroy the enemies on screen.
+      if (i.isDown('ShiftLeft', 'ShiftRight')) s.playerFleet.cloak = s.playerFleet.cloak > 0 ? 1e-6 : Infinity;
+      else testKillEnemies(s, this.renderer.view);
+    }
     if (i.wasPressed('BracketLeft')) testDamageShips(s, this.renderer.view);
     if (i.wasPressed('KeyL')) gainXp(s, xpToNextLevel(s.level) - s.xp);
     if (i.wasPressed('KeyJ')) testGiveAllSkills(s);

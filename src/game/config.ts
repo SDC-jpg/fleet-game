@@ -1785,7 +1785,7 @@ export const CONFIG = {
       /** How much the rim's brightness shimmers (0 = steady, 1 = fades out fully at times). */
       rimShimmer: 0.6,
     },
-    /** How visible your own cloaked ships stay to you (0 = not at all, 1 = fully). */
+    /** How visible your own cloaked ships stay to you (0 = not at all, 1 = fully), only with Cloak refraction off (with it on, only the bent glass shows). */
     ownAlpha: 0.3,
   },
 
@@ -2339,7 +2339,7 @@ export const CONFIG = {
     wallScale: 0.6,
     /** Fairness: an elite's Cloaking lasts this long compared to yours, and you still see it faintly (its arrow stays). */
     cloakDuration: 0.6,
-    /** Fairness: how visible a cloaked elite stays to you. */
+    /** Fairness: how visible a cloaked elite stays to you, only with Cloak refraction off (with it on, its bent glass shows where it is). */
     cloakAlpha: 0.35,
     /** Fairness: an elite's Hijack takes over this share of the fleet value yours would (never the ship you fly). */
     hijackValue: 0.25,
