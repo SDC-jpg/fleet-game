@@ -1956,9 +1956,9 @@ export const CONFIG = {
     /** Out of combat: this many seconds without damage, then its warp drive charges... */
     calmTime: 8,
     /** ...over this many seconds... */
-    warpTime: 8,
+    warpTime: 16,
     /** ...and each hit while charging adds this many seconds back. */
-    hitDelay: 1,
+    hitDelay: 2,
     /**
      * Raids: from when the rescue is seen until it warps out (or is lost), more enemies keep coming
      * for it (not for you), from its far side. Raiders give nothing when destroyed (no XP, item,

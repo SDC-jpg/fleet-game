@@ -6,7 +6,7 @@ Keep each change on one line starting with `- `.
 
 ## 2026-11-25
 - Distress beacons stay under pressure: from the moment you find one until it warps out, more raiders keep arriving from its far side and go straight for it. Raiders give no XP, items or wrecks (only the first attackers do), and they warp away once the rescue is over.
-- Distress beacons are harder: rescued ships have half the health, need 8 seconds without being hit (was 2) before their warp drive starts charging, and each hit while charging sets the warp back twice as far.
+- Distress beacons are harder: rescued ships have half the health, need 8 seconds without being hit (was 2) before their warp drive starts charging, their warp drive takes twice as long to charge (16 seconds), and each hit while charging sets it back 2 seconds (was half a second).
 - The ally slots, the Long-Range Radar and a rescue's card each keep their own place above the skill bar, whether the others are showing or not.
 - A called ally now warps in just outside your fleet, so it arrives further away the bigger your fleet and ships are, and always where you can see it on screen.
 - Your shots now carry your boost speed too, so you can no longer outrun your own bullets while boosting (a dash still doesn't add past boost speed).
