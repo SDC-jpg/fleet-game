@@ -29,6 +29,9 @@ export function RescuePanel({
   rescue,
   portraits,
   shipDesigns,
+  shipImages,
+  imageOf,
+  onShipImage,
   subject,
   readOnly,
   onChange,
@@ -51,6 +54,12 @@ export function RescuePanel({
   portraits: string[];
   /** Ship designs a new ship can be copied from. */
   shipDesigns: string[];
+  /** Every ship image (PNGs in ships/) a ship can use. */
+  shipImages: string[];
+  /** The image file each design uses now. */
+  imageOf: (design: string) => string | undefined;
+  /** Give a ship design another image. */
+  onShipImage: (design: string, file: string) => void;
   /** The ship design being edited (highlighted in the list). */
   subject: string;
   readOnly: boolean;
@@ -181,6 +190,16 @@ export function RescuePanel({
                 y <input type="number" disabled={!rescue.manualFormation} title={rescue.manualFormation ? undefined : 'Placed by the default fleet formation (untick it to place by hand)'} value={s.y} onChange={(e) => onChange((r) => (r.ships[i].y = Number(e.target.value) || 0))} onKeyDown={(e) => e.stopPropagation()} />
               </label>
             </div>
+            <label className="sa-row sa-field" title="The ship's picture (any PNG in public/assets/ships/). Its guns, mounts and hit shape stay where they are; refit the hit shape if the outline changed.">
+              <span>Image</span>
+              <select value={imageOf(s.design) ?? ''} onChange={(e) => e.target.value && onShipImage(s.design, e.target.value)}>
+                {[...new Set([imageOf(s.design) ?? '', ...shipImages])].filter(Boolean).map((f) => (
+                  <option key={f} value={f}>
+                    {f.replace(/^ships\//, '')}
+                  </option>
+                ))}
+              </select>
+            </label>
             <div className="sa-row" title="Turns the hull's colours around the colour wheel: 0 = its own colours, 50 = opposite colours, 100 = back to its own">
               <label>
                 Hue shift{' '}

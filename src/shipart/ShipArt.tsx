@@ -425,6 +425,14 @@ export function ShipArt() {
     pickSubject(name);
     setRescueView(rescueId);
   };
+  /** Give a rescue ship design another image file (its manifest entry; the old one's frame and anchor settings are dropped, they belonged to that image). */
+  const setRescueShipImage = (design: string, file: string) => {
+    const old = patchRef.current[design] ?? assets?.entryOf(design);
+    if (old?.file === file) return;
+    if (assets?.entryOf(design)) baselineRef.current[design] ??= assets.entryOf(design)!; // so Undo can put the old image back
+    const entry: ManifestEntry = { file, ...(old?.glow ? { glow: old.glow } : {}) };
+    changeRescues(() => {}, { patch: { [design]: entry } });
+  };
   const removeRescueShip = (rescueId: string, index: number) => {
     const res = rescuesRef.current?.rescues.find((x) => x.id === rescueId);
     const ship = res?.ships[index];
@@ -1510,6 +1518,9 @@ export function ShipArt() {
           rescue={shownRescue}
           portraits={files.filter((f) => f.startsWith('rescues/'))}
           shipDesigns={spritesOf(SHIP_KIND)}
+          shipImages={files.filter((f) => /^ships\/[^/]+\.png$/i.test(f))}
+          imageOf={(d) => patch[d]?.file ?? assets?.entryOf(d)?.file}
+          onShipImage={setRescueShipImage}
           subject={subject}
           readOnly={READ_ONLY}
           onChange={(fn) => changeRescues((f) => fn(f.rescues.find((x) => x.id === shownRescue.id)!))}
