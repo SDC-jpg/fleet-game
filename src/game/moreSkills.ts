@@ -16,6 +16,7 @@ import {
   fleetValue,
   hijackShip,
   inheritedSpeed,
+  isGuest,
   statsFor,
   tierValue,
   type Controls,
@@ -527,7 +528,7 @@ export function tractorBeam(state: GameState, ship: Ship, c: Controls, sk: Owned
 
 /**
  * Force Wall: while right click is held, a wall follows the cursor (see
- * updateWall). An elite builds a straight one at once, between it and you.
+ * updateWall). An elite or ally ship builds a straight one at once, between it and its target.
  */
 export function forceWall(state: GameState, ship: Ship, c: Controls, sk: OwnedSkill) {
   const F = CONFIG.forceWall;
@@ -555,20 +556,22 @@ export function forceWall(state: GameState, ship: Ship, c: Controls, sk: OwnedSk
     timer: drawTime,
     skill: sk,
   };
-  if (ship.elite) {
-    // A straight wall across the line to you, 40% of the way there.
-    const E = CONFIG.elite;
+  // Elites and ally ships (ShipArt → Allies → Skills) can't draw with your mouse: they build a
+  // straight wall at once. An elite's is shorter and briefer; an ally's is full length.
+  if (ship.elite || isGuest(ship)) {
+    // A straight wall across the line to its target, 40% of the way there.
+    const scale = ship.elite ? CONFIG.elite.wallScale : 1;
     const a = Math.atan2(c.aimY - ship.y, c.aimX - ship.x);
     const d = Math.hypot(c.aimX - ship.x, c.aimY - ship.y) * 0.4;
     const mx = ship.x + Math.cos(a) * d;
     const my = ship.y + Math.sin(a) * d;
-    const half = (budget * E.wallScale) / 2;
+    const half = (budget * scale) / 2;
     const px = -Math.sin(a);
     const py = Math.cos(a);
     const n = Math.max(2, Math.ceil((half * 2) / F.step));
     wall.points = Array.from({ length: n + 1 }, (_, i) => ({ x: mx + px * (i / n - 0.5) * half * 2, y: my + py * (i / n - 0.5) * half * 2 }));
     wall.drawing = false;
-    wall.life = F.life * E.wallScale;
+    wall.life = F.life * scale;
   } else {
     // Its cooldown starts when it's finished (see finishWall); until then it can't be used again.
     sk.timer = Infinity;
