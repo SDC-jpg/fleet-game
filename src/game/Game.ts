@@ -102,6 +102,7 @@ const VOLUME_SETTING = 'fleet-game.volume';
 const COMMANDER_SHOTS_SETTING = 'fleet-game.commander-shots';
 /** Performance settings (Settings → General; 2026-11-22, the user's phone performance pass). Phones start lighter. */
 const GLOW_SETTING = 'fleet-game.glow';
+const REFRACTION_SETTING = 'fleet-game.cloak-refraction';
 const RENDER_RES_SETTING = 'fleet-game.render-resolution';
 const CRT_RES_SETTING = 'fleet-game.crt-resolution';
 const FRAME_TIMES_SETTING = 'fleet-game.frame-times';
@@ -229,6 +230,7 @@ export interface HudInfo {
   volume3d: boolean;
   /** Performance settings (Settings → General) and the frame-times readout (null = hidden): drawing ms per frame, rules ms per step. */
   glow: boolean;
+  refraction: boolean;
   renderResolution: RenderResolution;
   crtResolution: CrtResolution;
   /** Ship rotation on Auto (RotSprite, Grid while slow). */
@@ -1170,6 +1172,14 @@ export class Game {
     saveSetting(VOLUME_SETTING, on ? 'on' : 'off');
     this.sendHud();
   }
+  /** Cloaked ships bend what's behind them (Settings; off on phones at first). */
+  refractionOn = loadToggle(REFRACTION_SETTING, !IS_TOUCH_DEVICE);
+  setRefraction(on: boolean) {
+    this.refractionOn = on;
+    saveSetting(REFRACTION_SETTING, on ? 'on' : 'off');
+    this.needsDraw = true;
+    this.sendHud();
+  }
   /** Glow behind effects (Settings; off on phones at first). */
   glowOn = loadToggle(GLOW_SETTING, !IS_TOUCH_DEVICE);
   setGlow(on: boolean) {
@@ -1285,6 +1295,7 @@ export class Game {
       smearX: f ? -f.vx * back : 0,
       smearY: f ? -f.vy * back : 0,
       volume: this.volume3d,
+      refraction: this.refractionOn,
     };
   }
 
@@ -1520,6 +1531,7 @@ export class Game {
       fps: this.fps,
       frameTimes: this.frameTimesOn ? this.frameTimes : null,
       glow: this.glowOn,
+      refraction: this.refractionOn,
       renderResolution: this.renderResolution,
       crtResolution: this.crtResolution,
       rotationAuto: this.rotationAuto,

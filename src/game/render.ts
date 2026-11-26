@@ -96,7 +96,12 @@ export interface ViewOptions {
   smearY: number;
   /** Ships drawn as 3D hulls, banking and pitching (CONFIG.volume; Settings → General). */
   volume: boolean;
+  /** Cloaked ships bend what's behind them (lens and ripples; Settings → Performance, off on phones at first). Off = a plain shifted copy. */
+  refraction: boolean;
 }
+
+/** Cloak glass without the bending (Settings → Performance off): one plain shifted copy, no ripples, tint or rim. */
+const FLAT_REFRACTION = { ...CONFIG.cloak.refraction, magnify: 1, ripple: 0, strips: 1, tintAlpha: 0, rimAlpha: 0 };
 
 const NO_TILT = { tilt: undefined, spot: (x: number, y: number) => ({ x, y }) };
 
@@ -289,12 +294,12 @@ export function renderGame(state: GameState, r: PixelRenderer, assets: Assets, e
       const color = s.team === 'player' ? CONFIG.commander.lineColorPlayer : CONFIG.commander.lineColorEnemy;
       r.drawLine(s.x, s.y, t.x, t.y, color, CONFIG.commander.targetLineAlpha, 0);
     }
-  for (const s of ordered) drawShip(r, assets, extras.layouts, s, state.time, drawnAsSymbol(state, s, symbolMax), !!view?.volume);
+  for (const s of ordered) drawShip(r, assets, extras.layouts, s, state.time, drawnAsSymbol(state, s, symbolMax), !!view?.volume, view?.refraction ?? true);
   if (flagship) {
     // The command ring is also the boost meter: its frames go from empty (first) to full (last).
     const { sprite: ring, scale } = tierSpriteScaled(assets, 'ui.command-ring', flagship.tier);
     r.drawSprite(ring, flagship.x, flagship.y, 0, meterTime(ring, state.boostStamina), state.boostLocked ? 0.45 : 1, false, scale);
-    drawShip(r, assets, extras.layouts, flagship, state.time, false, !!view?.volume);
+    drawShip(r, assets, extras.layouts, flagship, state.time, false, !!view?.volume, view?.refraction ?? true);
   }
   // Pieces knocked off ships by hits (shipDamage.ts).
   drawDebrisChips(r, state.time);
@@ -607,7 +612,7 @@ export function drawBeam(r: PixelRenderer, seg: Sprite, x: number, y: number, an
 }
 
 /** Draws one ship, plus a small health bar under it if it's damaged. */
-function drawShip(r: PixelRenderer, assets: Assets, layouts: ArtLayoutsFile, s: Ship, time: number, symbol: boolean, volume = false) {
+function drawShip(r: PixelRenderer, assets: Assets, layouts: ArtLayoutsFile, s: Ship, time: number, symbol: boolean, volume = false, refraction = true) {
   if (s.absorbed) return; // already inside the ship it's merging into
   if (s.leviathan) return drawLeviathan(r, assets, s.leviathan, s.x, s.y, s.angle, time, volume, Math.max(0, s.hp) / s.stats.maxHp);
   // A Leviathan's parasite: its own little sprite (boss.leviathan.parasite, facing right).
@@ -643,7 +648,7 @@ function drawShip(r: PixelRenderer, assets: Assets, layouts: ArtLayoutsFile, s: 
     // Cloaked: what's behind shows through it bent like light through glass (magnified, rippling: CONFIG.cloak.refraction); the ship itself is faint
     // (yours so you can still follow them, an elite's so it stays fair).
     const file = layout?.base[s.thrust] ?? layout?.base.idle;
-    r.seeded(s).drawRefracted(assets.get(file ? fileSprite(file) : base), s.x, s.y, s.angle, time, CONFIG.cloak.refraction, scale, (seedOf(s) % 1000) / 100);
+    r.seeded(s).drawRefracted(assets.get(file ? fileSprite(file) : base), s.x, s.y, s.angle, time, refraction ? CONFIG.cloak.refraction : FLAT_REFRACTION, scale, (seedOf(s) % 1000) / 100);
     alpha *= s.team === 'player' ? CONFIG.cloak.ownAlpha : CONFIG.elite.cloakAlpha;
   }
   // A hijacked ship flickers in its last second before it switches back.

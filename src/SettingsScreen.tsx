@@ -123,6 +123,13 @@ function General({ hud, game }: { hud: HudInfo; game: Game | null }) {
           <span className="note">Soft glows behind beams, energy balls and other bright effects.</span>
         </span>
       </label>
+      <label className="setting">
+        <input type="checkbox" checked={hud.refraction} onChange={(e) => game?.setRefraction(e.target.checked)} />
+        <span>
+          <b>Cloak refraction</b>
+          <span className="note">Cloaked ships bend what's behind them like rippling glass. Off: a plain see-through copy (faster).</span>
+        </span>
+      </label>
       <div className="setting">
         <select value={hud.crtResolution} onChange={(e) => game?.setCrtResolution(e.target.value as CrtResolution)}>
           <option value="full">Full</option>
