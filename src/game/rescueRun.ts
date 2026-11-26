@@ -58,6 +58,8 @@ export interface ActiveRescue {
   glitchIn: number;
   /** Seconds until the next raiding group (CONFIG.rescue.raids). */
   raidIn: number;
+  /** Raiding groups sent so far (every `respiteAfter`, a longer pause). */
+  raidsSent?: number;
 }
 
 /** Is a ship one of a rescue's? */
@@ -211,7 +213,11 @@ export function updateRescue(state: GameState, dt: number) {
   r.raidIn -= dt;
   if (r.raidIn <= 0) {
     r.raidIn = randRange(...R.raids.every);
-    sendRaiders(state, r);
+    if (sendRaiders(state, r)) {
+      // Every few groups, a respite before the next.
+      r.raidsSent = (r.raidsSent ?? 0) + 1;
+      if (r.raidsSent % R.raids.respiteAfter === 0) r.raidIn = R.raids.respite;
+    }
   }
   // Out of combat → its warp charges; charged → it escapes.
   r.calm += dt;
@@ -265,16 +271,18 @@ function rescued(state: GameState, r: ActiveRescue) {
 }
 
 /** A raiding group (CONFIG.rescue.raids): from the rescue's far side, coming for it. Not while enough raiders are still alive. */
-function sendRaiders(state: GameState, r: ActiveRescue) {
+/** Send a raiding group at the rescue; false if none was sent (enough raiders alive already). */
+function sendRaiders(state: GameState, r: ActiveRescue): boolean {
   const D = CONFIG.rescue.raids;
   const waveValue = waveFleetValue(state.wave);
   const alive = state.ships.reduce((sum, s) => sum + (s.raider && !s.dead ? tierValue(s.tier) : 0), 0);
-  if (alive >= waveValue * D.maxAlive) return;
+  if (alive >= waveValue * D.maxAlive) return false;
   const me = controlledShip(state);
   const away = me ? Math.atan2(r.y - me.y, r.x - me.x) : Math.random() * Math.PI * 2;
   const at = away + randRange(-1, 1) * (D.spread * Math.PI) / 180;
   const fleet = spawnEnemyFleetNear(state, r.x, r.y, D.distance, Math.max(1, waveValue * D.value), at);
   for (const s of fleet?.members ?? []) s.raider = true;
+  return true;
 }
 
 /** The rescue is over: its raiders warp away (they came for it, not for you). */

@@ -1954,7 +1954,7 @@ export const CONFIG = {
     /** ...over this many seconds... */
     warpTime: 16,
     /** ...and each hit while charging adds this many seconds back. */
-    hitDelay: 2,
+    hitDelay: 1.4,
     /**
      * Raids: from when the rescue is seen until it warps out (or is lost), more enemies keep coming
      * for it (not for you), from its far side. Raiders give nothing when destroyed (no XP, item,
@@ -1963,6 +1963,10 @@ export const CONFIG = {
     raids: {
       /** A new raiding group every this many seconds (at random between); the first this long after it's seen. */
       every: [5, 7] as [number, number],
+      /** After every this many groups... */
+      respiteAfter: 3,
+      /** ...a respite: this many seconds before the next group. */
+      respite: 10,
       /** Each group's worth: this share of the wave's enemy fleet value (at least one tier-1 ship). */
       value: 0.3,
       /** No new group while the raiders alive are worth more than this share of the wave's enemy fleet value. */
