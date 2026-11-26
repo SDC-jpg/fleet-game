@@ -8,6 +8,7 @@
 // Then its slot recharges for `cooldown` seconds. Its ships can be destroyed (no loss for you).
 
 import { CONFIG } from './config';
+import { makeAllyKit } from './skills';
 import { enemyHealthMultiplier } from './curves';
 import { rollItem } from './equipment';
 import { rescueDef } from './rescueRun';
@@ -68,8 +69,10 @@ export function callAlly(state: GameState, i: number) {
     const s = addShipFor(state, 'player', sh.tier, fleet, facing);
     s.design = sh.design;
     s.hue = sh.hue;
+    s.power = sh.power;
+    s.allyKit = makeAllyKit(sh.skills);
     s.allyOf = def.id;
-    const hp = Math.max(1, Math.round((s.stats.maxHp / Math.max(0.01, state.bonus.health) / CONFIG.playerHpMultiplier) * enemyHealthMultiplier(state.wave) * A.health));
+    const hp = Math.max(1, Math.round((sh.power ?? 1) * (s.stats.maxHp / Math.max(0.01, state.bonus.health) / CONFIG.playerHpMultiplier) * enemyHealthMultiplier(state.wave) * A.health));
     s.stats.maxHp = hp;
     s.hp = hp;
     const c = Math.cos(facing);

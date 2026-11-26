@@ -32,6 +32,7 @@ import {
   controlledShip,
   damageShip,
   findNearestEnemy,
+  isGuest,
   type Controls,
   type GameState,
   type OwnedSkill,
@@ -77,8 +78,8 @@ const COOLDOWNS: Record<SkillId, () => number> = {
  * skills, those from Mythic equipment carrying a card bonus (state.skillBonus).
  */
 export function modsOf(state: GameState, ship: Ship, sk: OwnedSkill): SkillMods {
-  // Elites: only their own upgrades.
-  if (ship.team !== 'player') return sk.mods;
+  // Elites and ally ships: only their own upgrades (not your cards or equipment).
+  if (ship.team !== 'player' || isGuest(ship)) return sk.mods;
   const m = { ...sk.mods };
   const extra = state.skillBonus[sk.id];
   if (extra) for (const [stat, amount] of Object.entries(extra) as [SkillStat, number][]) addMod(m, stat, amount);
@@ -172,11 +173,11 @@ export function updateSkills(state: GameState, c: Controls, dt: number) {
 }
 
 /**
- * Skill damage: grows with the ship's tier. Yours gets the fleet's damage bonus;
- * an elite's is scaled by CONFIG.elite.skillDamage.
+ * Skill damage: grows with the ship's tier. Yours gets the fleet's damage bonus; an ally ship's
+ * its power multiplier (ShipArt → Allies); an elite's is scaled by CONFIG.elite.skillDamage.
  */
 export const powerOf = (state: GameState, ship: Ship) =>
-  CONFIG.tiers.powerPerTier ** (ship.tier - 1) * (ship.team === 'player' ? state.bonus.damage : CONFIG.elite.skillDamage);
+  CONFIG.tiers.powerPerTier ** (ship.tier - 1) * (isGuest(ship) ? (ship.power ?? 1) : ship.team === 'player' ? state.bonus.damage : CONFIG.elite.skillDamage);
 
 /** Uses a skill. Returning false means it found nothing to do, so it stays ready. */
 type Use = (state: GameState, ship: Ship, c: Controls, sk: OwnedSkill) => boolean | void;
@@ -357,7 +358,9 @@ function raiseShield(state: GameState, ship: Ship, sk: OwnedSkill) {
   const mods = modsOf(state, ship, sk);
   const amount = S.amount * powerOf(state, ship) * hpMul * mods.power;
   const radius = S.radius * ship.stats.size * mods.size;
-  for (const s of ship.fleet.members) {
+  // An ally ship's Shield set to help your fleet too covers your ships near it as well.
+  const members = sk.share && ship.fleet !== state.playerFleet ? [...ship.fleet.members, ...state.playerFleet.members] : ship.fleet.members;
+  for (const s of members) {
     if (s.dead || s.merge) continue;
     if (s !== ship && distSq(s.x, s.y, ship.x, ship.y) > radius * radius) continue;
     s.shield = Math.max(s.shield, amount);
@@ -440,11 +443,30 @@ export function makeEliteSkills(index: number): OwnedSkill[] {
 }
 
 const eliteCooldown = (sk: OwnedSkill) => (COOLDOWNS[sk.id]() / sk.mods.rate) * CONFIG.elite.cooldownMultiplier;
+/** An ally ship's skill: its normal cooldown. */
+const allyCooldown = (sk: OwnedSkill) => COOLDOWNS[sk.id]() / sk.mods.rate;
+
+/** Skills an ally ship can be given (ShipArt → Allies → Skills): those elites know how to use (weapons and defences). */
+export const allySkillIds = () => enabledSkills().filter((id) => SKILLS[id].side !== 'passive' && (SKILLS[id] as { elites?: boolean }).elites !== false);
+
+/** An ally ship's skills from its settings, each starting part-way through its cooldown. */
+export function makeAllyKit(list: { id: SkillId; player?: boolean }[] | undefined) {
+  const ok = new Set(allySkillIds());
+  const skills = (list ?? [])
+    .filter((k) => ok.has(k.id))
+    .map((k) => {
+      const sk: OwnedSkill = { id: k.id, rank: 1, timer: 0, mods: newMods(), share: !!k.player };
+      sk.timer = Math.random() * allyCooldown(sk);
+      return sk;
+    });
+  return skills.length ? { skills, laserCharge: 0, healthScale: 1 } : undefined;
+}
 
 /** Elites use their skills when it makes sense: weapons when you're in front and in reach, defences when hurt or crowded. */
 export function updateEliteSkills(state: GameState, dt: number) {
   for (const ship of state.ships) {
-    const e = ship.elite;
+    // Elites, and ally ships given skills in ShipArt (the same rules; allies at full strength, normal cooldowns).
+    const e = ship.elite ?? ship.allyKit;
     if (!e || ship.dead || ship.merge) continue;
     for (const sk of e.skills) sk.timer = Math.max(0, sk.timer - dt);
     // Frozen or scrambled: can't use skills, and a laser that was charging fizzles.
@@ -464,7 +486,7 @@ export function updateEliteSkills(state: GameState, dt: number) {
     for (const sk of e.skills) {
       if (sk.timer > 0 || !eliteWants(state, ship, sk, target)) continue;
       if (!SKILLS[sk.id].enabled) continue;
-      sk.timer = eliteCooldown(sk);
+      sk.timer = ship.elite ? eliteCooldown(sk) : allyCooldown(sk);
       if (sk.id === 'laser') {
         e.laserCharge = CONFIG.elite.laserWarning;
         break;

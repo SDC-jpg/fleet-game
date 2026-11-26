@@ -29,6 +29,7 @@ import { layoutGunsOrDefault } from '../game/guns';
 import type { Gun, HitCircle, ImageSettings, LeviathanFin, LeviathanLayout } from '../game/artLayout';
 import { CONFIG, SHIP_TYPES } from '../game/config';
 import { GunsPanel } from './GunsPanel';
+import { AllySkillsPanel } from './AllySkillsPanel';
 import { tierSprite } from '../game/render';
 import type { Team } from '../game/world';
 import { Preview } from './Preview';
@@ -427,7 +428,7 @@ export function ShipArt() {
   const newRescue = (copyOf?: Rescue) => {
     const r = rescuesRef.current;
     if (!r) return;
-    const name = copyOf ? `${copyOf.name} copy` : window.prompt('Name of the ship or fleet to rescue:')?.trim();
+    const name = copyOf ? `${copyOf.name} copy` : window.prompt('Name of the new ally ship or fleet:')?.trim();
     if (!name) return;
     const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 20) || 'rescue';
     let id = slug;
@@ -1022,6 +1023,14 @@ export function ShipArt() {
   const shownBoss = effect || soundBase ? null : boss;
   /** Something other than the subject is shown (an effect, a boss or a sound). */
   const other = !!effect || !!shownBoss || !!soundBase;
+  /** The shown ship, when it's one of an ally fleet's (its fleet and number). */
+  const allyShip = (() => {
+    for (const rescue of rescues?.rescues ?? []) {
+      const index = rescue.ships.findIndex((sh) => sh.design === subject);
+      if (index >= 0) return { rescue, index, ship: rescue.ships[index] };
+    }
+    return null;
+  })();
   /** The rescue whose settings show (in the purple panel's place), if any. */
   const shownRescue = rescueView ? rescues?.rescues.find((r) => r.id === rescueView) : undefined;
   const stateLabel = (s: string) => kind.states.find((k) => k.id === s)?.label ?? label(s);
@@ -1316,13 +1325,13 @@ export function ShipArt() {
         )}
 
         <button className="sa-rollout" onClick={() => setOpen({ ...open, rescues: !open.rescues })}>
-          {open.rescues ? '▾' : '▸'} Rescues
+          {open.rescues ? '▾' : '▸'} Allies
         </button>
         {open.rescues && rescues && (
           <div className="sa-rollout-body">
             {!READ_ONLY && (
               <button className="sa-ship" onClick={() => newRescue()}>
-                + New rescue
+                + New ally
               </button>
             )}
             {rescues.rescues
@@ -1501,6 +1510,9 @@ export function ShipArt() {
           onEditShip={(design) => pickSubject(design)}
           onAddShip={(source) => addRescueShip(shownRescue.id, source)}
           fleetIdle={fleetIdle}
+          onPickShip={(design) => setSubject(design)}
+          linesOpen={open['ally.lines'] === true}
+          onLinesOpen={(o) => setOpen({ ...open, 'ally.lines': o })}
           onFleetIdle={setFleetIdle}
           onDuplicateShip={(i) => {
             // Every setting copied (tier, hue...), placed a little to the side.
@@ -1565,6 +1577,15 @@ export function ShipArt() {
           </fieldset>
         )}
         <fieldset disabled={READ_ONLY} hidden={other}>
+          {/* Whose settings these are (an ally ship: its number and fleet; the fleet view marks it with an arrow). */}
+          {allyShip ? (
+            <h2 className="sa-panel-title">
+              {allyShip.index === 0 ? 'Flagship (#1)' : `Ship #${allyShip.index + 1}`} of {allyShip.rescue.name}
+              <span className="sa-note"> · {subject.replace(/^ship\./, '')}</span>
+            </h2>
+          ) : (
+            section === 'ships' && <h2 className="sa-panel-title">{subject.replace(/^ship\./, '')}</h2>
+          )}
           {kind.points.length > 0 && (
             <>
               <h2>Points</h2>
@@ -1611,6 +1632,23 @@ export function ShipArt() {
               }}
               onChange={changeGuns}
               onReset={() => change((d) => delete d[section][subject].guns)}
+            />
+          )}
+          {/* An ally ship's skills (saved with it in rescues.json). */}
+          {section === 'ships' && allyShip && (
+            <AllySkillsPanel
+              skills={allyShip.ship.skills ?? []}
+              open={open['ally.skills'] !== false}
+              onOpen={(o) => setOpen({ ...open, 'ally.skills': o })}
+              onChange={(fn) =>
+                changeRescues((f) => {
+                  const sh = f.rescues.find((r) => r.id === allyShip.rescue.id)?.ships.find((x) => x.design === subject);
+                  if (!sh) return;
+                  const list = fn(sh.skills ?? []);
+                  if (list.length) sh.skills = list;
+                  else delete sh.skills;
+                })
+              }
             />
           )}
           {section === 'ships' && (

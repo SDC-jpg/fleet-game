@@ -1,8 +1,8 @@
-// ShipArt → Rescues: one rescue's settings (docs/RESCUES.md). Its commander (name, portrait),
-// its ship or fleet's name and category, what the commander says (its own lines per kind, plus
-// the shared default lines unless switched off) and its ships (each a design edited like any
-// ship: click Edit; a tier and a place in the formation). The shared default lines and the
-// categories are edited here too (they apply to every rescue).
+// ShipArt → Allies: one ally ship or fleet's settings (docs/RESCUES.md; saved in rescues.json, since
+// for now allies are won by rescuing them from a distress beacon, though other ways may come). Its
+// commander (name, portrait), its name and category, its ships (each a design edited like any ship:
+// click its box to show its settings in the right panel; tier, place, hue, power), what it does when
+// you call it, and the commander's rescue text lines (folded; plus the shared default lines).
 
 import { useState } from 'react';
 import { ASSET_ROOT } from '../engine/assets';
@@ -40,6 +40,9 @@ export function RescuePanel({
   onDelete,
   fleetIdle,
   onFleetIdle,
+  onPickShip,
+  linesOpen,
+  onLinesOpen,
 }: {
   file: RescuesFile;
   rescue: Rescue;
@@ -64,14 +67,19 @@ export function RescuePanel({
   /** The fleet preview's idle motion (on/off). */
   fleetIdle: boolean;
   onFleetIdle: (on: boolean) => void;
+  /** A ship's box was clicked: show its settings (right panel), staying in the fleet view. */
+  onPickShip: (design: string) => void;
+  /** The rescue text lines section is unfolded (remembered with the view). */
+  linesOpen: boolean;
+  onLinesOpen: (open: boolean) => void;
 }) {
   const [source, setSource] = useState('');
   const [showDefaults, setShowDefaults] = useState(false);
   return (
     <aside className="sa-vfx sa-rescue">
-      <h2>Rescue</h2>
+      <h2>Ally</h2>
       <fieldset disabled={readOnly}>
-        <label className="sa-row" title="Unchecked: no distress beacon leads to this rescue (it stays here to work on)">
+        <label className="sa-row" title="Unchecked: it never appears in the game (no distress beacon leads to it); it stays here to work on">
           <input type="checkbox" checked={rescue.available !== false} onChange={(e) => onChange((r) => (e.target.checked ? delete r.available : (r.available = false)))} /> <b>Available in game</b>
         </label>
       </fieldset>
@@ -124,24 +132,18 @@ export function RescuePanel({
           </select>
         </label>
 
-        <div className="sa-sub">What the commander says (one line per row)</div>
-        <label className="sa-row">
-          <input type="checkbox" checked={rescue.useDefaultLines} onChange={(e) => onChange((r) => (r.useDefaultLines = e.target.checked))} /> Use the default lines too
-        </label>
-        {LINE_KINDS.map((k) => (
-          <div key={`${rescue.id}-${k}`} className="sa-lines-block">
-            <div className="sa-lines-label">{LINE_KIND_LABELS[k]}</div>
-            <LinesField value={rescue.lines[k]} onChange={(lines) => onChange((r) => (r.lines[k] = lines))} />
-          </div>
-        ))}
-
         <div className="sa-sub">Ships</div>
-        <div className="sa-note">#1 is the fleet's flagship: in the game the others hold their places relative to it.</div>
+        <div className="sa-note">#1 is the fleet's flagship: in the game the others hold their places relative to it. Click a ship's box to show its settings (guns, skills…) in the right panel; the preview marks it with an arrow.</div>
         <label className="sa-row" title="In the fleet preview (pick the fleet in the list), its ships drift and sway gently in their places">
           <input type="checkbox" checked={fleetIdle} onChange={(e) => onFleetIdle(e.target.checked)} /> Idle motion in the preview
         </label>
         {rescue.ships.map((s, i) => (
-          <div key={s.design} className={'sa-rescue-ship' + (s.design === subject ? ' on' : '')}>
+          <div
+            key={s.design}
+            className={'sa-rescue-ship' + (s.design === subject ? ' on' : '')}
+            // Picking it (but not when a button in it was pressed: they do their own thing).
+            onClick={(e) => !(e.target as HTMLElement).closest('button') && s.design !== subject && onPickShip(s.design)}
+          >
             <div className="sa-row">
               <b>#{i + 1}{i === 0 ? ' Flagship' : ''}</b>
               <span className="sa-note">{s.design.replace(/^ship\./, '')}</span>
@@ -185,8 +187,31 @@ export function RescuePanel({
               </label>
               <input type="range" min={0} max={100} value={s.hue ?? 0} onChange={(e) => onChange((r) => (Number(e.target.value) ? (r.ships[i].hue = Number(e.target.value)) : delete r.ships[i].hue))} />
             </div>
+            <div className="sa-row" title="Multiplies this ship's health and the damage of all its guns and skills (1 = an ordinary ship of its tier; 1.5 = half as strong again in both). For tougher, better-than-average versions of a ship.">
+              <label>
+                Power ×{' '}
+                <input
+                  type="number"
+                  min={0.1}
+                  max={20}
+                  step={0.1}
+                  value={s.power ?? 1}
+                  onChange={(e) =>
+                    onChange((r) => {
+                      const v = Math.max(0.1, Math.min(20, Number(e.target.value) || 1));
+                      if (v === 1) delete r.ships[i].power;
+                      else r.ships[i].power = Math.round(v * 100) / 100;
+                    })
+                  }
+                  onKeyDown={(e) => e.stopPropagation()}
+                />
+              </label>
+              <span className="sa-note">health, guns, skills</span>
+            </div>
             <div className="sa-row sa-wrap">
-              <button onClick={() => onEditShip(s.design)}>Edit</button>
+              <button onClick={() => onEditShip(s.design)} title="Show this ship on its own (leaves the fleet view)">
+                Open alone
+              </button>
               <button onClick={() => onDuplicateShip(i)}>Duplicate</button>
               <button disabled={rescue.ships.length <= 1} onClick={() => window.confirm(`Remove ship #${i + 1}?`) && onRemoveShip(i)}>
                 Remove
@@ -207,7 +232,7 @@ export function RescuePanel({
         </div>
         <div className="sa-note">x is forward, y to the right, in game pixels; the formation keeps its shape around the flagship (#1). The tier sets its strength (health, guns).</div>
 
-        <div className="sa-sub">As an ally (once rescued)</div>
+        <div className="sa-sub">When you call it</div>
         <label className="sa-row sa-field">
           <span>Role</span>
           <select value={rescue.ally.role} onChange={(e) => onChange((r) => (r.ally.role = e.target.value as AllyRole))}>
@@ -241,7 +266,7 @@ export function RescuePanel({
           <span>Cooldown (s)</span>
           <input type="number" min={10} value={rescue.ally.cooldown} onChange={(e) => onChange((r) => (r.ally.cooldown = Math.max(10, Number(e.target.value) || 100)))} onKeyDown={(e) => e.stopPropagation()} />
         </label>
-        <div className="sa-lines-label">Its words in the Allies panel (empty = made from its role)</div>
+        <div className="sa-lines-label">Its words in the pause screen's Allies tab (empty = made from its role)</div>
         <textarea
           className="sa-lines"
           rows={2}
@@ -251,22 +276,40 @@ export function RescuePanel({
         />
         <div className="sa-note">{allyDescription(rescue.ally)}</div>
 
-        <div className="sa-sub">This rescue</div>
-        <div className="sa-row sa-wrap">
-          <button onClick={onDuplicate}>Duplicate rescue</button>
-          <button onClick={() => window.confirm(`Delete the rescue "${rescue.name}" and its ships' designs?`) && onDelete()}>Delete rescue</button>
-        </div>
-
-        <button className="sa-rollout" onClick={() => setShowDefaults(!showDefaults)}>
-          {showDefaults ? '▾' : '▸'} Default lines (all rescues)
+        {/* What its commander says during a rescue (distress beacon), folded away. */}
+        <button className="sa-rollout" onClick={() => onLinesOpen(!linesOpen)}>
+          {linesOpen ? '▾' : '▸'} Rescue text lines
         </button>
-        {showDefaults &&
-          LINE_KINDS.map((k) => (
-            <div key={`default-${k}`} className="sa-lines-block">
-              <div className="sa-lines-label">{LINE_KIND_LABELS[k]}</div>
-              <LinesField value={file.defaultLines[k]} onChange={(lines) => onChangeFile((f) => (f.defaultLines[k] = lines))} rows={4} />
-            </div>
-          ))}
+        {linesOpen && (
+          <>
+            <div className="sa-note">What the commander says while you rescue it from a distress beacon (one line per row; a random one each time).</div>
+            <label className="sa-row">
+              <input type="checkbox" checked={rescue.useDefaultLines} onChange={(e) => onChange((r) => (r.useDefaultLines = e.target.checked))} /> Use the default lines too
+            </label>
+            {LINE_KINDS.map((k) => (
+              <div key={`${rescue.id}-${k}`} className="sa-lines-block">
+                <div className="sa-lines-label">{LINE_KIND_LABELS[k]}</div>
+                <LinesField value={rescue.lines[k]} onChange={(lines) => onChange((r) => (r.lines[k] = lines))} />
+              </div>
+            ))}
+            <button className="sa-rollout" onClick={() => setShowDefaults(!showDefaults)}>
+              {showDefaults ? '▾' : '▸'} Default lines (shared by every ally)
+            </button>
+            {showDefaults &&
+              LINE_KINDS.map((k) => (
+                <div key={`default-${k}`} className="sa-lines-block">
+                  <div className="sa-lines-label">{LINE_KIND_LABELS[k]}</div>
+                  <LinesField value={file.defaultLines[k]} onChange={(lines) => onChangeFile((f) => (f.defaultLines[k] = lines))} rows={4} />
+                </div>
+              ))}
+          </>
+        )}
+
+        <div className="sa-sub">This ally</div>
+        <div className="sa-row sa-wrap">
+          <button onClick={onDuplicate}>Duplicate ally</button>
+          <button onClick={() => window.confirm(`Delete the ally "${rescue.name}" and its ships' designs?`) && onDelete()}>Delete ally</button>
+        </div>
       </fieldset>
     </aside>
   );

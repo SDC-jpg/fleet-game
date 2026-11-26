@@ -653,18 +653,40 @@ export class Preview {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, this.overlay.width, this.overlay.height);
     const st = this.settings;
-    if (!st.guides) return;
+    // A rescue fleet's numbers and the arrow over the shown ship stay on even with Guides off.
     if (st.fleet) {
       // Each ship's number under it (click one to edit it).
       ctx.font = '11px monospace';
       ctx.textAlign = 'center';
       ctx.fillStyle = '#ffd34a';
-      this.fleetSpots(st.fleet).forEach(({ x, y }, i) => {
+      const zoom = this.renderer.worldToScreen(1, 0).x - this.renderer.worldToScreen(0, 0).x;
+      this.fleetSpots(st.fleet).forEach(({ sh, x, y }, i) => {
         const p = this.renderer.worldToScreen(x, y);
+        const shown = sh.design === st.subject;
+        ctx.fillStyle = shown ? '#ffd34a' : 'rgba(255, 211, 74, 0.55)';
         ctx.fillText(i === 0 ? '#1 Flagship' : `#${i + 1}`, p.x, p.y + 4);
+        if (!shown) return;
+        // The ship whose settings show in the right panel: a bouncing arrow above it.
+        const f = this.assets.has(sh.design) ? this.assets.get(sh.design).frames[0] : { w: 40, h: 40 };
+        const top = p.y - (Math.max(f.w, f.h) / 2) * zoom - 8 - Math.abs(Math.sin(this.time * 4)) * 5;
+        ctx.beginPath();
+        ctx.moveTo(p.x, top);
+        ctx.lineTo(p.x - 9, top - 12);
+        ctx.lineTo(p.x - 3, top - 12);
+        ctx.lineTo(p.x - 3, top - 22);
+        ctx.lineTo(p.x + 3, top - 22);
+        ctx.lineTo(p.x + 3, top - 12);
+        ctx.lineTo(p.x + 9, top - 12);
+        ctx.closePath();
+        ctx.fillStyle = '#ffd34a';
+        ctx.strokeStyle = '#1a1200';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        ctx.fill();
       });
       return;
     }
+    if (!st.guides) return;
     if (st.boss) {
       const scale = this.renderer.worldToScreen(1, 0).x - this.renderer.worldToScreen(0, 0).x;
       this.boss.drawGuides(ctx, this.assets, (x, y) => this.renderer.worldToScreen(x, y), scale, st.bossPiece, st.bossIndex, st.bossFin);

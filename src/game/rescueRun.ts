@@ -13,6 +13,7 @@
 // The card (RescueCard.tsx) reads state.rescue.
 
 import { CONFIG } from './config';
+import { makeAllyKit } from './skills';
 import { randRange } from '../engine/math';
 import { addAlly, saveAllySlots } from './allies';
 import { rollItem } from './equipment';
@@ -98,9 +99,11 @@ export function startRescue(state: GameState, spawnDistance: number) {
     const s = addShipFor(state, 'player', sh.tier, fleet, facing);
     s.design = sh.design;
     s.hue = sh.hue;
+    s.power = sh.power;
+    s.allyKit = makeAllyKit(sh.skills);
     s.rescueOf = def.id;
     // Health: an enemy of its tier this wave, × CONFIG.rescue.health (not your equipment's).
-    const hp = Math.max(1, Math.round(s.stats.maxHp / Math.max(0.01, state.bonus.health) / CONFIG.playerHpMultiplier * enemyHpScale(state) * R.health));
+    const hp = Math.max(1, Math.round((sh.power ?? 1) * s.stats.maxHp / Math.max(0.01, state.bonus.health) / CONFIG.playerHpMultiplier * enemyHpScale(state) * R.health));
     s.stats.maxHp = hp;
     s.hp = hp;
     // Its place: x forward / y right of the fleet's middle, turned to its facing.

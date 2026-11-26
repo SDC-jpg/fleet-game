@@ -82,6 +82,10 @@ export interface Ship {
   design?: string;
   /** Hue shift of its hull, 0–100 (rescue ships' setting, ShipArt → Rescues). */
   hue?: number;
+  /** Power multiplier (ally ships' setting, ShipArt → Allies): × its health (set when it's made) and its guns' and skills' damage. */
+  power?: number;
+  /** An ally ship's skills (ShipArt → Allies → Skills), used like an elite's (updateEliteSkills). */
+  allyKit?: EliteInfo;
   /** One of a rescue's ships (its rescue's id): on your side, not in your fleet (rescueRun.ts). */
   rescueOf?: string;
   /** A raider: an enemy sent to keep a rescue under pressure (rescueRun.ts). It goes for the rescue, and gives nothing when destroyed (no XP, item, wreck or kill stats: no endless supply to farm). */
@@ -379,6 +383,8 @@ export interface OwnedSkill {
   flip?: number;
   /** Upgrades from rank-up cards, as multipliers (1 = none, 1.15 = +15%). */
   mods: Record<SkillStat, number>;
+  /** An ally ship's skill: it also helps your fleet (Shield covers your ships near it, Cloaking hides your fleet too). */
+  share?: boolean;
 }
 
 /** A level-up card. */
@@ -1784,7 +1790,7 @@ function gunSource(ship: Ship, type: WeaponType): DamageSource {
 export function fireEnergyGun(state: GameState, ship: Ship, g: GunSpec, gun: number, error: number) {
   const D = CONFIG.guns.types.energy.duration;
   // (Enemies' beams hit harder: they hold back at range.)
-  const damage = g.damage * (ship.rescueOf ? CONFIG.rescue.gunDamage : ship.allyOf ? CONFIG.allies.gunDamage : ship.team === 'player' ? state.bonus.damage : CONFIG.guns.types.energy.enemyDamage);
+  const damage = (ship.power ?? 1) * g.damage * (ship.rescueOf ? CONFIG.rescue.gunDamage : ship.allyOf ? CONFIG.allies.gunDamage : ship.team === 'player' ? state.bonus.damage : CONFIG.guns.types.energy.enemyDamage);
   const old = state.energyBeams.find((b) => b.ship === ship && b.gun === gun);
   if (old) {
     const left = old.dps * Math.max(0, D - old.age);
@@ -1902,7 +1908,7 @@ function fireExplosiveGun(state: GameState, ship: Ship, g: GunSpec, x0: number, 
     const d = distSq(s.x, s.y, aimX, aimY);
     if (d < best) [best, target] = [d, s];
   }
-  const damage = (g.damage / n) * (ship.rescueOf ? CONFIG.rescue.gunDamage : ship.allyOf ? CONFIG.allies.gunDamage : ship.team === 'player' ? state.bonus.damage : 1);
+  const damage = (ship.power ?? 1) * (g.damage / n) * (ship.rescueOf ? CONFIG.rescue.gunDamage : ship.allyOf ? CONFIG.allies.gunDamage : ship.team === 'player' ? state.bonus.damage : 1);
   for (let i = 0; i < n; i++) {
     const m = a + (n === 1 ? 0 : (i / (n - 1) - 0.5) * 2 * spread) + randRange(-0.08, 0.08);
     state.bullets.push({
@@ -1967,7 +1973,7 @@ function addBullet(state: GameState, ship: Ship, x: number, y: number, angle: nu
     vx: Math.cos(angle) * speed,
     vy: Math.sin(angle) * speed,
     life: (st.bulletLife * st.bulletSpeed) / speed,
-    damage: (gun ? gun.damage : st.bulletDamage) * (ship.rescueOf ? CONFIG.rescue.gunDamage : ship.allyOf ? CONFIG.allies.gunDamage : ship.team === 'player' ? state.bonus.damage : 1),
+    damage: (ship.power ?? 1) * (gun ? gun.damage : st.bulletDamage) * (ship.rescueOf ? CONFIG.rescue.gunDamage : ship.allyOf ? CONFIG.allies.gunDamage : ship.team === 'player' ? state.bonus.damage : 1),
     radius: st.bulletRadius,
     homing: 0,
     target: null,

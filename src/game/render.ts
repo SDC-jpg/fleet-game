@@ -330,8 +330,9 @@ export function renderGame(state: GameState, r: PixelRenderer, assets: Assets, e
 
   // An elite's laser warning: a flickering line where its beam is about to go.
   for (const s of state.ships) {
-    const laser = s.elite?.skills.find((sk) => sk.id === 'laser');
-    if (!laser || !s.elite || s.elite.laserCharge <= 0) continue;
+    const kit = s.elite ?? s.allyKit;
+    const laser = kit?.skills.find((sk) => sk.id === 'laser');
+    if (!laser || !kit || kit.laserCharge <= 0) continue;
     const w = tierArt(assets, 'vfx.laser-warning', s.tier);
     const warn = teamSprite(assets, w.name, s.team);
     const x = s.x + Math.cos(s.angle) * s.stats.gunOffset;

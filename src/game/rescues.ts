@@ -6,6 +6,7 @@
 // art.json, edited like any ship; and a tier (its strength) and a place in the formation.
 
 import { ASSET_ROOT } from '../engine/assets';
+import type { SkillId } from './config';
 
 /** The four kinds of lines a commander says. */
 export type LineKind = 'intro' | 'help' | 'critical' | 'thanks';
@@ -43,6 +44,17 @@ export interface RescueShip {
   y: number;
   /** Hue shift of its hull, 0–100 (share of the colour wheel; 0 or missing = its own colours). */
   hue?: number;
+  /** Power multiplier: × its health and its guns' and skills' damage (1 or missing = an ordinary ship of its tier). */
+  power?: number;
+  /** Its skills (used like an elite's); `player`: it also helps your fleet (Shield, Cloaking). */
+  skills?: AllyShipSkill[];
+}
+
+/** A skill given to an ally ship (ShipArt → Allies → Skills). */
+export interface AllyShipSkill {
+  id: SkillId;
+  /** Apply to player fleet: friendly effects (Shield's bubble, Cloaking) cover your fleet too. */
+  player?: boolean;
 }
 
 export interface Rescue {
@@ -107,13 +119,25 @@ export function cleanRescues(json: Partial<RescuesFile> | null | undefined): Res
       .filter((r) => r && typeof r.id === 'string')
       .map((r) => ({
         id: r.id,
+        ...(r.available === false ? { available: false } : {}),
         commander: r.commander ?? 'Commander',
         portrait: r.portrait ?? DEFAULT_PORTRAIT,
         name: r.name ?? 'Unnamed ship',
         category: r.category ?? base.categories[0],
         lines: lines(r.lines, emptyLines()),
         useDefaultLines: r.useDefaultLines !== false,
-        ships: (r.ships ?? []).filter((s) => s && typeof s.design === 'string').map((s) => ({ design: s.design, tier: Math.max(1, Math.round(s.tier ?? 1)), x: s.x ?? 0, y: s.y ?? 0 })),
+        ships: (r.ships ?? [])
+          .filter((s) => s && typeof s.design === 'string')
+          .map((s) => ({
+            design: s.design,
+            tier: Math.max(1, Math.round(s.tier ?? 1)),
+            x: s.x ?? 0,
+            y: s.y ?? 0,
+            // Optional settings: kept only when set (missing = default).
+            ...(typeof s.hue === 'number' && s.hue ? { hue: s.hue } : {}),
+            ...(typeof s.power === 'number' && s.power > 0 && s.power !== 1 ? { power: s.power } : {}),
+            ...(Array.isArray(s.skills) && s.skills.length ? { skills: s.skills.filter((k) => k && typeof k.id === 'string').map((k) => ({ id: k.id, ...(k.player ? { player: true } : {}) })) } : {}),
+          })),
         ally: { ...defaultAlly(), ...(r.ally ?? {}), role: ALLY_ROLES.includes(r.ally?.role as AllyRole) ? (r.ally!.role as AllyRole) : 'fight' },
       })),
   };

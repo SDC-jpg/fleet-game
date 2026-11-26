@@ -583,6 +583,11 @@ export function cloak(state: GameState, ship: Ship, sk: OwnedSkill) {
   const duration = CONFIG.cloak.duration * mods.power * (ship.elite ? CONFIG.elite.cloakDuration : 1);
   ship.fleet.cloak = Math.max(ship.fleet.cloak, duration);
   hideFleet(ship.fleet);
+  // An ally ship's Cloaking set to help your fleet too hides your fleet as well.
+  if (sk.share && ship.fleet !== state.playerFleet) {
+    state.playerFleet.cloak = Math.max(state.playerFleet.cloak, duration);
+    hideFleet(state.playerFleet);
+  }
   addEffect(state, 'vfx.cloak', ship.x, ship.y, 0, 1, ship.stats.size);
   addSound(state, 'sfx.cloak', ship, ship.tier);
 }

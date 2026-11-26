@@ -4,6 +4,9 @@ Player-facing changes, newest first. When a new version goes live, the lines
 added here since the last version are posted to the Discord build-log channel.
 Keep each change on one line starting with `- `.
 
+## 2026-11-26
+- Fixed: rescued ships now show their own colour variations as intended.
+
 ## 2026-11-25
 - Distress beacons: after every third group of raiders there's a 10-second lull before the next, and each hit while the warp drive charges now sets it back 1.4 seconds (was 2).
 - Ion Cloud now always bursts on screen: it flies most of the way to the edge of the screen in the direction you aim, so it reaches further as your fleet grows and the camera zooms out.

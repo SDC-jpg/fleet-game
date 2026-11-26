@@ -683,3 +683,33 @@
 .sa-rescue-ship input[type='number'] {
   width: 46px;
 }
+
+/* The right panel's title: whose settings these are. */
+.sa-panel-title {
+  margin: 8px 0 6px;
+  padding-bottom: 4px;
+  border-bottom: 1px solid #2c3a66;
+  font-size: 13px;
+  color: #ffd34a;
+}
+/* An ally ship's skills (AllySkillsPanel.tsx). */
+.sa-ally-skills {
+  padding: 4px 0 2px 8px;
+}
+.sa-ally-skill {
+  margin: 4px 0;
+  padding: 4px 6px;
+  border: 1px solid #3a4a7a;
+  background: rgba(20, 24, 44, 0.6);
+}
+.sa-ally-skill .sa-row {
+  align-items: center;
+  gap: 6px;
+}
+.sa-ally-skill button.sa-small {
+  margin-left: auto;
+  padding: 0 6px;
+}
+.sa-rescue-ship {
+  cursor: pointer;
+}
