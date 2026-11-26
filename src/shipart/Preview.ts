@@ -19,6 +19,7 @@ import type { Team } from '../game/world';
 import { LeviathanPreview, type BossHead } from './bossPreview';
 import { bossPieceSprite, type BossPiece } from './LeviathanPanel';
 import type { SoundScene } from './soundInfo';
+import type { RescueShip } from '../game/rescues';
 import { drawDamage, drawDebrisChips, emitDamageParticles, type Damageable, type DecorTilt } from '../game/shipDamage';
 
 export interface PreviewSettings {
@@ -53,6 +54,8 @@ export interface PreviewSettings {
   /** A boss to show instead of the subject (Bosses → Leviathan), its head view, picked piece, and "Lay straight" count. */
   /** Hue shift of the subject's hull, 0–100 (a rescue ship's setting). */
   hue?: number;
+  /** A rescue fleet to show instead of the subject (ShipArt → Rescues, the fleet picked): every ship in its formation. */
+  fleet?: RescueShip[] | null;
   boss: 'leviathan' | null;
   bossHead: BossHead;
   bossPiece: BossPiece | null;
@@ -123,6 +126,8 @@ export interface PreviewEvents {
   movePoint: (id: string, x: number, y: number) => void;
   /** Mouse position on the subject, in its pixels (null = off the canvas). */
   hover: (p: { x: number; y: number } | null) => void;
+  /** Rescue fleet view: one of its ships was clicked (to edit it). */
+  pickFleetShip?: (design: string) => void;
   /** Boss: a piece was clicked (null = empty space), its pivot moved (its image's anchor), or its hit circle resized. */
   selectBossPiece: (p: BossPiece | null, index: number | null) => void;
   moveBossPivot: (p: BossPiece, x: number, y: number) => void;
@@ -311,6 +316,12 @@ export class Preview {
       this.drawGuides();
       return;
     }
+    if (st.fleet) {
+      this.drawFleet(st.fleet, dt, v);
+      r.end();
+      this.drawGuides();
+      return;
+    }
 
     const state = this.mountState();
     const tier = tierOf(st.subject);
@@ -350,6 +361,25 @@ export class Preview {
         r.drawAttached(this.assets.get(fileSprite(g.image)), this.x, this.y, this.angle, g.x, g.y, (g.angle * Math.PI) / 180, this.time);
     r.end();
     this.drawGuides();
+  }
+
+  /** Where each ship of the shown rescue fleet is now (its formation turned with the preview's heading). */
+  private fleetSpots(fleet: RescueShip[]) {
+    const c = Math.cos(this.angle);
+    const s = Math.sin(this.angle);
+    return fleet.map((sh) => ({ sh, x: this.x + sh.x * c - sh.y * s, y: this.y + sh.x * s + sh.y * c }));
+  }
+
+  /** A rescue fleet: every ship in its formation (x forward, y to the right), with its hue, thrusters and all. */
+  private drawFleet(fleet: RescueShip[], dt: number, v: number) {
+    const st = this.settings;
+    const r = this.renderer;
+    const state = this.mountState();
+    const spots = this.fleetSpots(fleet).filter(({ sh }) => st.data.ships[sh.design] || this.assets.has(sh.design));
+    this.particles.update(dt);
+    for (const { sh, x, y } of spots) this.particles.emitMounts(st.data, st.data.ships[sh.design], state, x, y, this.angle, dt, Math.cos(this.angle) * v, Math.sin(this.angle) * v);
+    this.particles.draw(r, this.assets);
+    for (const { sh, x, y } of spots) drawLayoutArt(r, this.assets, st.data.ships[sh.design], sh.design, x, y, this.angle, state, null, this.time, 1, true, 1, undefined, undefined, 0, sh.hue ?? 0);
   }
 
   /** A boss swimming its figure eight (held still while a handle is dragged), centred in the view. */
@@ -591,6 +621,17 @@ export class Preview {
     ctx.clearRect(0, 0, this.overlay.width, this.overlay.height);
     const st = this.settings;
     if (!st.guides) return;
+    if (st.fleet) {
+      // Each ship's number under it (click one to edit it).
+      ctx.font = '11px monospace';
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#ffd34a';
+      this.fleetSpots(st.fleet).forEach(({ x, y }, i) => {
+        const p = this.renderer.worldToScreen(x, y);
+        ctx.fillText(`#${i + 1}`, p.x, p.y + 4);
+      });
+      return;
+    }
     if (st.boss) {
       const scale = this.renderer.worldToScreen(1, 0).x - this.renderer.worldToScreen(0, 0).x;
       this.boss.drawGuides(ctx, this.assets, (x, y) => this.renderer.worldToScreen(x, y), scale, st.bossPiece, st.bossIndex, st.bossFin);
@@ -757,6 +798,18 @@ export class Preview {
     if (e.button !== 0) return;
     const st = this.settings;
     if (st.boss) return this.onDownBoss(e);
+    if (st.fleet) {
+      // The ship clicked (the nearest within its size) opens for editing.
+      const w = this.worldPoint(e);
+      let best: { design: string; d: number } | null = null;
+      for (const { sh, x, y } of this.fleetSpots(st.fleet)) {
+        const f = this.assets.has(sh.design) ? this.assets.get(sh.design).frames[0] : { w: 40, h: 40 };
+        const d = Math.hypot(w.x - x, w.y - y);
+        if (d < Math.max(f.w, f.h) / 2 && (!best || d < best.d)) best = { design: sh.design, d };
+      }
+      if (best) this.events.pickFleetShip?.(best.design);
+      return;
+    }
     const layout = this.layout;
     const p = this.shipPoint(e);
     if (!st.guides || st.effect) return this.events.select(null);

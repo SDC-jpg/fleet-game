@@ -669,6 +669,8 @@ export function ShipArt() {
       damageKind,
       // A rescue ship's design shows with its hue shift.
       hue: rescues?.rescues.flatMap((r) => r.ships).find((sh) => sh.design === subject)?.hue ?? 0,
+      // A rescue fleet picked in the list: all its ships, in formation.
+      fleet: rescueView && !effect && !boss && !soundBase ? (rescues?.rescues.find((r) => r.id === rescueView)?.ships ?? null) : null,
     };
 
   /** Change one Leviathan fin without an undo step (preview drags save one when they start). */
@@ -762,6 +764,7 @@ export function ShipArt() {
           l.points[id] = { x, y };
         }),
       hover: setHover,
+      pickFleetShip: (design) => pickSubject(design),
       selectBossPiece: (p, i) => {
         setBossPiece(p);
         setBossIndex(i);
@@ -800,7 +803,7 @@ export function ShipArt() {
     const settings = previewSettings();
     if (previewRef.current && settings) previewRef.current.settings = settings;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [data, subject, state, effect, zoom, detail, spin, fly, team, guides, stars, crt, rotation, selected, selectedPoint, selectedGun, selectedHit, boss, bossHead, bossPiece, bossIndex, bossFin, bossStraight, bossBeam, patch, bank, pitch, tiltLight, swing, soundBase, soundTier, soundPlay, lab, damageHp, damageHit, damageStrength, damageKind, rescues]);
+  }, [data, subject, state, effect, zoom, detail, spin, fly, team, guides, stars, crt, rotation, selected, selectedPoint, selectedGun, selectedHit, boss, bossHead, bossPiece, bossIndex, bossFin, bossStraight, bossBeam, patch, bank, pitch, tiltLight, swing, soundBase, soundTier, soundPlay, lab, damageHp, damageHit, damageStrength, damageKind, rescues, rescueView]);
 
   // Switching subjects, or turning spin/fly off, puts it back in the middle facing right.
   useEffect(() => previewRef.current?.resetPosition(), [subject, effect, spin, fly]);
@@ -1313,22 +1316,36 @@ export function ShipArt() {
               .filter((r) => matchesFilter(`${r.name} ${r.commander} ${r.id}`))
               .map((r) => (
                 <div key={r.id} className="sa-rescue-group">
-                  <button
-                    className={'sa-ship' + (!other && rescueView === r.id ? ' on' : '')}
-                    onClick={() => {
-                      pickSubject(r.ships[0]?.design ?? subject);
-                      setRescueView(r.id);
-                    }}
-                    title={`${r.commander} · ${r.category}${r.available === false ? ' · not available in game' : ''}`}
-                  >
-                    {r.name}
-                    {r.available === false && <span className="sa-note"> (off)</span>}
-                  </button>
-                  {r.ships.map((sh, i) => (
-                    <button key={sh.design} className={'sa-ship sa-rescue-sub' + (!other && subject === sh.design && rescueView !== r.id ? ' on' : '')} onClick={() => pickSubject(sh.design)}>
-                      ship #{i + 1} · T{sh.tier}
+                  <div className="sa-rescue-head">
+                    {/* Folds its ships away (remembered with the view). */}
+                    <button
+                      className="sa-fold"
+                      title={open[`rescue.${r.id}`] === false ? 'Show its ships' : 'Hide its ships'}
+                      onClick={() => setOpen({ ...open, [`rescue.${r.id}`]: open[`rescue.${r.id}`] === false })}
+                    >
+                      {open[`rescue.${r.id}`] === false ? '▸' : '▾'}
                     </button>
-                  ))}
+                    <button
+                      className={'sa-ship' + (!other && rescueView === r.id ? ' on' : '')}
+                      onClick={() => {
+                        pickSubject(r.ships[0]?.design ?? subject);
+                        setRescueView(r.id);
+                      }}
+                      title={`${r.commander} · ${r.category}${r.available === false ? ' · not available in game' : ''}`}
+                    >
+                      {r.name}
+                      {r.available === false && <span className="sa-note"> (off)</span>}
+                    </button>
+                  </div>
+                  {open[`rescue.${r.id}`] !== false && (
+                    <div className="sa-rescue-ships">
+                      {r.ships.map((sh, i) => (
+                        <button key={sh.design} className={'sa-ship sa-rescue-sub' + (!other && subject === sh.design && rescueView !== r.id ? ' on' : '')} onClick={() => pickSubject(sh.design)}>
+                          ship #{i + 1} · T{sh.tier}
+                        </button>
+                      ))}
+                    </div>
+                  )}
                 </div>
               ))}
           </div>

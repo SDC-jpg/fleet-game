@@ -570,8 +570,33 @@
   display: flex;
   flex-direction: column;
 }
+/* A fleet's row: fold arrow, then its name. */
+.sa-rescue-head {
+  display: flex;
+  align-items: stretch;
+  gap: 2px;
+}
+.sa-rescue-head .sa-ship {
+  flex: 1;
+  min-width: 0;
+}
+.shipart button.sa-fold {
+  flex: none;
+  width: 18px;
+  padding: 0;
+  background: none;
+  border: none;
+  color: #8f9bbf;
+}
+/* Its ships, nested under it with a thin line down the left. */
+.sa-rescue-ships {
+  display: flex;
+  flex-direction: column;
+  margin: 2px 0 4px 26px;
+  padding-left: 6px;
+  border-left: 1px solid #3a4a7a;
+}
 .shipart button.sa-rescue-sub {
-  padding-left: 18px;
   opacity: 0.85;
 }
 .sa-rescue .sa-field {
