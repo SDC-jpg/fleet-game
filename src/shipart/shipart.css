@@ -56,11 +56,38 @@
 .sa-top {
   grid-column: 1 / -1;
   display: flex;
+  align-items: flex-start;
+  gap: 18px;
+  padding: 8px 12px;
+  border-bottom: 1px solid #2c3a66;
+}
+/* Every tool, wrapping onto more rows as needed. */
+.sa-tools {
+  flex: 1;
+  min-width: 0;
+  display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 8px 18px;
-  padding: 8px 12px;
-  border-bottom: 1px solid #2c3a66;
+}
+/* Undo / Save: their own corner, top right, always in the same place; the status line under them. */
+.sa-savezone {
+  flex: none;
+  width: 170px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+}
+.sa-savebuttons {
+  display: flex;
+  gap: 6px;
+}
+.sa-savezone .sa-note {
+  max-width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 .sa-top h1 {
   margin: 0;

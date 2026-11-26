@@ -43,7 +43,7 @@ import { screenEffect } from '../game/screenEffect';
 import { leviathanLayout } from '../game/leviathan';
 import { LeviathanPanel, bossPieceKind, bossPieceSprite, type BossPiece } from './LeviathanPanel';
 import { RescuePanel } from './RescuePanel';
-import { DEFAULT_RESCUE_SHIP_IMAGE, defaultAlly, isRescueDesign, loadRescues, rescueDesign, type Rescue, type RescuesFile } from '../game/rescues';
+import { DEFAULT_RESCUE_SHIP_IMAGE, defaultAlly, isRescueDesign, loadRescues, rescueDesign, type Rescue, type RescueShip, type RescuesFile } from '../game/rescues';
 import type { BossHead } from './bossPreview';
 import type { Glow } from '../engine/glow';
 import { VolumePanel } from './VolumePanel';
@@ -68,6 +68,7 @@ interface SavedView {
   selected: number | null;
   open: Record<string, boolean>;
   boss?: 'leviathan' | null;
+  fleetIdle?: boolean;
   /** The sound shown (Sounds section), by its base name. */
   sound?: string | null;
 }
@@ -191,6 +192,8 @@ export function ShipArt() {
   rescuesRef.current = rescues;
   const rescuesDirty = useRef(false);
   const [rescueView, setRescueView] = useState<string | null>(null);
+  /** The rescue fleet preview's idle motion (remembered with the view). */
+  const [fleetIdle, setFleetIdle] = useState(savedView.fleetIdle ?? true);
   /** Manifest entries changed here (effect speed, loop...), saved to manifest.json with Save. */
   const [patch, setPatch] = useState<Patch>({});
   const patchRef = useRef(patch);
@@ -277,9 +280,9 @@ export function ShipArt() {
   // Remember the view (once the art has loaded, so a startup fallback isn't saved over it too early).
   useEffect(() => {
     if (!assets) return;
-    const view: SavedView = { subject, states, zoom, spin, fly, team, guides, effectBase, effectTier, selected, open, boss, sound: soundBase };
+    const view: SavedView = { subject, states, zoom, spin, fly, team, guides, effectBase, effectTier, selected, open, boss, sound: soundBase, fleetIdle };
     saveSetting(VIEW_SETTING, JSON.stringify(view));
-  }, [assets, subject, states, zoom, spin, fly, team, guides, effectBase, effectTier, selected, open, boss, soundBase]);
+  }, [assets, subject, states, zoom, spin, fly, team, guides, effectBase, effectTier, selected, open, boss, soundBase, fleetIdle]);
 
   // Mouse wheel over the preview: zoom in (up) or out (down), one step at a time.
   useEffect(() => {
@@ -396,7 +399,8 @@ export function ShipArt() {
     const layout = source && dataRef.current?.ships[source] ? clone(dataRef.current.ships[source]) : emptyLayout();
     return { entry, layout };
   };
-  const addRescueShip = (rescueId: string, source: string | null, tier?: number, offset?: { x: number; y: number }) => {
+  /** Add a ship to a rescue: a new design (copied from `source`, else the default freighter); `like` = a ship whose settings it copies (tier, place, hue...: Duplicate). */
+  const addRescueShip = (rescueId: string, source: string | null, like?: Omit<RescueShip, 'design'>) => {
     const r = rescuesRef.current;
     if (!r) return;
     const name = nextDesign(r, rescueId);
@@ -406,7 +410,7 @@ export function ShipArt() {
         const res = f.rescues.find((x) => x.id === rescueId);
         if (!res) return;
         const last = res.ships[res.ships.length - 1];
-        res.ships.push({ design: name, tier: tier ?? last?.tier ?? 3, x: offset?.x ?? (last ? last.x - 40 : 0), y: offset?.y ?? (last ? last.y + 30 : 0) });
+        res.ships.push(like ? { ...clone(like), design: name } : { design: name, tier: last?.tier ?? 3, x: last ? last.x - 40 : 0, y: last ? last.y + 30 : 0 });
       },
       { data: (d) => (d.ships[name] = l), patch: { [name]: entry } },
     );
@@ -671,6 +675,7 @@ export function ShipArt() {
       hue: rescues?.rescues.flatMap((r) => r.ships).find((sh) => sh.design === subject)?.hue ?? 0,
       // A rescue fleet picked in the list: all its ships, in formation.
       fleet: rescueView && !effect && !boss && !soundBase ? (rescues?.rescues.find((r) => r.id === rescueView)?.ships ?? null) : null,
+      fleetIdle,
     };
 
   /** Change one Leviathan fin without an undo step (preview drags save one when they start). */
@@ -803,7 +808,7 @@ export function ShipArt() {
     const settings = previewSettings();
     if (previewRef.current && settings) previewRef.current.settings = settings;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [data, subject, state, effect, zoom, detail, spin, fly, team, guides, stars, crt, rotation, selected, selectedPoint, selectedGun, selectedHit, boss, bossHead, bossPiece, bossIndex, bossFin, bossStraight, bossBeam, patch, bank, pitch, tiltLight, swing, soundBase, soundTier, soundPlay, lab, damageHp, damageHit, damageStrength, damageKind, rescues, rescueView]);
+  }, [data, subject, state, effect, zoom, detail, spin, fly, team, guides, stars, crt, rotation, selected, selectedPoint, selectedGun, selectedHit, boss, bossHead, bossPiece, bossIndex, bossFin, bossStraight, bossBeam, patch, bank, pitch, tiltLight, swing, soundBase, soundTier, soundPlay, lab, damageHp, damageHit, damageStrength, damageKind, rescues, rescueView, fleetIdle]);
 
   // Switching subjects, or turning spin/fly off, puts it back in the middle facing right.
   useEffect(() => previewRef.current?.resetPosition(), [subject, effect, spin, fly]);
@@ -1032,6 +1037,8 @@ export function ShipArt() {
   return (
     <div className="shipart">
       <header className="sa-top">
+        {/* The tools wrap as they need; Undo / Save keep their own corner on the right and never move. */}
+        <div className="sa-tools">
         <h1>ShipArt</h1>
         <div className="sa-group">
           {soundBase ? (
@@ -1212,20 +1219,26 @@ export function ShipArt() {
             Screen effect…
           </button>
         </div>
-        <div className="sa-spacer" />
-        {READ_ONLY ? (
-          <span className="sa-note">View only. Editing works in the local copy (npm run dev).</span>
-        ) : (
-          <>
-            <span className="sa-note">{dirty ? 'Unsaved changes' : status}</span>
-            <button onClick={undo} disabled={!history.length} title="Ctrl+Z">
-              Undo
-            </button>
-            <button className="sa-save" onClick={save} disabled={!dirty} title="Ctrl+S">
-              Save
-            </button>
-          </>
-        )}
+        </div>
+        <div className="sa-savezone">
+          {READ_ONLY ? (
+            <span className="sa-note">View only. Editing works in the local copy (npm run dev).</span>
+          ) : (
+            <>
+              <div className="sa-savebuttons">
+                <button onClick={undo} disabled={!history.length} title="Ctrl+Z">
+                  Undo
+                </button>
+                <button className="sa-save" onClick={save} disabled={!dirty} title="Ctrl+S">
+                  Save
+                </button>
+              </div>
+              <span className="sa-note" title={dirty ? 'Unsaved changes' : status}>
+                {dirty ? 'Unsaved changes' : status}
+              </span>
+            </>
+          )}
+        </div>
       </header>
 
       <aside className="sa-left">
@@ -1487,9 +1500,12 @@ export function ShipArt() {
           onChangeFile={(fn) => changeRescues(fn)}
           onEditShip={(design) => pickSubject(design)}
           onAddShip={(source) => addRescueShip(shownRescue.id, source)}
+          fleetIdle={fleetIdle}
+          onFleetIdle={setFleetIdle}
           onDuplicateShip={(i) => {
-            const sh = shownRescue.ships[i];
-            addRescueShip(shownRescue.id, sh.design, sh.tier, { x: sh.x, y: sh.y + 30 });
+            // Every setting copied (tier, hue...), placed a little to the side.
+            const { design, ...rest } = shownRescue.ships[i];
+            addRescueShip(shownRescue.id, design, { ...rest, y: rest.y + 30 });
           }}
           onRemoveShip={(i) => removeRescueShip(shownRescue.id, i)}
           onDuplicate={() => newRescue(shownRescue)}

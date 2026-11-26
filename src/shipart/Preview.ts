@@ -56,6 +56,8 @@ export interface PreviewSettings {
   hue?: number;
   /** A rescue fleet to show instead of the subject (ShipArt → Rescues, the fleet picked): every ship in its formation. */
   fleet?: RescueShip[] | null;
+  /** Its ships drift, sway and bank gently in their places, like ships holding a formation in the game. */
+  fleetIdle?: boolean;
   boss: 'leviathan' | null;
   bossHead: BossHead;
   bossPiece: BossPiece | null;
@@ -102,6 +104,17 @@ type Drag = {
   piece?: BossPiece;
   anchorX?: number;
   anchorY?: number;
+};
+
+/** The rescue fleet preview's idle motion (ShipArt only; an imitation of ships holding a formation). */
+const FLEET_IDLE = {
+  /** How far (game pixels) each ship drifts around its place. */
+  drift: 2.5,
+  /** How far (radians) it sways from its heading, and how fast (radians per second of its cycle). */
+  sway: 0.06,
+  swaySpeed: 0.45,
+  /** Bank × this (the sway alone is too slow a turn to show a bank). */
+  bankBoost: 4,
 };
 
 export interface PreviewEvents {
@@ -363,11 +376,28 @@ export class Preview {
     this.drawGuides();
   }
 
-  /** Where each ship of the shown rescue fleet is now (its formation turned with the preview's heading). */
+  /**
+   * Where each ship of the shown rescue fleet is now: as in the game, ship #1 is its flagship (in the
+   * middle of the view) and the others hold their places relative to it, turned with its heading.
+   * With idle motion on, each drifts a few pixels around its place and sways, banking as it turns.
+   */
   private fleetSpots(fleet: RescueShip[]) {
     const c = Math.cos(this.angle);
     const s = Math.sin(this.angle);
-    return fleet.map((sh) => ({ sh, x: this.x + sh.x * c - sh.y * s, y: this.y + sh.x * s + sh.y * c }));
+    const lead = fleet[0] ?? { x: 0, y: 0 };
+    const idle = this.settings.fleetIdle !== false;
+    const t = this.time;
+    const I = FLEET_IDLE;
+    return fleet.map((sh, i) => {
+      const ox = sh.x - lead.x + (idle ? I.drift * Math.sin(t * 0.7 + i * 1.9) : 0);
+      const oy = sh.y - lead.y + (idle ? I.drift * Math.sin(t * 0.53 + i * 2.7) : 0);
+      // Sway: a slow turn back and forth; banking with how fast it turns, as in the game.
+      const phase = t * I.swaySpeed + i * 1.3;
+      const sway = idle ? I.sway * Math.sin(phase) : 0;
+      const turnRate = idle ? I.sway * I.swaySpeed * Math.cos(phase) : 0;
+      const bank = Math.max(-CONFIG.volume.maxBank, Math.min(CONFIG.volume.maxBank, turnRate * CONFIG.volume.bankPerTurn * I.bankBoost)) * (Math.PI / 180);
+      return { sh, x: this.x + ox * c - oy * s, y: this.y + ox * s + oy * c, angle: this.angle + sway, bank };
+    });
   }
 
   /** A rescue fleet: every ship in its formation (x forward, y to the right), with its hue, thrusters and all. */
@@ -377,9 +407,12 @@ export class Preview {
     const state = this.mountState();
     const spots = this.fleetSpots(fleet).filter(({ sh }) => st.data.ships[sh.design] || this.assets.has(sh.design));
     this.particles.update(dt);
-    for (const { sh, x, y } of spots) this.particles.emitMounts(st.data, st.data.ships[sh.design], state, x, y, this.angle, dt, Math.cos(this.angle) * v, Math.sin(this.angle) * v);
+    for (const { sh, x, y, angle } of spots) this.particles.emitMounts(st.data, st.data.ships[sh.design], state, x, y, angle, dt, Math.cos(this.angle) * v, Math.sin(this.angle) * v);
     this.particles.draw(r, this.assets);
-    for (const { sh, x, y } of spots) drawLayoutArt(r, this.assets, st.data.ships[sh.design], sh.design, x, y, this.angle, state, null, this.time, 1, true, 1, undefined, undefined, 0, sh.hue ?? 0);
+    for (const { sh, x, y, angle, bank } of spots) {
+      const tilt = st.fleetIdle !== false ? { bank, pitch: 0, light: false, step: (CONFIG.volume.step * Math.PI) / 180 } : undefined;
+      drawLayoutArt(r, this.assets, st.data.ships[sh.design], sh.design, x, y, angle, state, null, this.time, 1, true, 1, tilt, undefined, 0, sh.hue ?? 0);
+    }
   }
 
   /** A boss swimming its figure eight (held still while a handle is dragged), centred in the view. */
@@ -628,7 +661,7 @@ export class Preview {
       ctx.fillStyle = '#ffd34a';
       this.fleetSpots(st.fleet).forEach(({ x, y }, i) => {
         const p = this.renderer.worldToScreen(x, y);
-        ctx.fillText(`#${i + 1}`, p.x, p.y + 4);
+        ctx.fillText(i === 0 ? '#1 Flagship' : `#${i + 1}`, p.x, p.y + 4);
       });
       return;
     }

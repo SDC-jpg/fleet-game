@@ -38,6 +38,8 @@ export function RescuePanel({
   onRemoveShip,
   onDuplicate,
   onDelete,
+  fleetIdle,
+  onFleetIdle,
 }: {
   file: RescuesFile;
   rescue: Rescue;
@@ -59,6 +61,9 @@ export function RescuePanel({
   onRemoveShip: (index: number) => void;
   onDuplicate: () => void;
   onDelete: () => void;
+  /** The fleet preview's idle motion (on/off). */
+  fleetIdle: boolean;
+  onFleetIdle: (on: boolean) => void;
 }) {
   const [source, setSource] = useState('');
   const [showDefaults, setShowDefaults] = useState(false);
@@ -131,10 +136,14 @@ export function RescuePanel({
         ))}
 
         <div className="sa-sub">Ships</div>
+        <div className="sa-note">#1 is the fleet's flagship: in the game the others hold their places relative to it.</div>
+        <label className="sa-row" title="In the fleet preview (pick the fleet in the list), its ships drift and sway gently in their places">
+          <input type="checkbox" checked={fleetIdle} onChange={(e) => onFleetIdle(e.target.checked)} /> Idle motion in the preview
+        </label>
         {rescue.ships.map((s, i) => (
           <div key={s.design} className={'sa-rescue-ship' + (s.design === subject ? ' on' : '')}>
             <div className="sa-row">
-              <b>#{i + 1}</b>
+              <b>#{i + 1}{i === 0 ? ' Flagship' : ''}</b>
               <span className="sa-note">{s.design.replace(/^ship\./, '')}</span>
             </div>
             <div className="sa-row">
@@ -196,7 +205,7 @@ export function RescuePanel({
           </select>
           <button onClick={() => onAddShip(source || null)}>+ Ship</button>
         </div>
-        <div className="sa-note">x is forward, y to the right, in game pixels from the fleet's middle. The tier sets its strength (health, guns).</div>
+        <div className="sa-note">x is forward, y to the right, in game pixels; the formation keeps its shape around the flagship (#1). The tier sets its strength (health, guns).</div>
 
         <div className="sa-sub">As an ally (once rescued)</div>
         <label className="sa-row sa-field">
