@@ -5,6 +5,7 @@ added here since the last version are posted to the Discord build-log channel.
 Keep each change on one line starting with `- `.
 
 ## 2026-11-25
+- Ion Cloud now always bursts on screen: it flies most of the way to the edge of the screen in the direction you aim, so it reaches further as your fleet grows and the camera zooms out.
 - Distress beacon cards: the commander's portrait sits in a plain grey frame that no longer changes colour with the ship's health, with the health bar beside it.
 - Your allies at the bottom of the screen are now a simple "Allies" box: just each commander's portrait with its key (hover for its name and what it does), a dark cover and the seconds left while it recharges.
 - The Leviathan casts shadows on itself: where its body crosses over itself, the part on top darkens the part underneath.

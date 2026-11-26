@@ -1586,8 +1586,10 @@ export const CONFIG = {
     cooldown: 3.5,
     /** Balls per cloud (ball cards add more). */
     balls: 8,
-    /** How far the cloud travels toward the cursor before it stops (tier 1). */
+    /** How far an elite's cloud travels toward its target before it stops (tier 1; × the ship's size). */
     distance: 300,
+    /** Your clouds travel this share of the way from the screen's middle to its edge (the way you aim), so they always burst on screen: the further out you're zoomed, the further they reach. */
+    screenShare: 0.8,
     /** Seconds the cloud takes to get there. */
     travelTime: 0.5,
     /** How far balls spread from the cloud's middle (tier 1; cloud size cards make it bigger). */

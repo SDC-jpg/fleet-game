@@ -218,6 +218,20 @@ export function fireArc(state: GameState, ship: Ship, c: Controls, sk: OwnedSkil
   return true;
 }
 
+/**
+ * How far an Ion Cloud travels toward angle `a`: for your ships, `screenShare` of the way from the
+ * middle of the screen to its edge that way (further sideways than up or down on a wide screen), so
+ * it always bursts on screen and reaches further the further out you're zoomed; for elites (and bots,
+ * which have no screen), `distance` × the ship's size.
+ */
+function ionDistance(state: GameState, ship: Ship, a: number) {
+  const I = CONFIG.ionCloud;
+  const v = state.view;
+  if (ship.team !== 'player' || v.w <= 0 || v.h <= 0) return I.distance * ship.stats.size;
+  const toEdge = Math.min(v.w / 2 / Math.max(1e-6, Math.abs(Math.cos(a))), v.h / 2 / Math.max(1e-6, Math.abs(Math.sin(a))));
+  return toEdge * I.screenShare;
+}
+
 /** Ion Cloud: balls spread around a point that travels toward the aim point; each blows up on its own fuse. */
 export function fireIonCloud(state: GameState, ship: Ship, c: Controls, sk: OwnedSkill) {
   const I = CONFIG.ionCloud;
@@ -226,12 +240,13 @@ export function fireIonCloud(state: GameState, ship: Ship, c: Controls, sk: Owne
   const a = Math.atan2(c.aimY - ship.y, c.aimX - ship.x);
   const count = Math.max(1, I.balls + Math.round(mods.count));
   const damage = I.damage * powerOf(state, ship) * mods.power;
+  const distance = ionDistance(state, ship, a);
   for (let i = 0; i < count; i++) {
     // Each ball heads for its own spot in the cloud, and slows to a stop there.
     const r = Math.sqrt(Math.random()) * I.spread * size;
     const t = Math.random() * Math.PI * 2;
-    const dx = Math.cos(a) * I.distance * ship.stats.size + Math.cos(t) * r;
-    const dy = Math.sin(a) * I.distance * ship.stats.size + Math.sin(t) * r;
+    const dx = Math.cos(a) * distance + Math.cos(t) * r;
+    const dy = Math.sin(a) * distance + Math.sin(t) * r;
     state.skillObjs.push({
       kind: 'ionBall',
       team: ship.team,
