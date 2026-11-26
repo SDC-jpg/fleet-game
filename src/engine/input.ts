@@ -141,6 +141,11 @@ export class Input {
     return false;
   }
 
+  /** Forget every press not handled yet (e.g. keys pressed while their shortcuts were off). */
+  clearPresses() {
+    this.presses.clear();
+  }
+
   destroy() {
     this.unlock();
     this.cleanup.forEach((fn) => fn());

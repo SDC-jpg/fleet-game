@@ -105,6 +105,10 @@ const GLOW_SETTING = 'fleet-game.glow';
 const RENDER_RES_SETTING = 'fleet-game.render-resolution';
 const CRT_RES_SETTING = 'fleet-game.crt-resolution';
 const FRAME_TIMES_SETTING = 'fleet-game.frame-times';
+/** Test builds: show the test keys line at the top (Settings → Debug, or the ` key). */
+const DEBUG_BAR_SETTING = 'fleet-game.debug-bar';
+/** Test builds: the test key shortcuts work (Settings → Debug). */
+const DEBUG_KEYS_SETTING = 'fleet-game.debug-keys';
 /** Ship rotation "Auto" on or off (on by default on phones until a mode is picked). */
 const ROTATION_AUTO_SETTING = 'fleet-game.rotation-auto';
 /** Render resolution levels: most canvas pixels per CSS pixel (Infinity = the screen's own). */
@@ -234,6 +238,9 @@ export interface HudInfo {
   /** Ship rotation on Auto (RotSprite, Grid while slow). */
   rotationAuto: boolean;
   frameTimes: { draw: number; rules: number } | null;
+  /** Test builds: the test keys line is shown, and the test key shortcuts work (Settings → Debug). */
+  debugBar: boolean;
+  debugKeys: boolean;
   commanderShots: boolean;
   /** Frames drawn per second (averaged over half a second). */
   fps: number;
@@ -895,6 +902,8 @@ export class Game {
     if (this.state.gameOver) i.unlock();
     if (this.endShown && i.isDown('KeyR')) this.restart();
     if (i.wasPressed('KeyM')) this.toggleSound();
+    // Test builds: ` shows or hides the test keys line (works even with the test shortcuts off).
+    if (TEST_KEYS_ENABLED && i.wasPressed('Backquote')) this.setDebugBar(!this.debugBarOn);
     if (i.wasPressed('KeyQ')) this.autoFire = !this.autoFire;
     // (Not the Esc that just ended a cursor lock: that one already paused.)
     if (i.wasPressed('Escape') && performance.now() - i.lockLostAt > 300) this.setPaused(!this.paused);
@@ -924,7 +933,7 @@ export class Game {
       this.touch.aimX = this.touch.aimY = 0;
       return;
     }
-    if (TEST_KEYS_ENABLED) this.handleTestKeys();
+    if (TEST_KEYS_ENABLED && this.debugKeysOn) this.handleTestKeys();
     this.rememberPositions();
     // Spawn enemies a bit outside the visible area.
     // The blow that destroys your last ship: time slows right down for a moment, then it explodes.
@@ -1231,6 +1240,22 @@ export class Game {
     saveSetting(FRAME_TIMES_SETTING, on ? 'on' : 'off');
     this.sendHud();
   }
+  /** Test builds: show or hide the test keys line at the top (Settings → Debug, or the ` key; remembered). */
+  debugBarOn = loadToggle(DEBUG_BAR_SETTING, true);
+  setDebugBar(on: boolean) {
+    this.debugBarOn = on;
+    saveSetting(DEBUG_BAR_SETTING, on ? 'on' : 'off');
+    this.sendHud();
+  }
+  /** Test builds: switch the test key shortcuts on or off (Settings → Debug; remembered). */
+  debugKeysOn = loadToggle(DEBUG_KEYS_SETTING, true);
+  setDebugKeys(on: boolean) {
+    this.debugKeysOn = on;
+    // Keys pressed while they were off mustn't all fire now.
+    if (on) this.input.clearPresses();
+    saveSetting(DEBUG_KEYS_SETTING, on ? 'on' : 'off');
+    this.sendHud();
+  }
   /** Ship rotation Auto: count seconds of play that were slow or fast, and switch when either lasts long enough. */
   private updateAutoRotation(seconds: number) {
     if (!this.rotationAuto) return;
@@ -1519,6 +1544,8 @@ export class Game {
       commanderShots: this.commanderShots,
       fps: this.fps,
       frameTimes: this.frameTimesOn ? this.frameTimes : null,
+      debugBar: this.debugBarOn,
+      debugKeys: this.debugKeysOn,
       glow: this.glowOn,
       renderResolution: this.renderResolution,
       crtResolution: this.crtResolution,

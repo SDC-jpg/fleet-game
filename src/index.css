@@ -1038,7 +1038,16 @@ body {
   display: flex;
   flex-direction: column;
   gap: 18px;
+  /* Longer than the panel: it scrolls (the tabs stay put). */
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding-right: 8px;
+  padding-bottom: 12px;
 }
+.settings-general > * { flex-shrink: 0; }
+.settings > .screen-effect { flex: 1; min-height: 0; overflow-y: auto; padding-right: 8px; }
+.test-keys-off { opacity: 0.5; }
 .settings-general .setting.danger {
   cursor: default;
   padding-top: 14px;

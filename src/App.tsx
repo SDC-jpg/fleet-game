@@ -73,9 +73,9 @@ export default function App() {
       {hud && !IS_TOUCH_DEVICE && (
         <div className="top-bar">
           <div>WASD move · Shift boost · Space dash · mouse aim · click fire · Q auto-fire · right-click defend · Esc pause & equipment · Tab run log · fly into wrecks to recruit</div>
-          {TEST_KEYS_ENABLED && (
-            <div>
-              Test keys: = / - add/remove ship · ] add 16 ships · [ hit ships on screen (damage marks) · T add a next-tier ship · G invincible {hud.invincible ? '(ON)' : '(off)'} · K destroy enemies on
+          {TEST_KEYS_ENABLED && hud.debugBar && (
+            <div className={hud.debugKeys ? '' : 'test-keys-off'}>
+              {hud.debugKeys ? '' : '(Off in Settings → Debug) '}` hide this line · Test keys: = / - add/remove ship · ] add 16 ships · [ hit ships on screen (damage marks) · T add a next-tier ship · G invincible {hud.invincible ? '(ON)' : '(off)'} · K destroy enemies on
               screen · X end run · L level up · J all skills · I drop 3 matching items · Y drop the next Merge Module · E spawn elite · H spawn swarm · V variants · 0 jump to wave 27 (Leviathan next) · B Leviathan (Shift+B: no intro) · N its beam now · C ram (Shift+C: rift jump) · P energy ball · Z wound it · R reinforcements (Shift+R: rescue beacon) · O elites {hud.elitesEnabled ? '(ON)' : '(off)'} · F formation ({hud.formationMode === 'fill' ? 'Fill' : 'Original'}) · U rotation ({ROTATION_LABELS[hud.rotation]}) · {hud.display}
             </div>
           )}

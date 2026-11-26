@@ -166,6 +166,25 @@ function General({ hud, game }: { hud: HudInfo; game: Game | null }) {
           </span>
         </label>
       )}
+      {TEST_KEYS_ENABLED && (
+        <>
+          <h3 className="settings-heading">Debug</h3>
+          <label className="setting">
+            <input type="checkbox" checked={hud.debugBar} onChange={(e) => game?.setDebugBar(e.target.checked)} />
+            <span>
+              <b>Show the debug line</b>
+              <span className="note">The line of test keys at the top of the screen. Shortcut: the ` key (left of 1).</span>
+            </span>
+          </label>
+          <label className="setting">
+            <input type="checkbox" checked={hud.debugKeys} onChange={(e) => game?.setDebugKeys(e.target.checked)} />
+            <span>
+              <b>Debug shortcuts</b>
+              <span className="note">The test keys (add ships, spawn enemies, invincible...). Off: those keys do nothing, so you can play normally. The ` key still works.</span>
+            </span>
+          </label>
+        </>
+      )}
       <div className="setting danger">
         <span>
           <b>Clear saved progress</b>
