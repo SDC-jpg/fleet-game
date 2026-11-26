@@ -2498,8 +2498,8 @@ body.crt-hud {
   opacity: 0.4;
 }
 .ally-portrait.big {
-  width: 51px;
-  height: 51px;
+  width: 64px;
+  height: 64px;
 }
 .ally-card-text {
   display: flex;

@@ -5,6 +5,7 @@ added here since the last version are posted to the Discord build-log channel.
 Keep each change on one line starting with `- `.
 
 ## 2026-11-25
+- Distress beacon cards: the commander's portrait is smaller (32×32) in a plain grey frame that no longer changes colour with the ship's health.
 - The Leviathan casts shadows on itself: where its body crosses over itself, the part on top darkens the part underneath.
 - The Leviathan's charge sparks now stay on the charge ball and gather into it while the beast moves, instead of being left behind.
 - Distress beacons stay under pressure: from the moment you find one until it warps out, more raiders keep arriving from its far side and go straight for it. Raiders give no XP, items or wrecks (only the first attackers do), and they warp away once the rescue is over.

@@ -72,7 +72,7 @@ export function RescuePanel({
           <input value={rescue.commander} onChange={(e) => onChange((r) => (r.commander = e.target.value))} onKeyDown={(e) => e.stopPropagation()} />
         </label>
         <div className="sa-row sa-portrait-row">
-          <img className="sa-portrait" src={ASSET_ROOT + rescue.portrait} alt="" width={51} height={51} />
+          <img className="sa-portrait" src={ASSET_ROOT + rescue.portrait} alt="" width={64} height={64} />
           <img className="sa-portrait big" src={ASSET_ROOT + rescue.portrait} alt="" width={102} height={102} />
         </div>
         <label className="sa-row sa-field">
@@ -85,7 +85,7 @@ export function RescuePanel({
             ))}
           </select>
         </label>
-        <div className="sa-note">51×51 PNG in public/assets/rescues/ (the card draws its 1 px frame around it).</div>
+        <div className="sa-note">32×32 PNG in public/assets/rescues/ (the card draws its 1 px frame around it).</div>
         <label className="sa-row sa-field">
           <span>Ship / fleet</span>
           <input value={rescue.name} onChange={(e) => onChange((r) => (r.name = e.target.value))} onKeyDown={(e) => e.stopPropagation()} />

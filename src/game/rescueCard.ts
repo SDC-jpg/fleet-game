@@ -1,5 +1,5 @@
 // The rescue card (docs/RESCUES.md, the user's mockup): drawn every frame into its own canvas,
-// beside the Long-Range Radar's place above the skill bar. The commander's portrait (51×51 in a
+// beside the Long-Range Radar's place above the skill bar. The commander's portrait (32×32 in a
 // 1 px frame), name, the ship or fleet's name and category, a blinking SOS, a big health % and bar,
 // the WARP bar while its warp drive charges; "RESCUE SUCCESSFUL" / "SIGNAL LOST" at the end; a
 // speech bubble above the portrait. Its colours go green → yellow → red as its health drops, and
@@ -26,6 +26,10 @@ const css = (c: number[], alpha = 1) => `rgba(${c[0]}, ${c[1]}, ${c[2]}, ${alpha
 const themeOf = (frac: number) => (frac >= 0.5 ? mix(YELLOW, GREEN, (frac - 0.5) * 2) : mix(RED, YELLOW, Math.max(0, frac) * 2));
 
 /** Portraits, loaded once. */
+/** Commander portraits are this many pixels square, drawn at true size. */
+export const PORTRAIT = 32;
+/** The portrait's frame: plain grey at 40% lightness. */
+const PORTRAIT_FRAME = 'hsl(0, 0%, 40%)';
 const portraits = new Map<string, HTMLImageElement>();
 function portrait(file: string) {
   let img = portraits.get(file);
@@ -119,16 +123,17 @@ export function drawRescueCard(canvas: HTMLCanvasElement, assets: Assets, r: Act
   ctx.lineWidth = 2;
   ctx.strokeRect(1, y0 + 1, W - 2, CARD_H - 2);
 
-  // Portrait: 51×51 in a 1 px frame.
+  // Portrait: 32×32 in a 1 px frame of plain grey (40% lightness; it doesn't follow the health colours).
   const px = 6;
   const py = y0 + 7;
   const img = portrait(r.def.portrait);
-  if (img.complete && img.naturalWidth) ctx.drawImage(img, px + 1, py + 1, 51, 51);
+  if (img.complete && img.naturalWidth) ctx.drawImage(img, px + 1, py + 1, PORTRAIT, PORTRAIT);
   ctx.lineWidth = 1;
-  ctx.strokeRect(px + 0.5, py + 0.5, 52, 52);
+  ctx.strokeStyle = PORTRAIT_FRAME;
+  ctx.strokeRect(px + 0.5, py + 0.5, PORTRAIT + 1, PORTRAIT + 1);
 
   // Names: commander (small), ship or fleet (bigger if it fits), category (small).
-  const tx = px + 58;
+  const tx = px + PORTRAIT + 8;
   // (The SOS box sits top right: names use the room left of it.)
   const sx = W - 52;
   const room = sx - tx - 6;

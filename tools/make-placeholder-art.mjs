@@ -792,16 +792,16 @@ function leviathanArrow() {
 }
 
 // ---------- Rescues (docs/RESCUES.md) ----------
-// A rescue commander's portrait placeholder: 51×51, a plain head and shoulders.
+// A rescue commander's portrait placeholder: 32×32, a plain head and shoulders.
 function rescuePortrait() {
-  const img = new Img(51, 51);
-  rect(img, 0, 0, 51, 51, hex('#0c1a14'));
-  fillPolygon(img, [[6, 51], [10, 40], [18, 35], [33, 35], [41, 40], [45, 51]], () => hex('#2f6a4e'));
-  disc(img, 25.5, 22, 10.5, hex('#c9b28f'));
-  fillPolygon(img, [[13, 18], [17, 9], [25.5, 6], [34, 9], [38, 18], [33, 14], [18, 14]], () => hex('#3d3a33'));
-  rect(img, 20, 22, 3, 2, hex('#1a1a1a'));
-  rect(img, 28, 22, 3, 2, hex('#1a1a1a'));
-  rect(img, 22, 28, 7, 1, hex('#6b4f3a'));
+  const img = new Img(32, 32);
+  rect(img, 0, 0, 32, 32, hex('#0c1a14'));
+  fillPolygon(img, [[4, 32], [6, 25], [11, 22], [21, 22], [26, 25], [28, 32]], () => hex('#2f6a4e'));
+  disc(img, 16, 14, 6.5, hex('#c9b28f'));
+  fillPolygon(img, [[8, 12], [11, 6], [16, 4], [21, 6], [24, 12], [21, 9], [11, 9]], () => hex('#3d3a33'));
+  rect(img, 13, 14, 2, 1, hex('#1a1a1a'));
+  rect(img, 18, 14, 2, 1, hex('#1a1a1a'));
+  rect(img, 14, 18, 5, 1, hex('#6b4f3a'));
   return img;
 }
 // A rescue ship placeholder: a boxy civilian freighter (tan hull, teal cabin), facing right.

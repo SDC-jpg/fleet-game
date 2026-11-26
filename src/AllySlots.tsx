@@ -24,7 +24,7 @@ export function AllySlots({ hud, game }: { hud: HudInfo; game: Game | null }) {
             onPointerDown={() => game?.callAlly(i)}
             title={`${s.name}: ${s.description}`}
           >
-            <img className="ally-portrait" src={ASSET_ROOT + s.portrait} alt="" width={40} height={40} />
+            <img className="ally-portrait" src={ASSET_ROOT + s.portrait} alt="" width={32} height={32} />
             <span className="ally-text">
               <b>{s.name}</b>
               <span>

@@ -8,7 +8,7 @@
 3. Warp: once the target is out of combat (a short calm with no damage), its warp drive charges
    (8 s); while charging, each hit **adds to the remaining charge time** (the bar shrinks).
 4. Beacons from wave 8, about 15% per wave, at most one at a time (tune with bots).
-5. Commander portraits are **51×51 px** images, shown at true size inside a 1 px frame drawn by the
+5. Commander portraits are **32×32 px** images, shown at true size inside a 1 px frame drawn by the
    card (52 px with the frame; the frame isn't part of the portrait).
 
 ## Beacons
@@ -33,7 +33,7 @@
 
 ## The card (bottom middle, just right of where the radar is or would be; the user's mockup)
 - ~386×110 CSS px (as tall as the radar box, 220×110), 50% dark background like the radar.
-- Portrait box top left (51×51 image, 1 px frame), commander name top, ship/fleet name and its
+- Portrait box top left (32×32 image, 1 px grey frame), commander name top, ship/fleet name and its
   category under it, a blinking "SOS" box top right, a big HP % and health bar, and under it
   "WARP" + progress bar while charging.
 - Pixel font: the game's bitmap font (`ui.font.pixel`, art-swappable), at whole-number sizes

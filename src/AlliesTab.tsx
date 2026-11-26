@@ -52,7 +52,7 @@ export function AlliesTab({ hud, game }: { hud: HudInfo; game: Game | null }) {
             <span className="ally-key">{s.key}</span>
             {s.id ? (
               <>
-                <img className="ally-portrait" src={ASSET_ROOT + s.portrait} alt="" width={51} height={51} />
+                <img className="ally-portrait" src={ASSET_ROOT + s.portrait} alt="" width={32} height={32} />
                 <span className="ally-text">
                   <b>{s.name}</b>
                   <span>
@@ -91,7 +91,7 @@ export function AlliesTab({ hud, game }: { hud: HudInfo; game: Game | null }) {
               toggle(a.id);
             }}
           >
-            <img className="ally-portrait big" src={ASSET_ROOT + a.portrait} alt="" width={51} height={51} />
+            <img className="ally-portrait big" src={ASSET_ROOT + a.portrait} alt="" width={32} height={32} />
             <div className="ally-card-text">
               <b>{a.name}</b>
               <span>
