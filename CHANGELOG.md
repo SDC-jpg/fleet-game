@@ -5,6 +5,7 @@ added here since the last version are posted to the Discord build-log channel.
 Keep each change on one line starting with `- `.
 
 ## 2026-11-27
+- The pause screen's Allies tab now lists each ally's skills, with their icons (hover one for what it does).
 - Hijack now spreads from your cursor, and its pulse is half as big. Elites and allies that use it cast it at their target, up to a medium distance away.
 - Distress beacons no longer lead to allies you've already recruited.
 - A called ally's seconds-left timer now shows above every ship and effect, so it's always readable.

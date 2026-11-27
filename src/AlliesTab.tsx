@@ -6,6 +6,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { ASSET_ROOT } from './engine/assets';
 import type { Game, HudInfo } from './game/Game';
+import { SpriteIcon } from './CardScreen';
 
 const DOUBLE_TAP_MS = 350;
 const DRAG_FROM = 6;
@@ -99,6 +100,18 @@ export function AlliesTab({ hud, game }: { hud: HudInfo; game: Game | null }) {
               </span>
               <span className="ally-role">{a.roleLabel}</span>
               <span className="ally-desc">{a.description}</span>
+              {a.skills.length > 0 && (
+                <span className="ally-skills">
+                  {a.skills.map((k) => (
+                    <span key={k.id} className="ally-skill" title={k.text + (k.shared ? ' It also covers your fleet.' : '')}>
+                      <SpriteIcon game={game} name={k.icon} size={20} />
+                      {k.name}
+                      {k.count > 1 ? ` ×${k.count}` : ''}
+                      {k.shared ? ' (covers you too)' : ''}
+                    </span>
+                  ))}
+                </span>
+              )}
               <span className="ally-meta">
                 {a.role === 'fight' ? `Fights ${a.duration} s · ` : ''}Recharge {a.cooldownSeconds} s · Rescued ×{a.rescued}
               </span>

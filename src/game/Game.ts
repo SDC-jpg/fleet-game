@@ -26,7 +26,7 @@ import { setGunLayouts, shipArtBase } from './guns';
 import { setHitLayouts } from './hitShape';
 import { beamOrigin, setLeviathanLayout } from './leviathan';
 import { startBossIntro, updateBossIntro } from './leviathanIntro';
-import { CONFIG, ITEM_STATS, RARITIES, SHIP_TYPES, SKILLS, type FormationMode, type ItemStat, type Rarity, type SkillId } from './config';
+import { CONFIG, ITEM_STATS, RARITIES, SHIP_TYPES, SKILLS, skillEnabled, type FormationMode, type ItemStat, type Rarity, type SkillId } from './config';
 import { xpToNextLevel } from './curves';
 import { applyCard, banishCard, canRestore, canTake, describeCard, describeHeld, gainXp, heldCapacity, isEnhancement, ownedCards, rerollCards, restoreDiscard, skipCards, stageDiscard, takeCard, testGiveAllSkills, type CardFamily, type CardInfo } from './progress';
 import { clearEquipment, loadEquipment, saveEquipment } from './save';
@@ -1629,6 +1629,8 @@ export interface AllyInfo {
   description: string;
   duration: number;
   cooldownSeconds: number;
+  /** Its ships' skills (each once, with how many ships have it; `shared` = it covers your fleet too). */
+  skills: { id: SkillId; name: string; icon: string; text: string; count: number; shared: boolean }[];
 }
 function allyInfo(def: NonNullable<ReturnType<typeof rescueDef>>): AllyInfo {
   return {
@@ -1642,5 +1644,22 @@ function allyInfo(def: NonNullable<ReturnType<typeof rescueDef>>): AllyInfo {
     description: allyDescription(def.ally),
     duration: def.ally.duration,
     cooldownSeconds: def.ally.cooldown,
+    skills: allySkillList(def),
   };
+}
+
+/** An ally's skills for the Allies tab: every enabled skill its ships have, once each, in the order first met. */
+function allySkillList(def: NonNullable<ReturnType<typeof rescueDef>>): AllyInfo['skills'] {
+  const list: AllyInfo['skills'] = [];
+  for (const ship of def.ships)
+    for (const k of ship.skills ?? []) {
+      const info = SKILLS[k.id];
+      if (!info || !skillEnabled(k.id)) continue;
+      const have = list.find((x) => x.id === k.id);
+      if (have) {
+        have.count++;
+        have.shared ||= !!k.player;
+      } else list.push({ id: k.id, name: info.name, icon: info.icon, text: info.text, count: 1, shared: !!k.player });
+    }
+  return list;
 }
