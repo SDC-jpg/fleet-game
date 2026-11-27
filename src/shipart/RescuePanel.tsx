@@ -6,7 +6,8 @@
 
 import { useState } from 'react';
 import { ASSET_ROOT } from '../engine/assets';
-import { ALLY_ROLES, ALLY_ROLE_LABELS, LINE_KINDS, LINE_KIND_LABELS, allyDescription, type AllyRole, type Rescue, type RescuesFile } from '../game/rescues';
+import { ALLY_ROLES, ALLY_ROLE_LABELS, LINE_KINDS, LINE_KIND_LABELS, allyDescription, allyPower, beaconWaves, type AllyRole, type Rescue, type RescuesFile } from '../game/rescues';
+import { CONFIG } from '../game/config';
 import { TypeBox } from './fields';
 
 /** Lines as one text box: one line per row. */
@@ -290,6 +291,24 @@ export function RescuePanel({
           <span>Cooldown (s)</span>
           <TypeBox min={10} value={rescue.ally.cooldown} onCommit={(v) => onChange((r) => (r.ally.cooldown = Math.round(v)))} />
         </label>
+        <div className="sa-sub">In distress beacons</div>
+        {rescue.ally.role === 'fight' ? (
+          <div className="sa-note" style={{ marginBottom: 8 }} title="Power = its ships' fleet value (T1 = 1, T2 = 12, T3 = 144…), Power × counted as ×^1.2, +15% per skill. A beacon can lead to it when its power is between half and twice the wave's enemy fleet value (CONFIG.rescue.power). If no ally fits a wave, the nearest one comes.">
+            <b>Power {Math.round(allyPower(rescue))}</b> · {waveRangeText(rescue)}
+          </div>
+        ) : (
+          <>
+            <div className="sa-row" title="The waves its beacons can come in (empty = no limit). If no ally fits a wave, the nearest one comes.">
+              <label>
+                From wave <WaveBox value={rescue.ally.fromWave} onCommit={(v) => onChange((r) => (v ? (r.ally.fromWave = v) : delete r.ally.fromWave))} />
+              </label>
+              <label>
+                to <WaveBox value={rescue.ally.toWave} onCommit={(v) => onChange((r) => (v ? (r.ally.toWave = v) : delete r.ally.toWave))} />
+              </label>
+            </div>
+            <div className="sa-note" style={{ marginBottom: 8 }}>{waveRangeText(rescue)}</div>
+          </>
+        )}
         <div className="sa-lines-label">Its words in the pause screen's Allies tab (empty = made from its role)</div>
         <textarea
           className="sa-lines"
@@ -336,5 +355,46 @@ export function RescuePanel({
         </div>
       </fieldset>
     </aside>
+  );
+}
+
+/** "Appears around waves 23–43" (from the beacon rules; beacons start at CONFIG.rescue.fromWave). */
+function waveRangeText(rescue: Rescue) {
+  const r = beaconWaves(rescue);
+  const first = CONFIG.rescue.fromWave;
+  if (!r || r.to < first) return `Fits no wave from ${first} on: comes only when no other ally fits.`;
+  const from = Math.max(first, r.from);
+  return r.to === Infinity ? `Appears from wave ${from} on` : `Appears around waves ${from}–${r.to}`;
+}
+
+/** A wave number box where empty means "no limit". */
+function WaveBox({ value, onCommit }: { value?: number; onCommit: (v: number | undefined) => void }) {
+  const [draft, setDraft] = useState<string | null>(null);
+  const commit = () => {
+    if (draft === null) return;
+    const v = Math.round(Number(draft.trim()));
+    setDraft(null);
+    onCommit(draft.trim() && Number.isFinite(v) && v >= 1 ? v : undefined);
+  };
+  return (
+    <input
+      type="text"
+      inputMode="numeric"
+      className="sa-typebox"
+      style={{ width: 48 }}
+      placeholder="any"
+      value={draft ?? (value ? String(value) : '')}
+      onFocus={(e) => e.target.select()}
+      onChange={(e) => setDraft(e.target.value)}
+      onBlur={commit}
+      onKeyDown={(e) => {
+        e.stopPropagation();
+        if (e.key === 'Enter') (e.target as HTMLInputElement).blur();
+        if (e.key === 'Escape') {
+          setDraft(null);
+          (e.target as HTMLInputElement).blur();
+        }
+      }}
+    />
   );
 }

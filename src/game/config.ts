@@ -1936,6 +1936,21 @@ export const CONFIG = {
     fromWave: 8,
     /** ...with this chance each wave (not on Leviathan waves; one at a time; never two waves in a row). */
     chance: 0.15,
+    /**
+     * Which allies a beacon can lead to: a fight ally's power (fleet value of its ships, Power × counted as
+     * Power×^powerExponent, + perSkill per skill) must be between minShare and maxShare × the wave's enemy
+     * fleet value; repair and supply allies use waves set in ShipArt. None fits = the nearest one.
+     */
+    power: {
+      /** Power × counts as Power×^this (1.2: ×2 counts as ×2.3, ×20 as ×36). */
+      powerExponent: 1.2,
+      /** Each skill on a ship adds this share of that ship's power. */
+      perSkill: 0.15,
+      /** Fits a wave from this share of its enemy fleet value... */
+      minShare: 0.5,
+      /** ...up to this share. */
+      maxShare: 2,
+    },
     /** Seconds after the wave starts that it arrives (at random between), once the fighting is on; it comes even if the wave is already cleared. */
     delay: [3, 6] as [number, number],
     /** How far away it appears, in any direction: this × the spawn distance (1 = just off-screen); you have to go there on purpose. */

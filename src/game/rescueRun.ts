@@ -18,7 +18,7 @@ import { randRange } from '../engine/math';
 import { addAlly, saveAllySlots } from './allies';
 import { rollItem } from './equipment';
 import { enemyHealthMultiplier, waveFleetValue } from './curves';
-import { linesOf, type LineKind, type Rescue, type RescuesFile } from './rescues';
+import { linesOf, wavesAway, type LineKind, type Rescue, type RescuesFile } from './rescues';
 import { addEffect, addSound, addShipFor, controlledShip, layoutDefaultFormation, newFleet, spawnEnemyFleetNear, tierValue, type GameState, type Ship } from './world';
 
 /** The rescues the game can pick from (Game.ts sets them from rescues.json). */
@@ -102,7 +102,11 @@ export function startRescue(state: GameState, spawnDistance: number) {
   const me = controlledShip(state);
   const list = playable();
   if (!me || !list.length || state.rescue) return;
-  const def = list[Math.floor(Math.random() * list.length)];
+  // One whose power suits this wave (CONFIG.rescue.power); none = the nearest.
+  const fits = list.filter((r) => wavesAway(r, state.wave) === 0);
+  const best = Math.min(...list.map((r) => wavesAway(r, state.wave)));
+  const pool = fits.length ? fits : list.filter((r) => wavesAway(r, state.wave) === best);
+  const def = pool[Math.floor(Math.random() * pool.length)];
   // Well off-screen in any direction: you have to go there on purpose (its edge arrow shows the way).
   const a = Math.random() * Math.PI * 2;
   const d = spawnDistance * R.distance;

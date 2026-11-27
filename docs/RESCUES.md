@@ -16,6 +16,12 @@
   swarm waves allowed since 2026-11-26), never while one is active or due, or right after one.
 - Arrives `delay` 3–6 s into the wave (`state.rescueIn`), once the fighting is on; it comes even if the
   wave is already cleared, but not while a Leviathan comes or fights (the user, 2026-11-26).
+- Which ally (2026-11-26, the user): one that suits the wave (`CONFIG.rescue.power`). A fight ally's
+  power = its ships' fleet value (T1 = 1, T2 = 12…), Power × counted as Power×^1.2, +15% per skill;
+  it fits waves whose enemy fleet value × 0.5…2 contains that power. Repair and supply allies have
+  wave limits set by hand in ShipArt (empty = no limit). If none fits, the nearest one comes.
+  ShipArt shows each ally's power and waves. Later: allies already rescued can still be called at
+  any wave (their health follows the wave, their damage doesn't).
 - Placed `distance` 2.5 × the spawn distance away in any direction, so you have to go there on purpose.
 - Ignorable: its first attackers (`Ship.rescueAttacker`) go only for it, like raiders, and warp away
   with the raiders when it ends; a beacon never seen fades quietly after `beaconTime` 90 s. Marker: the elite marker treatment, green and

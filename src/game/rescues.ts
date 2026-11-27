@@ -6,7 +6,8 @@
 // art.json, edited like any ship; and a tier (its strength) and a place in the formation.
 
 import { ASSET_ROOT } from '../engine/assets';
-import type { SkillId } from './config';
+import { CONFIG, type SkillId } from './config';
+import { waveFleetValue } from './curves';
 
 /** The four kinds of lines a commander says. */
 export type LineKind = 'intro' | 'help' | 'critical' | 'thanks';
@@ -33,6 +34,9 @@ export interface AllySettings {
   cooldown: number;
   /** Optional words for the Allies panel (what it does, in its own voice); empty = made from its role. */
   text: string;
+  /** Repair and supply allies: the waves its distress beacons come in, set by hand (missing = no limit). Fight allies: from their power. */
+  fromWave?: number;
+  toWave?: number;
 }
 export const defaultAlly = (): AllySettings => ({ role: 'fight', duration: 30, repair: 0.3, cooldown: 100, text: '' });
 
@@ -141,7 +145,7 @@ export function cleanRescues(json: Partial<RescuesFile> | null | undefined): Res
             ...(typeof s.power === 'number' && s.power > 0 && s.power !== 1 ? { power: s.power } : {}),
             ...(Array.isArray(s.skills) && s.skills.length ? { skills: s.skills.filter((k) => k && typeof k.id === 'string').map((k) => ({ id: k.id, ...(k.player ? { player: true } : {}) })) } : {}),
           })),
-        ally: { ...defaultAlly(), ...(r.ally ?? {}), role: ALLY_ROLES.includes(r.ally?.role as AllyRole) ? (r.ally!.role as AllyRole) : 'fight' },
+        ally: { ...defaultAlly(), ...(r.ally ?? {}), ...waveLimits(r.ally), role: ALLY_ROLES.includes(r.ally?.role as AllyRole) ? (r.ally!.role as AllyRole) : 'fight' },
       })),
   };
 }
@@ -169,4 +173,59 @@ export function allyDescription(a: AllySettings) {
 export function linesOf(file: RescuesFile, rescue: Rescue, kind: LineKind): string[] {
   const own = rescue.lines[kind] ?? [];
   return rescue.useDefaultLines ? [...own, ...(file.defaultLines[kind] ?? [])] : own;
+}
+
+/** Keep only sensible hand-set wave limits. */
+function waveLimits(a: Partial<AllySettings> | undefined) {
+  const ok = (w: unknown) => typeof w === 'number' && w >= 1;
+  return { fromWave: ok(a?.fromWave) ? Math.round(a!.fromWave!) : undefined, toWave: ok(a?.toWave) ? Math.round(a!.toWave!) : undefined };
+}
+
+/**
+ * A fight ally's power, in fleet value (a T1 ship = 1, like a wave's enemy fleet): each ship's tier
+ * value × its Power ×^`powerExponent`, + `perSkill` of that per skill (CONFIG.rescue.power).
+ */
+export function allyPower(rescue: Rescue) {
+  const P = CONFIG.rescue.power;
+  return rescue.ships.reduce((sum, s) => sum + CONFIG.tiers.shipsPerMerge ** (s.tier - 1) * (s.power ?? 1) ** P.powerExponent * (1 + P.perSkill * (s.skills?.length ?? 0)), 0);
+}
+
+/** The highest wave looked at when working out wave ranges. */
+const LAST_WAVE = 400;
+
+/**
+ * The waves a rescue's distress beacons fit: fight allies where their power is between `minShare`
+ * and `maxShare` of the wave's enemy fleet value; repair and supply allies their hand-set waves.
+ * `to` may be Infinity; null = no wave fits (it only comes as a fallback).
+ */
+export function beaconWaves(rescue: Rescue): { from: number; to: number } | null {
+  const a = rescue.ally;
+  if (a.role !== 'fight') {
+    const from = a.fromWave ?? 1;
+    const to = a.toWave ?? Infinity;
+    return to >= from ? { from, to } : null;
+  }
+  const P = CONFIG.rescue.power;
+  const power = allyPower(rescue);
+  let from = 0;
+  let to = 0;
+  for (let w = 1; w <= LAST_WAVE; w++) {
+    const v = waveFleetValue(w);
+    if (power >= P.minShare * v && power <= P.maxShare * v) {
+      if (!from) from = w;
+      to = w;
+    }
+  }
+  return from ? { from, to } : null;
+}
+
+/** How many waves `wave` is from a rescue's range (0 = fits); the fallback picks the nearest. */
+export function wavesAway(rescue: Rescue, wave: number) {
+  const r = beaconWaves(rescue);
+  if (r) return wave < r.from ? r.from - wave : wave > r.to ? wave - r.to : 0;
+  // Fits no wave: how far its power is from this wave's, in waves' worth (a rough measure).
+  const P = CONFIG.rescue.power;
+  const ratio = allyPower(rescue) / waveFleetValue(wave);
+  const share = ratio < P.minShare ? P.minShare / ratio : ratio / P.maxShare;
+  return 1000 + share;
 }
