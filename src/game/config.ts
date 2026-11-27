@@ -1776,8 +1776,10 @@ export const CONFIG = {
     cooldown: 8,
     /** Fleet value it can take over, as a share of your own fleet's value (1/12 = a twelfth; fleet value cards raise it). Always at least one tier-1 ship's worth. */
     fleetShare: 1 / 12,
-    /** How far the pulse reaches (tier 1; grows with ship size). Yours spreads from the cursor, an elite's or ally's from itself. Halved from 400 (2026-11-16), then from 200 (2026-11-27). */
+    /** How far the pulse reaches (tier 1; grows with ship size). Yours spreads from the cursor; elites and allies cast it at their target (castRange). Halved from 400 (2026-11-16), then from 200 (2026-11-27). */
     radius: 100,
+    /** Elites and allies (no cursor) cast it at their target, at most this far from themselves (tier 1; grows with ship size). */
+    castRange: 250,
     /** Seconds the pulse takes to reach its edge. */
     pulseTime: 0.4,
     /** Seconds hijacked ships fight on your side. */

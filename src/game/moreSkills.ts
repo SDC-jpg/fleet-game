@@ -602,20 +602,30 @@ function hideFleet(fleet: Fleet) {
 
 /**
  * Hijack: a pulse spreads out and takes over enemies it reaches, nearest first, up to a fleet value.
- * Yours spreads from the cursor (2026-11-27, the user); an elite's or ally's from itself (they have no
- * cursor), so they use it at close range.
+ * Yours spreads from the cursor (2026-11-27, the user); an elite or ally casts it at its target, up to
+ * `castRange` away (mid-range, like a cursor cast).
  */
 export function hijackPulse(state: GameState, ship: Ship, c: Controls, sk: OwnedSkill) {
   const H = CONFIG.hijack;
   const mods = modsOf(state, ship, sk);
   const elite = !!ship.elite;
-  const fromSelf = elite || isGuest(ship);
+  // Elites and allies have no cursor: they cast it at their target, at most castRange away (mid-range).
+  let x = c.aimX;
+  let y = c.aimY;
+  if (elite || isGuest(ship)) {
+    const most = H.castRange * ship.stats.size;
+    const d = Math.hypot(x - ship.x, y - ship.y);
+    if (d > most) {
+      x = ship.x + ((x - ship.x) * most) / d;
+      y = ship.y + ((y - ship.y) * most) / d;
+    }
+  }
   state.skillObjs.push({
     kind: 'hijackPulse',
     team: ship.team,
     tier: ship.tier,
-    x: fromSelf ? ship.x : c.aimX,
-    y: fromSelf ? ship.y : c.aimY,
+    x,
+    y,
     vx: 0,
     vy: 0,
     angle: 0,
@@ -626,15 +636,15 @@ export function hijackPulse(state: GameState, ship: Ship, c: Controls, sk: Owned
     radius: 0,
     length: H.radius * ship.stats.size,
     scale: ship.stats.size,
-    // Only a pulse spreading from its ship moves with it.
-    owner: fromSelf ? ship : undefined,
+    // It stays where it was cast.
+    owner: undefined,
     hit: new Set(),
     // A share of your fleet's value (at least one tier-1 ship's worth); an elite's takes much less.
     value: Math.max(1, H.fleetShare * fleetValue(state.playerFleet) * mods.power * (elite ? CONFIG.elite.hijackValue : 1)),
     duration: H.duration * (elite ? CONFIG.elite.hijackDuration : 1),
     left: elite ? CONFIG.elite.hijackMaxShips : Infinity,
   });
-  addSound(state, 'sfx.hijack', fromSelf ? ship : { x: c.aimX, y: c.aimY }, ship.tier);
+  addSound(state, 'sfx.hijack', { x, y }, ship.tier);
 }
 
 // ---------- Updating what they left in the world ----------
@@ -1173,7 +1183,7 @@ export function eliteWantsMore(ship: Ship, sk: OwnedSkill, d: number, off: numbe
     case 'cloak':
       return ship.hp < ship.stats.maxHp * 0.6;
     case 'hijack':
-      return d < CONFIG.hijack.radius * ship.stats.size * 0.7;
+      return d < (CONFIG.hijack.castRange + CONFIG.hijack.radius * 0.7) * ship.stats.size;
     default:
       return false;
   }
