@@ -1049,7 +1049,7 @@ export class Game {
     if (i.wasPressed('KeyR')) {
       const flagship = controlledShip(s);
       // Shift+R: a distress beacon's rescue now (rescueRun.ts); R: reinforcements.
-      if (i.isDown('ShiftLeft', 'ShiftRight')) startRescue(s, this.spawnDistance());
+      if (i.isDown('ShiftLeft', 'ShiftRight')) startRescue(s, this.spawnDistance(), true);
       else if (flagship) sendReinforcements(s, flagship, this.spawnDistance());
     }
     if (i.wasPressed('KeyO')) {

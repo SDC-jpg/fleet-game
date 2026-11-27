@@ -4,6 +4,11 @@ Player-facing changes, newest first. When a new version goes live, the lines
 added here since the last version are posted to the Discord build-log channel.
 Keep each change on one line starting with `- `.
 
+## 2026-11-27
+- Hijack now spreads from your cursor, and its pulse is half as big. Elites and allies that use it spread it around themselves, at close range.
+- Distress beacons no longer lead to allies you've already recruited.
+- A called ally's seconds-left timer now shows above every ship and effect, so it's always readable.
+
 ## 2026-11-26
 - New allies to rescue: Starhammer (Admiral Keel's missile fleet, with a new portrait), The Pearl (Prime Delegate Oda's ship with two energy bodyguards) and The Aces (Jack Maverick's squadron of fighters). The Leviathan's heads got small touch-ups.
 - Distress beacons now lead to allies that suit the wave: weaker ones early, stronger ones later.

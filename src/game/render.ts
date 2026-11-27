@@ -269,13 +269,6 @@ export function renderGame(state: GameState, r: PixelRenderer, assets: Assets, e
     }
   }
 
-  // An ally you called: the seconds it stays, above its flagship.
-  for (const ally of state.allies.active) {
-    const s = ally.ships[0]?.fleet.leader ?? ally.ships[0];
-    if (!s || s.dead) continue;
-    drawWorldText(r, assets, `${Math.ceil(Math.max(0, ally.left))}s`, s.x, s.y - s.stats.radius - 10, CONFIG.allies.timerColor);
-  }
-
   // Elites get a marker ring under them.
   for (const s of state.ships) {
     if (!s.elite) continue;
@@ -430,6 +423,13 @@ export function renderGame(state: GameState, r: PixelRenderer, assets: Assets, e
     const { x, y } = effectSpot(assets, extras.layouts, e);
     const fx = tierSpriteScaled(assets, e.sprite, e.tier);
     r.seeded(e).drawSprite(fx.sprite, x, y, e.angle, e.age, 1, false, e.scale * fx.scale);
+  }
+
+  // An ally you called: the seconds it stays, above its flagship, over every ship and effect.
+  for (const ally of state.allies.active) {
+    const s = ally.ships[0]?.fleet.leader ?? ally.ships[0];
+    if (!s || s.dead) continue;
+    drawWorldText(r, assets, `${Math.ceil(Math.max(0, ally.left))}s`, s.x, s.y - s.stats.radius - 10, CONFIG.allies.timerColor);
   }
 
   // The Leviathan's entrance: its words, typing across the top third (pixel font, inside the game picture).

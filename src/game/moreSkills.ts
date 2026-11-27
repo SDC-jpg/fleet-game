@@ -600,17 +600,22 @@ function hideFleet(fleet: Fleet) {
   for (const m of fleet.members) if (!m.ghost) m.ghost = { ...m, vx: 0, vy: 0, ghost: null };
 }
 
-/** Hijack: a pulse spreads out from the ship and takes over enemies it reaches, nearest first, up to a fleet value. */
-export function hijackPulse(state: GameState, ship: Ship, sk: OwnedSkill) {
+/**
+ * Hijack: a pulse spreads out and takes over enemies it reaches, nearest first, up to a fleet value.
+ * Yours spreads from the cursor (2026-11-27, the user); an elite's or ally's from itself (they have no
+ * cursor), so they use it at close range.
+ */
+export function hijackPulse(state: GameState, ship: Ship, c: Controls, sk: OwnedSkill) {
   const H = CONFIG.hijack;
   const mods = modsOf(state, ship, sk);
   const elite = !!ship.elite;
+  const fromSelf = elite || isGuest(ship);
   state.skillObjs.push({
     kind: 'hijackPulse',
     team: ship.team,
     tier: ship.tier,
-    x: ship.x,
-    y: ship.y,
+    x: fromSelf ? ship.x : c.aimX,
+    y: fromSelf ? ship.y : c.aimY,
     vx: 0,
     vy: 0,
     angle: 0,
@@ -621,14 +626,15 @@ export function hijackPulse(state: GameState, ship: Ship, sk: OwnedSkill) {
     radius: 0,
     length: H.radius * ship.stats.size,
     scale: ship.stats.size,
-    owner: ship,
+    // Only a pulse spreading from its ship moves with it.
+    owner: fromSelf ? ship : undefined,
     hit: new Set(),
     // A share of your fleet's value (at least one tier-1 ship's worth); an elite's takes much less.
     value: Math.max(1, H.fleetShare * fleetValue(state.playerFleet) * mods.power * (elite ? CONFIG.elite.hijackValue : 1)),
     duration: H.duration * (elite ? CONFIG.elite.hijackDuration : 1),
     left: elite ? CONFIG.elite.hijackMaxShips : Infinity,
   });
-  addSound(state, 'sfx.hijack', ship, ship.tier);
+  addSound(state, 'sfx.hijack', fromSelf ? ship : { x: c.aimX, y: c.aimY }, ship.tier);
 }
 
 // ---------- Updating what they left in the world ----------

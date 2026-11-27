@@ -202,7 +202,7 @@ const USE: Record<SkillId, Use> = {
   tractorBeam,
   forceWall,
   cloak: (state, ship, _c, sk) => cloak(state, ship, sk),
-  hijack: (state, ship, _c, sk) => hijackPulse(state, ship, sk),
+  hijack: (state, ship, c, sk) => hijackPulse(state, ship, c, sk),
   // These work by themselves (newSkills.ts), never from a click.
   pdc: () => false,
   cannibalize: (state, ship, _c, sk) => cannibalize(state, ship, sk),

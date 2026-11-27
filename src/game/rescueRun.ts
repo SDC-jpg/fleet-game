@@ -15,7 +15,7 @@
 import { CONFIG } from './config';
 import { makeAllyKit } from './skills';
 import { randRange } from '../engine/math';
-import { addAlly, saveAllySlots } from './allies';
+import { addAlly, loadAllyPool, saveAllySlots } from './allies';
 import { rollItem } from './equipment';
 import { enemyHealthMultiplier, waveFleetValue } from './curves';
 import { linesOf, wavesAway, type LineKind, type Rescue, type RescuesFile } from './rescues';
@@ -34,6 +34,11 @@ export const rescueDef = (id: string) => defs?.rescues.find((r) => r.id === id);
 export const rescueDefs = () => defs;
 /** The rescues a beacon can lead to: available in game (ShipArt's checkbox) and with ships. */
 const playable = () => defs?.rescues.filter((r) => r.available !== false && r.ships.length) ?? [];
+/** Rescues a beacon can lead to: not ones already in your ally pool (the user, 2026-11-27). */
+const beaconable = () => {
+  const pool = loadAllyPool();
+  return playable().filter((r) => !pool[r.id]);
+};
 
 export type RescuePhase = 'beacon' | 'fight' | 'warp' | 'success' | 'lost';
 
@@ -80,7 +85,7 @@ export const isRescueShip = (s: Ship) => !!s.rescueOf;
  */
 export function rollRescue(state: GameState) {
   const R = CONFIG.rescue;
-  if (!R.enabled || state.rescue || state.rescueIn > 0 || !playable().length || state.wave < R.fromWave) return;
+  if (!R.enabled || state.rescue || state.rescueIn > 0 || !beaconable().length || state.wave < R.fromWave) return;
   if (state.wave - state.lastRescueWave < 2 || Math.random() >= R.chance) return;
   state.rescueIn = randRange(...R.delay);
   state.lastRescueWave = state.wave;
@@ -97,10 +102,12 @@ function tickRescueDue(state: GameState, dt: number, spawnDistance: number) {
 }
 
 /** Bring a random rescue in, just off-screen ahead of your flagship, with its attackers. */
-export function startRescue(state: GameState, spawnDistance: number) {
+export function startRescue(state: GameState, spawnDistance: number, test = false) {
   const R = CONFIG.rescue;
   const me = controlledShip(state);
-  const list = playable();
+  // The test key (Shift+R) may bring back one you've recruited when none are left.
+  let list = beaconable();
+  if (!list.length && test) list = playable();
   if (!me || !list.length || state.rescue) return;
   // One whose power suits this wave (CONFIG.rescue.power); none = the nearest.
   const fits = list.filter((r) => wavesAway(r, state.wave) === 0);
