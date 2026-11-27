@@ -669,7 +669,7 @@ function drawShip(r: PixelRenderer, assets: Assets, layouts: ArtLayoutsFile, s: 
   // Gun images (turrets) on top, turned to where each gun points.
   gunsOf(s).forEach((g, i) => {
     const p = vol.spot(g.x, g.y);
-    if (g.image) r.seeded(seedOf(s) + 1000 + i).drawAttached(assets.get(fileSprite(g.image)), s.x, s.y, s.angle, p.x, p.y, s.gunAim[i] ?? g.angle, time, alpha);
+    if (g.image) r.seeded(seedOf(s) + 1000 + i).drawAttached(gunSprite(assets, g), s.x, s.y, s.angle, p.x, p.y, s.gunAim[i] ?? g.angle, time, alpha);
   });
   // A hijacked ship keeps its old side's art, so a heart above it shows who it fights for
   // (in that side's colour; kept the same size on screen at any zoom).
@@ -1082,7 +1082,8 @@ export function drawLayoutArt(
     mounts.forEach((m, i) => {
       const file = m.images[state];
       if (!file || m.behind !== behind) return;
-      const sprite = teamSprite(assets, fileSprite(file), team);
+      let sprite = teamSprite(assets, fileSprite(file), team);
+      if (m.hue) sprite = hueShifted(sprite, m.hue / 100);
       const p = spot(m.x, m.y);
       r.seeded(seed + 1 + i).drawAttached(sprite, x, y, angle, p.x * scale, p.y * scale, (m.angle * Math.PI) / 180, time, alpha, m.scale * scale, m.flipX, m.flipY);
     });
@@ -1185,6 +1186,12 @@ export function glitchedSprite(sprite: Sprite, seed: number): Sprite {
   if (glitchCache.size > 64) glitchCache.clear();
   glitchCache.set(key, glitched);
   return glitched;
+}
+
+/** A gun's image, hue-shifted if it has one (Gun.hue). */
+export function gunSprite(assets: Assets, g: { image?: string; hue?: number }): Sprite {
+  const sprite = assets.get(fileSprite(g.image!));
+  return g.hue ? hueShifted(sprite, g.hue / 100) : sprite;
 }
 
 /** How strong a ship's white hit flash is now (0–1, fading out; CONFIG.hitFlash). */

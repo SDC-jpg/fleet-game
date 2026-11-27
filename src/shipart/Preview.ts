@@ -11,7 +11,7 @@ import { PixelRenderer, type RotationMode } from '../engine/renderer';
 import { CONFIG, SHIP_TYPES } from '../game/config';
 import { Particles } from '../game/particles';
 import { parentOf } from '../game/effectParticles';
-import { drawBeam, drawLayoutArt, finGeometry, setDetailSteps, tierArt, tierSprite } from '../game/render';
+import { drawBeam, drawLayoutArt, finGeometry, gunSprite, setDetailSteps, tierArt, tierSprite } from '../game/render';
 import { fileSprite, shipPointToWorld, worldToShipPoint, type ArtLayout, type ArtLayoutsFile, type Mount } from '../game/artLayout';
 import { tierOf, type ArtKind } from '../game/artKinds';
 import { layoutGunsOrDefault } from '../game/guns';
@@ -371,7 +371,7 @@ export class Preview {
     // Gun images (turrets) on top, at rest.
     for (const g of this.guns())
       if (g.image && this.assets.has(fileSprite(g.image)))
-        r.drawAttached(this.assets.get(fileSprite(g.image)), this.x, this.y, this.angle, g.x, g.y, (g.angle * Math.PI) / 180, this.time);
+        r.drawAttached(gunSprite(this.assets, g), this.x, this.y, this.angle, g.x, g.y, (g.angle * Math.PI) / 180, this.time);
     r.end();
     this.drawGuides();
   }

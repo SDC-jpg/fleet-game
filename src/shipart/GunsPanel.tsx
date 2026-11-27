@@ -6,7 +6,7 @@
 import { CONFIG } from '../game/config';
 import { WEAPON_TYPES, type Gun } from '../game/artLayout';
 import { balanceGuns, tierDps } from '../game/guns';
-import { NumberField, TypeBox } from './fields';
+import { HueField, NumberField, TypeBox } from './fields';
 
 const label = (s: string) => s[0].toUpperCase() + s.slice(1);
 /** "parts/gun-turret-2.png" → "gun-turret-2". */
@@ -164,6 +164,7 @@ export function GunsPanel({
               ))}
             </select>
           </label>
+          {gun.image && <HueField value={gun.hue} onChange={(v) => edit((g) => (v ? (g.hue = v) : delete g.hue))} />}
           <div className="sa-note">
             {fmt(spec.damage)} damage per shot, every {spec.interval.toFixed(2)} s
             {spec.type === 'explosive' && spec.missiles > 1 && ` (${spec.missiles} missiles of ${fmt(spec.damage / spec.missiles)})`}

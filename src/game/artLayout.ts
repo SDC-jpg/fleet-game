@@ -58,6 +58,8 @@ export interface Mount {
    * folder of frame files ending in "/" ("parts/thruster-boost-3/"). Missing = hidden in that state.
    */
   images: Record<string, string>;
+  /** Hue shift of its images, 0–100 (share of the colour wheel, engine/hue.ts; missing = own colours). */
+  hue?: number;
   /**
    * Particles for each state it gives them off in (missing = none in that state).
    * Each holds only what differs from the defaults for its category (see particleSettings).
@@ -93,6 +95,8 @@ export interface Gun {
   turret: boolean;
   /** Optional image drawn at the gun, turned with it (parts/gun-….png). */
   image?: string;
+  /** Hue shift of its image, 0–100 (share of the colour wheel, engine/hue.ts; missing = own colours). */
+  hue?: number;
   /**
    * Explosive guns: missiles per shot (missing = CONFIG.guns.types.explosive.missiles). They share
    * the shot's damage, so the ship's damage budget stays the same.

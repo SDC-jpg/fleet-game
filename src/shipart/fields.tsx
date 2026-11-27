@@ -159,3 +159,19 @@ export function SliderField({
     </label>
   );
 }
+
+/** Hue shift 0–100 (engine/hue.ts): a number box and a slider; 0 = its own colours (the field is removed). */
+export function HueField({ value, onChange, title }: { value: number | undefined; onChange: (v: number | undefined) => void; title?: string }) {
+  const set = (n: number) => {
+    const v = Math.max(0, Math.min(100, Math.round(n || 0)));
+    onChange(v || undefined);
+  };
+  return (
+    <div className="sa-row" title={title ?? "Turns the image's colours around the colour wheel: 0 = its own colours, 50 = opposite colours, 100 = back to its own"}>
+      <label>
+        Hue shift <TypeBox min={0} max={100} value={value ?? 0} onCommit={set} width={44} />
+      </label>
+      <input type="range" min={0} max={100} value={value ?? 0} onChange={(e) => set(Number(e.target.value))} />
+    </div>
+  );
+}

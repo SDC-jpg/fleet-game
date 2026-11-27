@@ -33,7 +33,7 @@ import { AllySkillsPanel } from './AllySkillsPanel';
 import { tierSprite } from '../game/render';
 import { layoutDefaultFormation, type Team } from '../game/world';
 import { Preview } from './Preview';
-import { NumberField, type FlipbookPatch } from './fields';
+import { HueField, NumberField, type FlipbookPatch } from './fields';
 import { VfxPanel } from './VfxPanel';
 import { EffectPanel } from './EffectPanel';
 import { emittersOf, type EffectEmitter } from '../game/effectParticles';
@@ -1790,6 +1790,7 @@ export function ShipArt() {
                       </label>
                     );
                   })}
+                  <HueField value={mount.hue} onChange={(v) => changeMount((m) => (v ? (m.hue = v) : delete m.hue))} />
                 </>
               )}
 
