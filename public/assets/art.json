@@ -2024,6 +2024,758 @@
         }
       ],
       "hitShapeArt": "1094x1094:66974a85"
+    },
+    "ship.rescue-keel-2": {
+      "base": {},
+      "mounts": [
+        {
+          "category": "thruster",
+          "x": -28,
+          "y": -16,
+          "angle": 0,
+          "flipX": false,
+          "flipY": false,
+          "scale": 1,
+          "behind": false,
+          "vfxX": 6,
+          "vfxY": 0,
+          "images": {
+            "move": "parts/thruster-move-1.png",
+            "boost": "parts/thruster-boost-2.png"
+          },
+          "emit": {
+            "move": {},
+            "boost": {}
+          }
+        },
+        {
+          "category": "thruster",
+          "x": -28,
+          "y": 16,
+          "angle": 0,
+          "flipX": false,
+          "flipY": false,
+          "scale": 1,
+          "behind": false,
+          "vfxX": 6,
+          "vfxY": 0,
+          "images": {
+            "move": "parts/thruster-move-1.png",
+            "boost": "parts/thruster-boost-2.png"
+          },
+          "emit": {
+            "move": {},
+            "boost": {}
+          }
+        }
+      ],
+      "hitShape": [
+        {
+          "x": -4,
+          "y": 1,
+          "r": 20
+        },
+        {
+          "x": -6,
+          "y": -15,
+          "r": 13
+        },
+        {
+          "x": -5,
+          "y": 15,
+          "r": 12.5
+        }
+      ],
+      "hitShapeArt": "96x96:b48e39ad",
+      "guns": [
+        {
+          "x": -2,
+          "y": -21,
+          "angle": 0,
+          "size": 2,
+          "type": "explosive",
+          "turret": false,
+          "missiles": 1
+        },
+        {
+          "x": -2,
+          "y": 21,
+          "angle": 0,
+          "size": 2,
+          "type": "explosive",
+          "turret": false,
+          "missiles": 1
+        },
+        {
+          "x": -2,
+          "y": -17,
+          "angle": 0,
+          "size": 2,
+          "type": "explosive",
+          "turret": false,
+          "missiles": 1
+        },
+        {
+          "x": -2,
+          "y": 17,
+          "angle": 0,
+          "size": 2,
+          "type": "explosive",
+          "turret": false,
+          "missiles": 1
+        }
+      ]
+    },
+    "ship.rescue-keel-4": {
+      "base": {},
+      "mounts": [
+        {
+          "category": "thruster",
+          "x": -18,
+          "y": -8,
+          "angle": 0,
+          "flipX": false,
+          "flipY": false,
+          "scale": 1,
+          "behind": false,
+          "vfxX": 6,
+          "vfxY": 0,
+          "images": {
+            "move": "parts/thruster-move-1.png",
+            "boost": "parts/thruster-boost-1.png"
+          },
+          "emit": {
+            "move": {},
+            "boost": {
+              "perSecond": 10
+            }
+          }
+        },
+        {
+          "category": "thruster",
+          "x": -17,
+          "y": 8,
+          "angle": 0,
+          "flipX": false,
+          "flipY": false,
+          "scale": 1,
+          "behind": false,
+          "vfxX": 6,
+          "vfxY": 0,
+          "images": {
+            "move": "parts/thruster-move-1.png",
+            "boost": "parts/thruster-boost-1.png"
+          },
+          "emit": {
+            "move": {},
+            "boost": {
+              "perSecond": 10
+            }
+          }
+        }
+      ],
+      "guns": [
+        {
+          "x": 9,
+          "y": -10,
+          "angle": 0,
+          "size": 1,
+          "type": "explosive",
+          "turret": false,
+          "missiles": 1
+        },
+        {
+          "x": 9,
+          "y": 10,
+          "angle": 0,
+          "size": 1,
+          "type": "explosive",
+          "turret": false,
+          "missiles": 1
+        }
+      ],
+      "hitShape": [
+        {
+          "x": -1,
+          "y": 0,
+          "r": 13
+        },
+        {
+          "x": 0,
+          "y": 7,
+          "r": 9.5
+        },
+        {
+          "x": 0,
+          "y": -7,
+          "r": 9.5
+        }
+      ],
+      "hitShapeArt": "64x64:eb13a135"
+    },
+    "ship.rescue-keel-5": {
+      "base": {},
+      "mounts": [
+        {
+          "category": "thruster",
+          "x": -18,
+          "y": -8,
+          "angle": 0,
+          "flipX": false,
+          "flipY": false,
+          "scale": 1,
+          "behind": false,
+          "vfxX": 6,
+          "vfxY": 0,
+          "images": {
+            "move": "parts/thruster-move-1.png",
+            "boost": "parts/thruster-boost-1.png"
+          },
+          "emit": {
+            "move": {},
+            "boost": {
+              "perSecond": 10
+            }
+          }
+        },
+        {
+          "category": "thruster",
+          "x": -17,
+          "y": 8,
+          "angle": 0,
+          "flipX": false,
+          "flipY": false,
+          "scale": 1,
+          "behind": false,
+          "vfxX": 6,
+          "vfxY": 0,
+          "images": {
+            "move": "parts/thruster-move-1.png",
+            "boost": "parts/thruster-boost-1.png"
+          },
+          "emit": {
+            "move": {},
+            "boost": {
+              "perSecond": 10
+            }
+          }
+        }
+      ],
+      "guns": [
+        {
+          "x": 9,
+          "y": -10,
+          "angle": 0,
+          "size": 1,
+          "type": "explosive",
+          "turret": false,
+          "missiles": 1
+        },
+        {
+          "x": 9,
+          "y": 10,
+          "angle": 0,
+          "size": 1,
+          "type": "explosive",
+          "turret": false,
+          "missiles": 1
+        }
+      ],
+      "hitShape": [
+        {
+          "x": -1,
+          "y": 0,
+          "r": 13
+        },
+        {
+          "x": 0,
+          "y": 7,
+          "r": 9.5
+        },
+        {
+          "x": 0,
+          "y": -7,
+          "r": 9.5
+        }
+      ],
+      "hitShapeArt": "64x64:eb13a135"
+    },
+    "ship.rescue-keel-6": {
+      "base": {},
+      "mounts": [
+        {
+          "category": "thruster",
+          "x": -18,
+          "y": -8,
+          "angle": 0,
+          "flipX": false,
+          "flipY": false,
+          "scale": 1,
+          "behind": false,
+          "vfxX": 6,
+          "vfxY": 0,
+          "images": {
+            "move": "parts/thruster-move-1.png",
+            "boost": "parts/thruster-boost-1.png"
+          },
+          "emit": {
+            "move": {},
+            "boost": {
+              "perSecond": 10
+            }
+          }
+        },
+        {
+          "category": "thruster",
+          "x": -17,
+          "y": 8,
+          "angle": 0,
+          "flipX": false,
+          "flipY": false,
+          "scale": 1,
+          "behind": false,
+          "vfxX": 6,
+          "vfxY": 0,
+          "images": {
+            "move": "parts/thruster-move-1.png",
+            "boost": "parts/thruster-boost-1.png"
+          },
+          "emit": {
+            "move": {},
+            "boost": {
+              "perSecond": 10
+            }
+          }
+        }
+      ],
+      "guns": [
+        {
+          "x": 9,
+          "y": -10,
+          "angle": 0,
+          "size": 1,
+          "type": "explosive",
+          "turret": false,
+          "missiles": 1
+        },
+        {
+          "x": 9,
+          "y": 10,
+          "angle": 0,
+          "size": 1,
+          "type": "explosive",
+          "turret": false,
+          "missiles": 1
+        }
+      ],
+      "hitShape": [
+        {
+          "x": -1,
+          "y": 0,
+          "r": 13
+        },
+        {
+          "x": 0,
+          "y": 7,
+          "r": 9.5
+        },
+        {
+          "x": 0,
+          "y": -7,
+          "r": 9.5
+        }
+      ],
+      "hitShapeArt": "64x64:eb13a135"
+    },
+    "ship.rescue-keel-7": {
+      "base": {},
+      "mounts": [
+        {
+          "category": "thruster",
+          "x": -18,
+          "y": -8,
+          "angle": 0,
+          "flipX": false,
+          "flipY": false,
+          "scale": 1,
+          "behind": false,
+          "vfxX": 6,
+          "vfxY": 0,
+          "images": {
+            "move": "parts/thruster-move-1.png",
+            "boost": "parts/thruster-boost-1.png"
+          },
+          "emit": {
+            "move": {},
+            "boost": {
+              "perSecond": 10
+            }
+          }
+        },
+        {
+          "category": "thruster",
+          "x": -17,
+          "y": 8,
+          "angle": 0,
+          "flipX": false,
+          "flipY": false,
+          "scale": 1,
+          "behind": false,
+          "vfxX": 6,
+          "vfxY": 0,
+          "images": {
+            "move": "parts/thruster-move-1.png",
+            "boost": "parts/thruster-boost-1.png"
+          },
+          "emit": {
+            "move": {},
+            "boost": {
+              "perSecond": 10
+            }
+          }
+        }
+      ],
+      "guns": [
+        {
+          "x": 9,
+          "y": -10,
+          "angle": 0,
+          "size": 1,
+          "type": "explosive",
+          "turret": false,
+          "missiles": 1
+        },
+        {
+          "x": 9,
+          "y": 10,
+          "angle": 0,
+          "size": 1,
+          "type": "explosive",
+          "turret": false,
+          "missiles": 1
+        }
+      ],
+      "hitShape": [
+        {
+          "x": -1,
+          "y": 0,
+          "r": 13
+        },
+        {
+          "x": 0,
+          "y": 7,
+          "r": 9.5
+        },
+        {
+          "x": 0,
+          "y": -7,
+          "r": 9.5
+        }
+      ],
+      "hitShapeArt": "64x64:eb13a135"
+    },
+    "ship.rescue-the-pearl-1": {
+      "base": {},
+      "mounts": [],
+      "guns": []
+    },
+    "ship.rescue-the-pearl-2": {
+      "base": {},
+      "mounts": [
+        {
+          "category": "thruster",
+          "x": -25,
+          "y": -8,
+          "angle": 0,
+          "flipX": false,
+          "flipY": false,
+          "scale": 1,
+          "behind": false,
+          "vfxX": 6,
+          "vfxY": 0,
+          "images": {
+            "move": "parts/thruster-move-1.png",
+            "boost": "parts/thruster-boost-2.png"
+          },
+          "emit": {
+            "move": {},
+            "boost": {}
+          }
+        },
+        {
+          "category": "thruster",
+          "x": -25,
+          "y": 8,
+          "angle": 0,
+          "flipX": false,
+          "flipY": false,
+          "scale": 1,
+          "behind": false,
+          "vfxX": 6,
+          "vfxY": 0,
+          "images": {
+            "move": "parts/thruster-move-1.png",
+            "boost": "parts/thruster-boost-2.png"
+          },
+          "emit": {
+            "move": {},
+            "boost": {}
+          }
+        }
+      ],
+      "hitShape": [
+        {
+          "x": -6,
+          "y": 0,
+          "r": 24.5
+        },
+        {
+          "x": 13,
+          "y": -0.5,
+          "r": 10
+        }
+      ],
+      "hitShapeArt": "96x96:19371211",
+      "guns": [
+        {
+          "x": 2,
+          "y": 0,
+          "angle": 0,
+          "size": 2,
+          "type": "energy",
+          "turret": false,
+          "image": "parts/gun-energy-t2/"
+        }
+      ]
+    },
+    "ship.rescue-the-pearl-3": {
+      "base": {},
+      "mounts": [
+        {
+          "category": "thruster",
+          "x": -25,
+          "y": -8,
+          "angle": 0,
+          "flipX": false,
+          "flipY": false,
+          "scale": 1,
+          "behind": false,
+          "vfxX": 6,
+          "vfxY": 0,
+          "images": {
+            "move": "parts/thruster-move-1.png",
+            "boost": "parts/thruster-boost-2.png"
+          },
+          "emit": {
+            "move": {},
+            "boost": {}
+          }
+        },
+        {
+          "category": "thruster",
+          "x": -25,
+          "y": 8,
+          "angle": 0,
+          "flipX": false,
+          "flipY": false,
+          "scale": 1,
+          "behind": false,
+          "vfxX": 6,
+          "vfxY": 0,
+          "images": {
+            "move": "parts/thruster-move-1.png",
+            "boost": "parts/thruster-boost-2.png"
+          },
+          "emit": {
+            "move": {},
+            "boost": {}
+          }
+        }
+      ],
+      "hitShape": [
+        {
+          "x": -6,
+          "y": 0,
+          "r": 24.5
+        },
+        {
+          "x": 13,
+          "y": -0.5,
+          "r": 10
+        }
+      ],
+      "hitShapeArt": "96x96:19371211",
+      "guns": [
+        {
+          "x": 2,
+          "y": 0,
+          "angle": 0,
+          "size": 2,
+          "type": "energy",
+          "turret": false,
+          "image": "parts/gun-energy-t2/"
+        }
+      ]
+    },
+    "ship.rescue-the-aces-3": {
+      "base": {},
+      "mounts": [
+        {
+          "category": "thruster",
+          "x": -20,
+          "y": 0,
+          "angle": 0,
+          "flipX": false,
+          "flipY": false,
+          "scale": 1,
+          "behind": false,
+          "vfxX": 6,
+          "vfxY": 0,
+          "images": {
+            "move": "parts/thruster-move-1.png",
+            "boost": "parts/thruster-boost-1.png"
+          },
+          "emit": {
+            "move": {},
+            "boost": {
+              "perSecond": 10
+            }
+          }
+        }
+      ],
+      "hitShape": [
+        {
+          "x": -6,
+          "y": 0,
+          "r": 12
+        },
+        {
+          "x": 7,
+          "y": 0,
+          "r": 5.5
+        }
+      ],
+      "hitShapeArt": "64x64:5fb866d1"
+    },
+    "ship.rescue-the-aces-4": {
+      "base": {},
+      "mounts": [
+        {
+          "category": "thruster",
+          "x": -20,
+          "y": 0,
+          "angle": 0,
+          "flipX": false,
+          "flipY": false,
+          "scale": 1,
+          "behind": false,
+          "vfxX": 6,
+          "vfxY": 0,
+          "images": {
+            "move": "parts/thruster-move-1.png",
+            "boost": "parts/thruster-boost-1.png"
+          },
+          "emit": {
+            "move": {},
+            "boost": {
+              "perSecond": 10
+            }
+          }
+        }
+      ],
+      "hitShape": [
+        {
+          "x": -6,
+          "y": 0,
+          "r": 12
+        },
+        {
+          "x": 7,
+          "y": 0,
+          "r": 5.5
+        }
+      ],
+      "hitShapeArt": "64x64:5fb866d1"
+    },
+    "ship.rescue-the-aces-5": {
+      "base": {},
+      "mounts": [
+        {
+          "category": "thruster",
+          "x": -20,
+          "y": 0,
+          "angle": 0,
+          "flipX": false,
+          "flipY": false,
+          "scale": 1,
+          "behind": false,
+          "vfxX": 6,
+          "vfxY": 0,
+          "images": {
+            "move": "parts/thruster-move-1.png",
+            "boost": "parts/thruster-boost-1.png"
+          },
+          "emit": {
+            "move": {},
+            "boost": {
+              "perSecond": 10
+            }
+          }
+        }
+      ],
+      "hitShape": [
+        {
+          "x": -6,
+          "y": 0,
+          "r": 12
+        },
+        {
+          "x": 7,
+          "y": 0,
+          "r": 5.5
+        }
+      ],
+      "hitShapeArt": "64x64:5fb866d1"
+    },
+    "ship.rescue-the-aces-6": {
+      "base": {},
+      "mounts": [
+        {
+          "category": "thruster",
+          "x": -20,
+          "y": 0,
+          "angle": 0,
+          "flipX": false,
+          "flipY": false,
+          "scale": 1,
+          "behind": false,
+          "vfxX": 6,
+          "vfxY": 0,
+          "images": {
+            "move": "parts/thruster-move-1.png",
+            "boost": "parts/thruster-boost-1.png"
+          },
+          "emit": {
+            "move": {},
+            "boost": {
+              "perSecond": 10
+            }
+          }
+        }
+      ],
+      "hitShape": [
+        {
+          "x": -6,
+          "y": 0,
+          "r": 12
+        },
+        {
+          "x": 7,
+          "y": 0,
+          "r": 5.5
+        }
+      ],
+      "hitShapeArt": "64x64:5fb866d1"
     }
   },
   "objects": {
@@ -2445,6 +3197,14 @@
         "x": 84,
         "y": 29,
         "angle": 10
+      },
+      "shadow": {
+        "enabled": true,
+        "distance": 40,
+        "direction": 76,
+        "opacity": 0.85,
+        "color": "#0a0614",
+        "skip": 3
       }
     }
   }

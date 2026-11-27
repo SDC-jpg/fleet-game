@@ -28,9 +28,9 @@
     {
       "id": "keel",
       "commander": "Admiral Keel",
-      "portrait": "rescues/portrait-default.png",
-      "name": "The Lady of the Stars",
-      "category": "Merchant freighter",
+      "portrait": "rescues/portrait-AdmiralKeel.png",
+      "name": "Starhammer",
+      "category": "Veteran squadron",
       "lines": {
         "intro": [
           "This is Admiral Keel of the Lady of the Stars. Pirates on our tail!"
@@ -48,12 +48,154 @@
       "useDefaultLines": true,
       "ships": [
         {
-          "design": "ship.rescue-keel-1",
-          "tier": 3,
+          "design": "ship.rescue-keel-2",
+          "tier": 2,
           "x": 0,
-          "y": 0
+          "y": 0,
+          "hue": 36,
+          "power": 2
+        },
+        {
+          "design": "ship.rescue-keel-4",
+          "tier": 1,
+          "x": 35,
+          "y": -35,
+          "hue": 36,
+          "power": 2
+        },
+        {
+          "design": "ship.rescue-keel-5",
+          "tier": 1,
+          "x": 35,
+          "y": 35,
+          "hue": 36,
+          "power": 2
+        },
+        {
+          "design": "ship.rescue-keel-6",
+          "tier": 1,
+          "x": -35,
+          "y": 35,
+          "hue": 36,
+          "power": 2
+        },
+        {
+          "design": "ship.rescue-keel-7",
+          "tier": 1,
+          "x": -35,
+          "y": -35,
+          "hue": 36,
+          "power": 2
         }
-      ]
+      ],
+      "ally": {
+        "role": "fight",
+        "duration": 30,
+        "repair": 0.3,
+        "cooldown": 100,
+        "text": ""
+      }
+    },
+    {
+      "id": "the-pearl",
+      "commander": "Prime Delegate Oda",
+      "portrait": "rescues/portrait-default.png",
+      "name": "The Pearl",
+      "category": "Diplomatic ship",
+      "lines": {
+        "intro": [],
+        "help": [],
+        "critical": [],
+        "thanks": []
+      },
+      "useDefaultLines": true,
+      "ships": [
+        {
+          "design": "ship.rescue-the-pearl-1",
+          "tier": 1,
+          "x": 0,
+          "y": 0,
+          "power": 20
+        },
+        {
+          "design": "ship.rescue-the-pearl-2",
+          "tier": 2,
+          "x": 0,
+          "y": -55,
+          "power": 2,
+          "hue": 90
+        },
+        {
+          "design": "ship.rescue-the-pearl-3",
+          "tier": 2,
+          "x": 0,
+          "y": 55,
+          "hue": 90
+        }
+      ],
+      "ally": {
+        "role": "fight",
+        "duration": 30,
+        "repair": 0.3,
+        "cooldown": 100,
+        "text": ""
+      },
+      "manualFormation": true
+    },
+    {
+      "id": "the-aces",
+      "commander": "Jack Maverick",
+      "portrait": "rescues/portrait-default.png",
+      "name": "The Aces",
+      "category": "Daredevil Quartet",
+      "lines": {
+        "intro": [],
+        "help": [],
+        "critical": [],
+        "thanks": []
+      },
+      "useDefaultLines": true,
+      "ships": [
+        {
+          "design": "ship.rescue-the-aces-3",
+          "tier": 1,
+          "x": 0,
+          "y": 0,
+          "power": 4,
+          "hue": 56
+        },
+        {
+          "tier": 1,
+          "x": 35,
+          "y": -20,
+          "power": 4,
+          "hue": 56,
+          "design": "ship.rescue-the-aces-4"
+        },
+        {
+          "tier": 1,
+          "x": 0,
+          "y": 40,
+          "power": 4,
+          "hue": 56,
+          "design": "ship.rescue-the-aces-5"
+        },
+        {
+          "tier": 1,
+          "x": -35,
+          "y": -20,
+          "power": 4,
+          "hue": 56,
+          "design": "ship.rescue-the-aces-6"
+        }
+      ],
+      "ally": {
+        "role": "fight",
+        "duration": 30,
+        "repair": 0.3,
+        "cooldown": 100,
+        "text": ""
+      }
     }
   ]
 }

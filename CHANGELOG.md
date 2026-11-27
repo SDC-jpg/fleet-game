@@ -5,6 +5,7 @@ added here since the last version are posted to the Discord build-log channel.
 Keep each change on one line starting with `- `.
 
 ## 2026-11-26
+- New allies to rescue: Starhammer (Admiral Keel's missile fleet, with a new portrait), The Pearl (Prime Delegate Oda's ship with two energy bodyguards) and The Aces (Jack Maverick's squadron of fighters). The Leviathan's heads got small touch-ups.
 - Distress beacons now lead to allies that suit the wave: weaker ones early, stronger ones later.
 - A called ally's formation now turns on the spot to face where you aim, so its escorts stay at its flagship's sides.
 - Called allies now hold their formation tightly: bodyguards stay at their flagship's side instead of trailing behind when you turn or boost.
