@@ -6,7 +6,7 @@
 import { CONFIG } from '../game/config';
 import { WEAPON_TYPES, type Gun } from '../game/artLayout';
 import { balanceGuns, tierDps } from '../game/guns';
-import { NumberField } from './fields';
+import { NumberField, TypeBox } from './fields';
 
 const label = (s: string) => s[0].toUpperCase() + s.slice(1);
 /** "parts/gun-turret-2.png" → "gun-turret-2". */
@@ -17,6 +17,7 @@ export function GunsPanel({
   guns,
   placed,
   tier,
+  defaultRange,
   images,
   selected,
   onSelect,
@@ -28,6 +29,8 @@ export function GunsPanel({
   /** false = these are the standard guns (editing places a copy of them first). */
   placed: boolean;
   tier: number;
+  /** The range a gun has on this ship unless set by hand (game pixels; depends on its tier and side). */
+  defaultRange: number;
   /** Images a gun can show (parts/gun-….png). */
   images: string[];
   selected: number | null;
@@ -57,6 +60,7 @@ export function GunsPanel({
             <span className="sa-note">
               {' '}
               size {g.size} · {g.type} · {g.turret ? 'turret' : 'fixed'}
+              {g.range !== undefined && ` · ${g.range} px`}
             </span>
           </button>
         ))}
@@ -131,6 +135,16 @@ export function GunsPanel({
               />
             </div>
           )}
+          <div className="sa-row" title="How far away the ship opens fire with this gun (AI ships: your wingmen, allies, enemies); its shots fly at least this far. Default = what a gun has on this ship (its tier's range; enemy and ally ships with missile guns reach further).">
+            <label>
+              Range (px){' '}
+              <TypeBox min={20} max={5000} value={Math.round(gun.range ?? defaultRange)} onCommit={(v) => edit((g) => (g.range = Math.round(v)))} />
+            </label>
+            <button disabled={gun.range === undefined} onClick={() => edit((g) => delete g.range)} title={`Back to this ship's default: ${Math.round(defaultRange)} px`}>
+              Default
+            </button>
+            <span className="sa-note">{gun.range === undefined ? 'default' : `default ${Math.round(defaultRange)}`}</span>
+          </div>
           <label className="sa-row">
             <input type="checkbox" checked={gun.turret} onChange={(e) => edit((g) => (g.turret = e.target.checked))} /> Turret
             <span className="sa-note">

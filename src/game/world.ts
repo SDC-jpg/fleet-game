@@ -1385,6 +1385,19 @@ function updateFleet(state: GameState, fleet: Fleet, dt: number) {
   });
 }
 
+/** How far away a ship opens fire by default: its tier's range, longer for enemy and ally ships with missile guns (defaultGunReach). */
+function defaultReach(ship: Ship) {
+  const longMissiles = (ship.team === 'enemy' || !!ship.allyOf) && gunsOf(ship).some((g) => g.type === 'explosive');
+  return ship.stats.range * (longMissiles ? CONFIG.guns.types.explosive.enemyTargetRange : 1);
+}
+
+/** How far away a ship picks targets: its default reach, or its longest gun's own range (set in ShipArt) if longer. */
+function shipReach(ship: Ship) {
+  let reach = defaultReach(ship);
+  for (const g of gunsOf(ship)) if (g.range && g.range > reach) reach = g.range;
+  return reach;
+}
+
 /**
  * AI: turn toward the nearest enemy in range and shoot. Otherwise face `idleAngle`.
  * With an `arc`, only targets inside it count and the ship never turns outside it.
@@ -1398,8 +1411,7 @@ function aimAndShoot(state: GameState, ship: Ship, dt: number, idleAngle: number
   // Merging ships hold fire.
   // Enemy ships with missile (explosive) guns open fire from farther away.
   // (Called allies too: they fire missiles from beside you.)
-  const missileRange = (ship.team === 'enemy' || ship.allyOf) && gunsOf(ship).some((g) => g.type === 'explosive') ? CONFIG.guns.types.explosive.enemyTargetRange : 1;
-  const reach = ship.stats.range * missileRange;
+  const reach = shipReach(ship);
   // A preferred target (a called ally: what you're attacking) when it's in reach; otherwise the nearest.
   const preferred = prefer && !prefer.dead && distSq(prefer.x, prefer.y, ship.x, ship.y) <= reach * reach ? prefer : null;
   const target = ship.merge ? null : (preferred ?? findNearestEnemy(state, ship, reach, arc));
@@ -1596,7 +1608,7 @@ function tacticOf(ship: Ship): 'standoff' | 'skirmish' | 'flyby' {
 function flyTactics(state: GameState, ship: Ship, target: Ship, speed: number, accel: number, dt: number) {
   const A = CONFIG.enemyTactics;
   const tactic = tacticOf(ship);
-  const reach = ship.stats.range * (tactic === 'skirmish' ? CONFIG.guns.types.explosive.enemyTargetRange : 1);
+  const reach = shipReach(ship);
   // Your whole fleet, not just the ship it targets: its formation's edge.
   const them = target.fleet.leader ?? target;
   const clear = fleetRadius(target.fleet) + fleetRadius(ship.fleet) + A.margin;
@@ -1859,6 +1871,8 @@ function fireGuns(
       ship.gunAim[i] = turnToward(ship.gunAim[i], goal, g.turnRate * dt);
     }
     if (!trigger || ship.gunTimers[i] > 0) return;
+    // AI ships fire each gun only at what's within its range (its own, or the ship's default).
+    if (mode === 'ai' && Math.hypot(aimX - gx, aimY - gy) > (g.range ?? defaultReach(ship))) return;
     const dir = ship.angle + (g.turret ? ship.gunAim[i] : g.angle);
     const free = mode === 'forward' || (mode === 'player' && !g.turret);
     if (!free && Math.abs(wrapAngle(want - dir)) >= CONFIG.guns.aimTolerance) return;
@@ -2075,7 +2089,8 @@ function addBullet(state: GameState, ship: Ship, x: number, y: number, angle: nu
     y,
     vx: Math.cos(angle) * speed,
     vy: Math.sin(angle) * speed,
-    life: (st.bulletLife * st.bulletSpeed) / speed,
+    // A gun with a long range (ShipArt) sends its shots at least that far.
+    life: Math.max(st.bulletLife * st.bulletSpeed, (gun?.range ?? 0) * 1.05) / speed,
     damage: (ship.power ?? 1) * (gun ? gun.damage : st.bulletDamage) * (ship.rescueOf ? CONFIG.rescue.gunDamage : ship.allyOf ? CONFIG.allies.gunDamage : ship.team === 'player' ? state.bonus.damage : 1),
     radius: st.bulletRadius,
     homing: 0,

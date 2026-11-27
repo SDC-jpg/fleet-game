@@ -25,7 +25,7 @@ import {
   type Mount,
 } from '../game/artLayout';
 import { OBJECT_KINDS, SHIP_KIND, kindOf, tierOf, type ArtKind } from '../game/artKinds';
-import { layoutGunsOrDefault } from '../game/guns';
+import { defaultGunReach, layoutGunsOrDefault } from '../game/guns';
 import type { Gun, HitCircle, ImageSettings, LeviathanFin, LeviathanLayout } from '../game/artLayout';
 import { CONFIG, SHIP_TYPES } from '../game/config';
 import { GunsPanel } from './GunsPanel';
@@ -331,6 +331,9 @@ export function ShipArt() {
   const categories = useMemo(() => [...new Set(parts.map(categoryOf))].filter((c) => c !== 'gun'), [parts]);
   const gunImages = useMemo(() => parts.filter((f) => categoryOf(f) === 'gun'), [parts]);
   const baseFiles = files.filter((f) => f.startsWith(kind.baseFolder));
+  /** The ship's tier for its guns: a rescue ship's own (rescues.json), otherwise from its name. */
+  const rescueShip = rescues?.rescues.flatMap((r) => r.ships).find((sh) => sh.design === subject);
+  const gunTier = rescueShip?.tier ?? tierOf(subject);
   const mountState = kind.states.find((s) => s.id === state)?.uses ?? state;
 
   /**
@@ -1640,7 +1643,8 @@ export function ShipArt() {
             <GunsPanel
               guns={layoutGunsOrDefault(layout, subject)}
               placed={!!layout.guns?.length}
-              tier={tierOf(subject)}
+              tier={gunTier}
+              defaultRange={defaultGunReach('fighter', gunTier, (shipGroup(subject) !== 'Player' || !!rescueShip) && layoutGunsOrDefault(layout, subject).some((g) => g.type === 'explosive'))}
               images={gunImages}
               selected={selectedGun}
               onSelect={(i) => {

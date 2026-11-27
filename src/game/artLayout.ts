@@ -98,6 +98,11 @@ export interface Gun {
    * the shot's damage, so the ship's damage budget stays the same.
    */
   missiles?: number;
+  /**
+   * How far away (game pixels) the ship opens fire with this gun (AI ships: wingmen, allies, enemies);
+   * its shots fly at least this far. Missing = the default for the ship it's on (defaultGunReach in guns.ts).
+   */
+  range?: number;
 }
 
 export interface ArtLayout {

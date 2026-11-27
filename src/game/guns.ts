@@ -27,6 +27,17 @@ export interface GunSpec {
   interval: number;
   /** Damage per shot (before damage bonuses). */
   damage: number;
+  /** Its own range set in ShipArt (game pixels), or undefined = the ship's default (defaultGunReach). */
+  range?: number;
+}
+
+/**
+ * How far away a ship opens fire with its guns by default (game pixels): its tier's range
+ * (SHIP_TYPES range × rangePerTier per tier), × explosive enemyTargetRange for enemy and called
+ * ally ships with missile guns (they fire from further away). A gun's own `range` replaces it.
+ */
+export function defaultGunReach(type: ShipTypeId, tier: number, longMissiles: boolean) {
+  return SHIP_TYPES[type].range * CONFIG.tiers.rangePerTier ** (tier - 1) * (longMissiles ? CONFIG.guns.types.explosive.enemyTargetRange : 1);
 }
 
 /**
@@ -100,6 +111,7 @@ export function balanceGuns(type: ShipTypeId, tier: number, guns: Gun[]): GunSpe
       turnRate: G.turretTurnRate * G.turretTurnRatePerSize ** (size - 1),
       interval,
       damage: ((budget * weight(g)) / total) * interval * kind.efficiency,
+      range: g.range && g.range > 0 ? g.range : undefined,
     };
   });
 }
