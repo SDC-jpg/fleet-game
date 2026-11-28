@@ -1,10 +1,10 @@
 {
   "_readme": "Lists every piece of art the game uses. See README.md in this folder for how to swap in your own art.",
   "sprites": {
-    "ship.rescue-the-aces-6": { "file": "ships/enemy.png" },
-    "ship.rescue-the-aces-5": { "file": "ships/enemy.png" },
-    "ship.rescue-the-aces-4": { "file": "ships/enemy.png" },
-    "ship.rescue-the-aces-3": { "file": "ships/enemy.png" },
+    "ship.rescue-the-aces-6": { "file": "ships/rescue-ace-red.png" },
+    "ship.rescue-the-aces-5": { "file": "ships/rescue-ace-red.png" },
+    "ship.rescue-the-aces-4": { "file": "ships/rescue-ace-black.png" },
+    "ship.rescue-the-aces-3": { "file": "ships/rescue-ace-black.png" },
     "ship.rescue-the-pearl-3": { "file": "ships/enemy-energy-t2.png" },
     "ship.rescue-the-pearl-2": { "file": "ships/enemy-energy-t2.png" },
     "ship.rescue-the-pearl-1": { "file": "ships/rescue-pearl.png" },

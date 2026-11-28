@@ -5,6 +5,7 @@ added here since the last version are posted to the Discord build-log channel.
 Keep each change on one line starting with `- `.
 
 ## 2026-11-27
+- Allies: The Aces fly their own red and black fighters with longer-range guns, Prime Delegate Oda has a portrait, The Pearl's flagship can Hijack enemy ships, and its bodyguards' guns got a new colour.
 - Distress beacons: the rescue card now appears as soon as the beacon does, with an SOS call, five quick beeps and a faster-blinking green arrow (the card's SOS blinks with it).
 - Rescue speech bubbles are twice as big and easier to read.
 - The big arrows at the screen's edge (elites, the Leviathan, distress beacons) now sit further in, so they're easier to see.

@@ -2477,7 +2477,12 @@
     "ship.rescue-the-pearl-1": {
       "base": {},
       "mounts": [],
-      "guns": []
+      "guns": [],
+      "volume": {
+        "height": 1.15,
+        "round": 1,
+        "spine": 1.25
+      }
     },
     "ship.rescue-the-pearl-2": {
       "base": {},
@@ -2544,7 +2549,8 @@
           "size": 2,
           "type": "energy",
           "turret": false,
-          "image": "parts/gun-energy-t2/"
+          "image": "parts/gun-energy-t2/",
+          "hue": 57
         }
       ]
     },
@@ -2613,7 +2619,8 @@
           "size": 2,
           "type": "energy",
           "turret": false,
-          "image": "parts/gun-energy-t2/"
+          "image": "parts/gun-energy-t2/",
+          "hue": 57
         }
       ]
     },
@@ -2655,7 +2662,18 @@
           "r": 5.5
         }
       ],
-      "hitShapeArt": "64x64:5fb866d1"
+      "hitShapeArt": "64x64:5fb866d1",
+      "guns": [
+        {
+          "x": 14,
+          "y": 0,
+          "angle": 0,
+          "size": 1,
+          "type": "ballistic",
+          "turret": false,
+          "range": 500
+        }
+      ]
     },
     "ship.rescue-the-aces-4": {
       "base": {},
@@ -2695,7 +2713,18 @@
           "r": 5.5
         }
       ],
-      "hitShapeArt": "64x64:5fb866d1"
+      "hitShapeArt": "64x64:5fb866d1",
+      "guns": [
+        {
+          "x": 14,
+          "y": 0,
+          "angle": 0,
+          "size": 1,
+          "type": "ballistic",
+          "turret": false,
+          "range": 500
+        }
+      ]
     },
     "ship.rescue-the-aces-5": {
       "base": {},
@@ -2735,7 +2764,18 @@
           "r": 5.5
         }
       ],
-      "hitShapeArt": "64x64:5fb866d1"
+      "hitShapeArt": "64x64:5fb866d1",
+      "guns": [
+        {
+          "x": 14,
+          "y": 0,
+          "angle": 0,
+          "size": 1,
+          "type": "ballistic",
+          "turret": false,
+          "range": 500
+        }
+      ]
     },
     "ship.rescue-the-aces-6": {
       "base": {},
@@ -2775,7 +2815,18 @@
           "r": 5.5
         }
       ],
-      "hitShapeArt": "64x64:5fb866d1"
+      "hitShapeArt": "64x64:5fb866d1",
+      "guns": [
+        {
+          "x": 14,
+          "y": 0,
+          "angle": 0,
+          "size": 1,
+          "type": "ballistic",
+          "turret": false,
+          "range": 500
+        }
+      ]
     }
   },
   "objects": {

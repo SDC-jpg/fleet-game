@@ -6,6 +6,9 @@
     "Diplomatic ship"
   ],
   "defaultLines": {
+    "sos": [
+      "Mayday, mayday! We are under attack! Requesting assistance!"
+    ],
     "intro": [
       "This is a distress call! Anyone out there?",
       "Mayday, mayday! We're under attack!"
@@ -32,6 +35,7 @@
       "name": "Starhammer",
       "category": "Veteran squadron",
       "lines": {
+        "sos": [],
         "intro": [
           "This is Admiral Keel of the Lady of the Stars. Pirates on our tail!"
         ],
@@ -93,37 +97,44 @@
         "duration": 30,
         "repair": 0.3,
         "cooldown": 100,
-        "text": ""
+        "text": "Test words!"
       }
     },
     {
       "id": "the-pearl",
       "commander": "Prime Delegate Oda",
-      "portrait": "rescues/portrait-default.png",
+      "portrait": "rescues/portrait-Oda.png",
       "name": "The Pearl",
       "category": "Diplomatic ship",
       "lines": {
+        "sos": [],
         "intro": [],
         "help": [],
         "critical": [],
         "thanks": []
       },
       "useDefaultLines": true,
+      "manualFormation": true,
       "ships": [
         {
           "design": "ship.rescue-the-pearl-1",
           "tier": 1,
           "x": 0,
           "y": 0,
-          "power": 20
+          "power": 20,
+          "skills": [
+            {
+              "id": "hijack"
+            }
+          ]
         },
         {
           "design": "ship.rescue-the-pearl-2",
           "tier": 2,
           "x": 0,
           "y": -55,
-          "power": 2,
-          "hue": 90
+          "hue": 90,
+          "power": 2
         },
         {
           "design": "ship.rescue-the-pearl-3",
@@ -139,8 +150,7 @@
         "repair": 0.3,
         "cooldown": 100,
         "text": ""
-      },
-      "manualFormation": true
+      }
     },
     {
       "id": "the-aces",
@@ -149,44 +159,42 @@
       "name": "The Aces",
       "category": "Daredevil Quartet",
       "lines": {
+        "sos": [],
         "intro": [],
         "help": [],
         "critical": [],
         "thanks": []
       },
       "useDefaultLines": true,
+      "manualFormation": true,
       "ships": [
         {
           "design": "ship.rescue-the-aces-3",
           "tier": 1,
           "x": 0,
           "y": 0,
-          "power": 4,
-          "hue": 56
+          "power": 4
         },
         {
+          "design": "ship.rescue-the-aces-4",
           "tier": 1,
-          "x": 35,
-          "y": -20,
-          "power": 4,
-          "hue": 56,
-          "design": "ship.rescue-the-aces-4"
+          "x": -60,
+          "y": 0,
+          "power": 4
         },
         {
+          "design": "ship.rescue-the-aces-5",
           "tier": 1,
-          "x": 0,
-          "y": 40,
-          "power": 4,
-          "hue": 56,
-          "design": "ship.rescue-the-aces-5"
+          "x": -30,
+          "y": 30,
+          "power": 4
         },
         {
+          "design": "ship.rescue-the-aces-6",
           "tier": 1,
-          "x": -35,
-          "y": -20,
-          "power": 4,
-          "hue": 56,
-          "design": "ship.rescue-the-aces-6"
+          "x": -30,
+          "y": -30,
+          "power": 4
         }
       ],
       "ally": {
