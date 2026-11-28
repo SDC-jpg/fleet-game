@@ -4,6 +4,19 @@
 - New to coding and to AI-assisted development. This is a learning project to try making games with Claude.
 - Explain what you're doing in plain language. Keep changes small.
 
+## Working with Ian (the teammate, from 2026-11-27)
+- Ian is the user's teammate (called "the teammate" elsewhere in these notes). He works on the game from his home with his own Claude Code, on his own copy of this repo. In these notes "the user" always means the project's owner, not Ian.
+- **If you're working with Ian:**
+  - Never work on `main`. Start each task with `git checkout main && git pull`, then a branch `ian/<short-topic>`. Commit there (with his own git name and GitHub noreply email).
+  - Push the branch and open a pull request into `main` (`gh pr create`) only when Ian says. Pushing a branch publishes nothing; merging into `main` does, and only the user merges.
+  - Never push to `main`, merge pull requests, or change GitHub settings, secrets or `.github/` workflows.
+  - The pull request description says in plain language what changed and how to try it. CHANGELOG lines and push-note rules (new skills and upgrades named and described) apply as usual, written in the branch.
+  - Ian's ShipArt/art edits go in their own commit on his branch.
+  - Everything in Decisions applies to his changes too. If he asks for something that goes against a recorded decision, say so and suggest he checks with the user. "Remember this" from Ian: record it marked "(Ian, date)".
+  - Keep pull requests small and short-lived: `art.json`, `manifest.json` and `rescues.json` are edited by both through ShipArt, so long branches clash.
+  - He may use the dev container (same setup as here) or Claude Code on the web (no dev server he can open, no screenshots tool there; say so when a change needs play-testing).
+- **If you're working with the user:** when they ask about Ian's work: `gh pr list`, `gh pr view`/`gh pr diff`, try it locally with `gh pr checkout <n>` (then go back to `main`; mind their uncommitted art: stash or keep it out of the way and say so). Merge (`gh pr merge <n> --merge`) only when the user says: merging publishes like a push, with the same rules. Afterwards `git pull` on `main`. `main` is protected by a ruleset (pull request with 1 approval; repository admins may bypass, so direct pushes from the user's sessions still work).
+
 ## Goal and stack
 - A simple browser game the user can play and keep improving.
 - TypeScript + React, built with Vite.
