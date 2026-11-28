@@ -22,7 +22,7 @@ export const LINE_KIND_LABELS: Record<LineKind, string> = {
 /** What a rescued ship or fleet does as an ally, when you call it (docs/RESCUES.md, Allies). */
 export type AllyRole = 'fight' | 'repair' | 'supply';
 export const ALLY_ROLES: AllyRole[] = ['fight', 'repair', 'supply'];
-export const ALLY_ROLE_LABELS: Record<AllyRole, string> = { fight: 'Fight', repair: 'Repair', supply: 'Supply' };
+export const ALLY_ROLE_LABELS: Record<AllyRole, string> = { fight: 'Combat Assist', repair: 'Repair', supply: 'Supply' };
 
 export interface AllySettings {
   role: AllyRole;

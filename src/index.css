@@ -2526,7 +2526,7 @@ body.crt-hud {
 .ally-text .ally-state {
   color: #ffd34a;
 }
-/* Subtitle (commander · category) on the same line, left of the ally's name. */
+/* "Starhammer – Veteran squadron" (category gray and small after the name), commander below. */
 .ally-text .ally-title,
 .ally-card-text .ally-title {
   display: flex;
@@ -2536,30 +2536,39 @@ body.crt-hud {
   color: inherit;
   font-size: inherit;
 }
-.ally-title .ally-sub {
-  flex: 0 1 auto;
-  min-width: 0;
-  white-space: normal;
-}
 .ally-title b {
   flex: 0 0 auto;
 }
+.ally-title .ally-sub {
+  flex: 0 1 auto;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 .ally-tab-slot.droppable {
   border-color: #ffd34a;
+  box-shadow: 0 0 8px rgba(255, 211, 74, 0.45);
+  background: rgba(60, 52, 20, 0.6);
+}
+.ally-tab-slot.drop-over {
+  box-shadow: 0 0 14px rgba(255, 211, 74, 0.9);
+  background: rgba(100, 84, 24, 0.7);
 }
 .ally-tab-slot button {
   margin: 0 0 0 auto;
+  white-space: nowrap;
   padding: 3px 8px;
   font-size: 11px;
 }
 .ally-pool {
-  display: flex;
-  flex-wrap: wrap;
+  /* Every card the same size: fixed width, and every row as tall as the tallest card. */
+  display: grid;
+  grid-template-columns: repeat(auto-fill, 320px);
+  grid-auto-rows: 1fr;
   gap: 10px;
 }
 .ally-card {
-  flex: 1 1 300px;
-  max-width: 420px;
   min-width: 0;
   display: flex;
   gap: 10px;
@@ -2612,23 +2621,12 @@ body.crt-hud {
   gap: 4px;
   color: #b8e0ff;
 }
-.ally-buttons {
-  display: flex;
-  gap: 6px;
-  margin-top: 4px;
-}
-.ally-buttons button {
-  margin: 0;
-  padding: 3px 8px;
-  font-size: 11px;
-}
 .ally-drag-ghost {
   position: fixed;
   z-index: 30;
   transform: translate(-50%, -50%);
-  padding: 4px 8px;
-  font-size: 12px;
-  background: rgba(8, 10, 22, 0.95);
   border: 1px solid #ffd34a;
+  box-shadow: 0 0 10px rgba(0, 0, 0, 0.7);
+  opacity: 0.9;
   pointer-events: none;
 }
