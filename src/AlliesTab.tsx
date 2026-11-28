@@ -139,7 +139,7 @@ export function AlliesTab({ hud, game }: { hud: HudInfo; game: Game | null }) {
                 </span>
               )}
               <span className="ally-meta">
-                {a.role === 'fight' ? `Fights ${a.duration} s · ` : ''}Recharge {a.cooldownSeconds} s · Rescued ×{a.rescued}
+                {a.role === 'fight' ? `Fights ${a.duration} s · ` : ''}Recharge {a.cooldownSeconds} s
               </span>
             </div>
           </div>
