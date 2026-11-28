@@ -539,6 +539,12 @@ function rescueSuccess() {
   });
 }
 
+/** Distress beacon beep: one short, bright electronic blip (five play in a row, in step with the green arrow's blinking). */
+function rescueBeep() {
+  const a = oscillator('square'), b = oscillator('sine');
+  return render(0.09, (t) => (a(1568) * 0.25 + b(3136) * 0.2) * Math.min(1, t / 0.003) * (t < 0.07 ? 1 : Math.max(0, 1 - (t - 0.07) / 0.02)));
+}
+
 /** Gatling bolt: a tiny, quick zap (plays for every bolt, so it's short and quiet). */
 function gatling() {
   const a = oscillator('square');
@@ -715,6 +721,7 @@ const FILES = {
   'swarm.wav': swarm,
   'reinforcements.wav': reinforcements,
   'rescue-success.wav': rescueSuccess,
+  'rescue-beep.wav': rescueBeep,
   'gatling.wav': gatling,
   'crescent.wav': crescent,
   'arc.wav': arc,

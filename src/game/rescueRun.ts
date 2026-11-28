@@ -57,7 +57,9 @@ export interface ActiveRescue {
   calm: number;
   warp: number;
   t: number;
-  /** Seconds since the card appeared, and until the next help line. */
+  /** Seconds since the beacon appeared (its blinking and beeps count from it). */
+  age: number;
+  /** Seconds since it was first seen (the intro line waits for it), and until the next help line. */
   cardTime: number;
   helpIn: number;
   saidIntro: boolean;
@@ -90,6 +92,9 @@ export function rollRescue(state: GameState) {
   state.rescueIn = randRange(...R.delay);
   state.lastRescueWave = state.wave;
 }
+
+/** Is a beacon's blink on now? Its edge arrow, ring and the card's SOS blink together (CONFIG.rescue.blinkRate). */
+export const rescueBlinkOn = (r: ActiveRescue) => (r.age * CONFIG.rescue.blinkRate) % 1 < 0.5;
 
 /** A beacon decided at a wave's start arrives when its delay runs out (not while a Leviathan comes or fights). */
 function tickRescueDue(state: GameState, dt: number, spawnDistance: number) {
@@ -159,6 +164,7 @@ export function startRescue(state: GameState, spawnDistance: number, test = fals
     calm: 0,
     warp: 0,
     t: 0,
+    age: 0,
     cardTime: 0,
     helpIn: randRange(...R.helpEvery),
     saidIntro: false,
@@ -170,6 +176,9 @@ export function startRescue(state: GameState, spawnDistance: number, test = fals
     raidIn: randRange(...R.raids.every),
   };
   state.lastRescueWave = state.wave;
+  // Its card shows at once with the SOS line (said only now), and the first of its beeps.
+  say(state.rescue, 'sos');
+  addSound(state, 'sfx.rescue-beep', { x, y }, 1, 1, true);
 }
 
 /** The wave's enemy health growth (rescue ships keep up with their attackers). */
@@ -210,6 +219,11 @@ export function updateRescue(state: GameState, dt: number, spawnDistance: number
   if (!r) return;
   const R = CONFIG.rescue;
   r.t += dt;
+  // A beep as each of its first blinks comes on (the first one when it appeared).
+  const blinks = Math.floor(r.age * R.blinkRate);
+  r.age += dt;
+  const now = Math.floor(r.age * R.blinkRate);
+  if (now > blinks && now < R.beeps) addSound(state, 'sfx.rescue-beep', { x: r.x, y: r.y }, 1, 1, true);
   r.ships = r.ships.filter((s) => !s.dead && state.ships.includes(s));
   r.hp = r.ships.reduce((sum, s) => sum + Math.max(0, s.hp), 0);
   r.glitch = Math.max(0, r.glitch - dt);

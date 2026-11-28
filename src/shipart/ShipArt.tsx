@@ -44,7 +44,7 @@ import { screenEffect } from '../game/screenEffect';
 import { leviathanLayout } from '../game/leviathan';
 import { LeviathanPanel, bossPieceKind, bossPieceSprite, type BossPiece } from './LeviathanPanel';
 import { RescuePanel } from './RescuePanel';
-import { DEFAULT_RESCUE_SHIP_IMAGE, defaultAlly, isRescueDesign, loadRescues, rescueDesign, type Rescue, type RescueShip, type RescuesFile } from '../game/rescues';
+import { DEFAULT_RESCUE_SHIP_IMAGE, defaultAlly, emptyLines, isRescueDesign, loadRescues, rescueDesign, type Rescue, type RescueShip, type RescuesFile } from '../game/rescues';
 import type { BossHead } from './bossPreview';
 import type { Glow } from '../engine/glow';
 import { VolumePanel } from './VolumePanel';
@@ -465,7 +465,7 @@ export function ShipArt() {
                 portrait: 'rescues/portrait-default.png',
                 name,
                 category: f.categories[0] ?? 'Merchant freighter',
-                lines: { intro: [], help: [], critical: [], thanks: [] },
+                lines: emptyLines(),
                 useDefaultLines: true,
                 ships: ships.map(({ design, tier, x, y }) => ({ design, tier, x, y })),
                 ally: defaultAlly(),

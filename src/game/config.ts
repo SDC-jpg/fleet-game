@@ -2004,6 +2004,10 @@ export const CONFIG = {
     criticalBelow: 0.25,
     /** Seconds a speech bubble stays. */
     speechTime: 3.2,
+    /** Blinks per second of a beacon's edge arrow, its ring and the card's SOS label (all in step, counted from when the beacon appears). */
+    blinkRate: 3,
+    /** Quick beeps (sfx.rescue-beep) when a beacon appears, one at the start of each of its first blinks. */
+    beeps: 5,
     /** Seconds after the card appears before the intro line. */
     introDelay: 0.8,
     /** The card glitches when the rescue is hit, at most once per this many seconds. */
@@ -2082,7 +2086,7 @@ export const CONFIG = {
     /** Elite and Leviathan arrows are drawn this much bigger (the user, 2026-11-22: +50%). */
     bigArrowScale: 1.5,
     /** ...and this many screen pixels further in from the edge than the others. */
-    bigArrowExtraInset: 8,
+    bigArrowExtraInset: 40,
     /** Screen pixels of empty margin between the arrows' inner edge and the loot dots, so they never overlap. */
     lootDotGap: 10,
   },

@@ -18,6 +18,7 @@ import { pieceGone } from './leviathanDeath';
 import { introText, riftOpening, type BossIntro } from './leviathanIntro';
 import { drawDamage, drawDebrisChips, drawPieceDamage, hullDepth, type DecorTilt } from './shipDamage';
 import { shownGradients, tintedSprite, type RowT } from './gradientTint';
+import { rescueBlinkOn } from './rescueRun';
 
 /**
  * The art name for a tier: "<base>.t3<suffix>" for tier 3, falling back to
@@ -260,7 +261,7 @@ export function renderGame(state: GameState, r: PixelRenderer, assets: Assets, e
   const rescue = state.rescue;
   if (rescue && rescue.phase !== 'success' && rescue.phase !== 'lost') {
     const ring = assets.get('ui.rescue-marker');
-    const blink = Math.floor(state.time * 3) % 2 === 0 ? 1 : 0.35;
+    const blink = rescueBlinkOn(rescue) ? 1 : 0.35;
     // Only under its flagship (the user, 2026-11-26): one clear target, not a ring per ship.
     const s = rescue.ships[0]?.fleet.leader ?? rescue.ships[0];
     if (s && !s.dead) {
@@ -463,7 +464,7 @@ export function renderGame(state: GameState, r: PixelRenderer, assets: Assets, e
   }
   // A distress beacon off-screen: a blinking green arrow toward it.
   const beacon = state.rescue;
-  if (beacon && beacon.phase !== 'success' && beacon.phase !== 'lost' && beacon.ships.length && Math.floor(state.time * 3) % 2 === 0) {
+  if (beacon && beacon.phase !== 'success' && beacon.phase !== 'lost' && beacon.ships.length && rescueBlinkOn(beacon)) {
     const lead = beacon.ships[0];
     drawEdgeArrow(r, assets.get('ui.arrow.rescue'), lead.x, lead.y, state.time, 1, bigInset, true, E.bigArrowScale);
   }

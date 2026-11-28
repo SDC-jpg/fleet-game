@@ -179,6 +179,8 @@ export const SOUND_INFO: Record<string, SoundInfo> = {
   // Alerts and menus
   'sfx.alert': { group: 'Alerts and menus', use: 'When an enemy fleet or an elite arrives.', tiered: false, label: 'An enemy fleet arrives! / Elite incoming!' },
   'sfx.swarm': { group: 'Alerts and menus', use: 'The klaxon when a swarm wave comes ("Swarm incoming!").', tiered: false, label: 'Swarm incoming!' },
+  'sfx.rescue-beep': { group: 'Alerts and menus', use: 'Five quick beeps when a distress beacon appears, in step with its blinking green arrow.', tiered: false, label: 'Distress beacon! (beep)' },
+  'sfx.rescue-success': { group: 'Alerts and menus', use: 'When a rescued ship or fleet warps out safely (it becomes your ally).', tiered: false, label: 'Rescue successful' },
   'sfx.reinforcements': { group: 'Alerts and menus', use: 'When Fleet HQ warps in reinforcements.', tiered: false, label: 'Fleet HQ is warping in reinforcements!' },
   'sfx.levelup': { group: 'Alerts and menus', use: 'When you gain a level (the cards appear).', tiered: false, label: 'Level up! Pick a card' },
   'sfx.card': { group: 'Alerts and menus', use: 'When you pick a card.', tiered: false, label: 'A card is picked' },

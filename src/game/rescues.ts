@@ -9,10 +9,11 @@ import { ASSET_ROOT } from '../engine/assets';
 import { CONFIG, type SkillId } from './config';
 import { waveFleetValue } from './curves';
 
-/** The four kinds of lines a commander says. */
-export type LineKind = 'intro' | 'help' | 'critical' | 'thanks';
-export const LINE_KINDS: LineKind[] = ['intro', 'help', 'critical', 'thanks'];
+/** The kinds of lines a commander says. */
+export type LineKind = 'sos' | 'intro' | 'help' | 'critical' | 'thanks';
+export const LINE_KINDS: LineKind[] = ['sos', 'intro', 'help', 'critical', 'thanks'];
 export const LINE_KIND_LABELS: Record<LineKind, string> = {
+  sos: 'SOS (beacon appears, once)',
   intro: 'Intro (first seen)',
   help: 'Help (now and then)',
   critical: 'Critical (below 25%)',
@@ -98,7 +99,7 @@ export const DEFAULT_PORTRAIT = 'rescues/portrait-default.png';
 /** The image a new rescue ship starts with (placeholder). */
 export const DEFAULT_RESCUE_SHIP_IMAGE = 'ships/rescue-freighter.png';
 
-export const emptyLines = (): Record<LineKind, string[]> => ({ intro: [], help: [], critical: [], thanks: [] });
+export const emptyLines = (): Record<LineKind, string[]> => ({ sos: [], intro: [], help: [], critical: [], thanks: [] });
 
 /** A rescue ship design's sprite name: "ship.rescue-<rescue>-<n>". */
 export const rescueDesign = (rescueId: string, n: number) => `ship.rescue-${rescueId}-${n}`;
@@ -108,7 +109,7 @@ export const isRescueDesign = (sprite: string) => sprite.startsWith('ship.rescue
 /** A file with nothing in it yet. */
 export const emptyRescues = (): RescuesFile => ({
   categories: ['Merchant freighter', 'Mercenary fleet', 'Diplomatic ship'],
-  defaultLines: { intro: ['This is a distress call! Anyone out there?'], help: ['Help!'], critical: ["We can't hold much longer!"], thanks: ['Thank you, we owe you one!'] },
+  defaultLines: { sos: ['Mayday, mayday! We are under attack! Requesting assistance!'], intro: ['This is a distress call! Anyone out there?'], help: ['Help!'], critical: ["We can't hold much longer!"], thanks: ['Thank you, we owe you one!'] },
   rescues: [],
 });
 

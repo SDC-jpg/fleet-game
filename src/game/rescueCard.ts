@@ -10,12 +10,12 @@ import { ASSET_ROOT, type Assets } from '../engine/assets';
 import { CONFIG } from './config';
 import { FONT_CHARS } from './render';
 import { glitchCanvas } from './glitchDraw';
-import type { ActiveRescue } from './rescueRun';
+import { rescueBlinkOn, type ActiveRescue } from './rescueRun';
 
 /** The card's size (CSS pixels): as tall as the radar box, and the room above it for the speech bubble. */
 export const CARD_W = 386;
 export const CARD_H = 110;
-export const BUBBLE_H = 70;
+export const BUBBLE_H = 140;
 
 const GREEN = [127, 224, 127];
 const YELLOW = [255, 211, 74];
@@ -146,8 +146,8 @@ export function drawRescueCard(canvas: HTMLCanvasElement, assets: Assets, r: Act
   text(ctx, assets, name, tx, py + (big === 2 ? 14 : 16), big, theme);
   text(ctx, assets, r.def.category.toUpperCase(), tx, py + 37, 1, dim);
 
-  // SOS, blinking (steady once it's over).
-  if (!ended && blinkOn) {
+  // SOS, blinking in step with the beacon's edge arrow and ring (steady once it's over).
+  if (!ended && rescueBlinkOn(r)) {
     ctx.fillStyle = css([255, 160, 40]);
     ctx.fillRect(sx, py, 44, 26);
     text(ctx, assets, 'SOS', sx + 4, py + 3, 2, [26, 14, 4]);
@@ -193,27 +193,32 @@ export function drawRescueCard(canvas: HTMLCanvasElement, assets: Assets, r: Act
     }
   }
 
-  // Speech bubble above the portrait, its tail pointing down at it.
+  // Speech bubble above the portrait, its tail pointing down at it. Everything in it × S (font
+  // pixels 2 CSS pixels, frame 2 px; the user, 2026-11-27).
   if (r.speech) {
-    const lines = wrap(r.speech.text.toUpperCase(), 44).slice(0, 4);
-    const lw = Math.max(...lines.map((l) => textWidth(assets, l, 1)));
-    const bw = Math.min(W - 4, lw + 14);
-    const bh = lines.length * 12 + 10;
+    const S = 2;
+    const lines = wrap(r.speech.text.toUpperCase(), 29).slice(0, 4);
+    const lw = Math.max(...lines.map((l) => textWidth(assets, l, S)));
+    const bw = Math.min(W - 4, lw + 14 * S);
+    const bh = lines.length * 12 * S + 10 * S;
     const bx = 2;
-    const by = y0 - 10 - bh;
+    const by = y0 - 10 * S - bh;
     ctx.fillStyle = 'rgba(8, 12, 10, 0.92)';
     ctx.strokeStyle = css(theme);
+    ctx.lineWidth = S;
     ctx.fillRect(bx, by, bw, bh);
-    ctx.strokeRect(bx + 0.5, by + 0.5, bw - 1, bh - 1);
+    ctx.strokeRect(bx + S / 2, by + S / 2, bw - S, bh - S);
     ctx.beginPath();
-    ctx.moveTo(px + 18, by + bh - 0.5);
-    ctx.lineTo(px + 26, y0 - 2);
-    ctx.lineTo(px + 32, by + bh - 0.5);
+    ctx.moveTo(px + 12, by + bh - S / 2);
+    ctx.lineTo(px + 28, y0 - 2);
+    ctx.lineTo(px + 40, by + bh - S / 2);
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
-    ctx.fillRect(px + 19, by + bh - 2, 12, 3);
-    lines.forEach((l, i) => text(ctx, assets, l, bx + 7, by + 6 + i * 12, 1, [232, 240, 255]));
+    // Hide the box's frame where the tail joins it.
+    ctx.fillRect(px + 14, by + bh - 2 * S, 24, 3 * S);
+    ctx.lineWidth = 1;
+    lines.forEach((l, i) => text(ctx, assets, l, bx + 7 * S, by + 6 * S + i * 12 * S, S, [232, 240, 255]));
   }
   ctx.globalAlpha = 1;
 

@@ -1423,7 +1423,7 @@ export class Game {
 
     this.drawRadar();
     // A distress beacon's rescue card (beside the radar's place), once the rescue has been seen.
-    if (this.rescueCanvas && this.state.rescue && this.state.rescue.phase !== 'beacon') drawRescueCard(this.rescueCanvas, this.assets, this.state.rescue, performance.now() / 1000);
+    if (this.rescueCanvas && this.state.rescue) drawRescueCard(this.rescueCanvas, this.assets, this.state.rescue, performance.now() / 1000);
 
     // Count frames drawn; work out frames per second every half second (real clock time).
     this.fpsFrames++;
@@ -1498,7 +1498,7 @@ export class Game {
       waveProgress: st.waveLength > 0 ? 1 - st.waveTimer / st.waveLength : 0,
       nextWave: (({ fleet, elite, swarm }) => ({ fleet, elite, swarm }))(wavePlan(st, st.wave + 1)),
       radar: !!ownedSkill(st, 'radar'),
-      rescueCard: !!st.rescue && st.rescue.phase !== 'beacon',
+      rescueCard: !!st.rescue,
       allySlots: st.allies.slots.map((id, i) => {
         const def = id ? rescueDef(id) : undefined;
         const here = st.allies.active.find((x) => x.slot === i);
