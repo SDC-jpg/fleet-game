@@ -80,12 +80,7 @@ export function AlliesTab({ hud, game }: { hud: HudInfo; game: Game | null }) {
               <>
                 <img className="ally-portrait" src={ASSET_ROOT + s.portrait} alt="" width={32} height={32} draggable={false} />
                 <span className="ally-text">
-                  <span className="ally-title">
-                    <b>{s.name}</b>
-                    <span className="ally-sub" title={s.category}>
-                    – {s.category}
-                  </span>
-                  </span>
+                  <b>{s.name}</b>
                   <span className="ally-commander">{s.commander}</span>
                   <span className="ally-state">{s.roleLabel}</span>
                 </span>
