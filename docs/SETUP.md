@@ -163,6 +163,6 @@ Do step 4b again.
 Run `gh auth login` again (step 4c).
 
 **Your files changed in odd ways after you edited one by hand**
-VS Code tidies the formatting of a file when you save it, but this project isn't formatted that way. If you edit files yourself, turn it off: `Ctrl+,` → search **format on save** → untick it. Edits Claude makes aren't affected.
+The container switches off VS Code's "format on save" (this project isn't formatted the way it would tidy it). If it's back on (`Ctrl+,` → search **format on save**, check the **Remote [Dev Container…]** tab), untick it there.
 
 **Don't change:** the files in `.devcontainer/` (they set up the container, and one contains a fix the owner made).
