@@ -55,10 +55,12 @@ export function AlliesTab({ hud, game }: { hud: HudInfo; game: Game | null }) {
               <>
                 <img className="ally-portrait" src={ASSET_ROOT + s.portrait} alt="" width={32} height={32} />
                 <span className="ally-text">
-                  <b>{s.name}</b>
-                  <span>
+                  <span className="ally-title">
+                  <span className="ally-sub" title={`${s.commander} · ${s.category}`}>
                     {s.commander} · {s.category}
                   </span>
+                  <b>{s.name}</b>
+                </span>
                   <span className="ally-state">{s.roleLabel}</span>
                 </span>
                 <button onClick={() => game?.setAllySlot(i, null)}>Take out</button>
@@ -94,10 +96,12 @@ export function AlliesTab({ hud, game }: { hud: HudInfo; game: Game | null }) {
           >
             <img className="ally-portrait big" src={ASSET_ROOT + a.portrait} alt="" width={32} height={32} />
             <div className="ally-card-text">
-              <b>{a.name}</b>
-              <span>
-                {a.commander} · {a.category}
-              </span>
+              <span className="ally-title">
+                  <span className="ally-sub" title={`${a.commander} · ${a.category}`}>
+                    {a.commander} · {a.category}
+                  </span>
+                  <b>{a.name}</b>
+                </span>
               <span className="ally-role">{a.roleLabel}</span>
               <span className="ally-desc">{a.description}</span>
               {a.skills.length > 0 && (

@@ -2526,6 +2526,24 @@ body.crt-hud {
 .ally-text .ally-state {
   color: #ffd34a;
 }
+/* Subtitle (commander · category) on the same line, left of the ally's name. */
+.ally-text .ally-title,
+.ally-card-text .ally-title {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+  color: inherit;
+  font-size: inherit;
+}
+.ally-title .ally-sub {
+  flex: 0 1 auto;
+  min-width: 0;
+  white-space: normal;
+}
+.ally-title b {
+  flex: 0 0 auto;
+}
 .ally-tab-slot.droppable {
   border-color: #ffd34a;
 }
@@ -2542,6 +2560,7 @@ body.crt-hud {
 .ally-card {
   flex: 1 1 300px;
   max-width: 420px;
+  min-width: 0;
   display: flex;
   gap: 10px;
   padding: 8px;
